@@ -1,0 +1,12 @@
+{
+  "2.10.6": {
+    "title": "Gestionnaire de Releases, Store perso & HTTP Keep-Alive",
+    "date": "2026-12-18",
+    "notes": "- Écran Mises à jour (Releases) façon GitHub : liste des versions, notes et choix libre (mise à jour ou retour arrière)\n- Serveur freelance-addons.net/wup intégré par défaut (Releases + App Store)\n- Serveur Web HTTP Keep-Alive (port 80) avec envoi multiple .wup et zéro coupure\n- Cache porté à 24 icônes (support des 13 apps + Store)\n- Flash Wi-Fi rapide fcrc (~19 s)"
+  },
+  "2.10.1": {
+    "title": "Édition FR complète (base)",
+    "date": "2026-12-18",
+    "notes": "- Interface 100 % français + tactile + clavier AZERTY\n- Menu rapide (HOME/ZL), explorateur + visionneuse BMP, multi-Wi-Fi\n- Caméra live 640x480 + photo, lecteur NFC/Amiibo, télécommande IR (Philips/Panasonic)\n- Serveur Web HTTP (port 80) + flash Wi-Fi rapide fcrc"
+  }
+}

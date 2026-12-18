@@ -1,0 +1,65 @@
+# ==============================================================================
+# .gitignore sécurisé — wup-homebrew (ZelTroN-2k3)
+# Exclut strictement tout dump Nintendo, EEPROM, clé Wi-Fi, ROM et build local.
+# ==============================================================================
+
+# --- Dumps Nintendo GamePad (flash 32 Mo, boot ROM, EEPROM UIC) ---
+wup-firmware/
+**/wup-firmware/
+*flash*.bin
+emu_flash.bin
+uic_eeprom.bin
+**/uic_eeprom.bin
+*bootrom*.bin
+*eeprom*.bin
+*.dump
+wup-homebrew-2.10.1/emulator/apps_fs/
+
+# --- ROMs & contenus commerciaux (droit d'auteur) ---
+App-Wup/*.zip
+*.nes
+*.gb
+*.gbc
+*.gba
+*.sfc
+*.smc
+*.nds
+*.3ds
+*.wad
+*.rom
+*.iso
+
+# --- Secrets, clés Wi-Fi & réglages locaux ---
+.env
+.env.*
+*.key
+*.pem
+wifi_profiles*
+settings.json
+
+# --- Builds & artefacts générés (recompilables) ---
+wup-homebrew-2.10.1/build-vs2022/
+wup-homebrew-2.10.1/emulator/third_party/
+wup-manager/bin/
+wup-manager/obj/
+wup-manager/publish/
+wup-manager/publish_*/
+dist-web/
+releases/
+build/
+*.o
+*.a
+*.elf
+*.pdb
+*.sdf
+*.suo
+*.user
+*.bmp
+__pycache__/
+*.pyc
+*.pyo
+
+# --- Fichiers système OS ---
+desktop.ini
+Thumbs.db
+.DS_Store

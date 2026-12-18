@@ -1,0 +1,802 @@
+/* httpd: lightweight non-blocking HTTP/1.1 server on TCP port 80 (lwIP raw API, under LOCK_TCPIP_CORE).
+ * Supports HTTP/1.1 Keep-Alive, graceful ST_CLOSING drain (zero premature TCP RST), cached flash usage,
+ * multi-chunk streaming per tick, and zero-malloc direct littlefs uploads/downloads. */
+#include <stdio.h>
+#include <stdint.h>
+#include <string.h>
+#include <strings.h>
+#include "lwip/tcp.h"
+#include "lwip/tcpip.h"
+#include "lwip/sys.h"
+#include "httpd.h"
+#include "menu.h"
+#include "fs.h"
+#include "wupfmt.h"
+#include "version.h"
+
+typedef uint8_t u8; typedef uint32_t u32;
+
+#define HTTP_NCONN    6
+#define HTTP_PATHN    192
+#define HTTP_HDRMAX   1536
+#define HTTP_IDLE_MS  15000u  /* idle keep-alive timeout */
+#define HTTP_SPEC_MS  4000u   /* browser speculative preconnect (0 bytes received) */
+#define HTTP_XFER_MS  25000u  /* active upload/download stall timeout */
+#define HTTP_CLOSE_MS 2000u   /* wait for final ACK before tcp_close */
+
+enum {
+    ST_HDR = 0,     /* reading HTTP request line & headers */
+    ST_UP_BODY,     /* streaming POST body to littlefs */
+    ST_SEND_MEM,    /* streaming static/dynamic memory buffer */
+    ST_SEND_FILE,   /* streaming littlefs file */
+    ST_CLOSING,     /* waiting for send buffer drain before clean tcp_close */
+};
+
+typedef struct {
+    int used, st, fin, dead;
+    int keep_alive, reqs;
+    struct tcp_pcb *pcb;
+    struct pbuf *pend;
+    u32 last_ms, close_ms;
+
+    char hdr[HTTP_HDRMAX];
+    int hdr_n;
+
+    char method[8];
+    char target[256];
+    char path[HTTP_PATHN];
+    int is_install;
+    u32 content_len, body_got;
+
+    /* Response HTTP header buffer (streamed reliably with room checks) */
+    char rhdr[256];
+    int rhdr_len, rhdr_off;
+
+    /* Streaming response from memory (HTML or JSON) */
+    const u8 *mem_ptr;
+    u32 mem_len, mem_off;
+    char small[4096];
+
+    /* Littlefs file handle (download or upload) */
+    lfs_file_t f;
+    u8 fbuf[256];
+    struct lfs_file_config fcfg;
+    int fopen;
+    u8 xfer[1400];
+    int xfer_n, xfer_off;
+} hconn_t;
+
+static struct tcp_pcb *hlistener;
+static hconn_t hc[HTTP_NCONN];
+static int h_apps_dirty;
+
+/* Cached flash usage so /api/status never repeatedly scans flash under LOCK_TCPIP_CORE */
+static u32 fs_cache_ms;
+static unsigned fs_cache_sz, fs_cache_used;
+static int fs_cache_valid;
+static void fs_cache_invalidate(void) { fs_cache_valid = 0; }
+static void fs_cache_get(unsigned *sz, unsigned *used) {
+    u32 now = sys_now();
+    if (!fs_cache_valid || now - fs_cache_ms > 5000u) {
+        fs_cache_sz = M.fs_ok ? fs_size_kb() : 0;
+        fs_cache_used = M.fs_ok ? fs_used_kb() : 0;
+        fs_cache_ms = now;
+        fs_cache_valid = 1;
+    }
+    *sz = fs_cache_sz; *used = fs_cache_used;
+}
+
+/* ---- 32x32 Wii U blue "U" favicon.ico (PNG-in-ICO, 236 bytes) */
+static const u8 FAVICON_ICO[] = {
+    0x00,0x00,0x01,0x00,0x01,0x00,0x20,0x20,0x00,0x00,0x01,0x00,0x20,0x00,0xd6,0x00,
+    0x00,0x00,0x16,0x00,0x00,0x00,0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a,0x00,0x00,
+    0x00,0x0d,0x49,0x48,0x44,0x52,0x00,0x00,0x00,0x20,0x00,0x00,0x00,0x20,0x08,0x06,
+    0x00,0x00,0x00,0x73,0x7a,0x7a,0xf4,0x00,0x00,0x00,0x9d,0x49,0x44,0x41,0x54,0x78,
+    0xda,0xed,0x57,0x41,0x12,0x80,0x20,0x08,0x54,0xc6,0x3f,0xe5,0x97,0xf2,0x41,0xf5,
+    0xa5,0x7a,0x95,0x5d,0xab,0xd1,0x04,0x45,0xe8,0x00,0x57,0x61,0x76,0x59,0x1c,0x5c,
+    0x9d,0xb3,0x50,0x0e,0x5f,0x3d,0xd9,0x8e,0xcc,0x8a,0x94,0xa2,0xc7,0x11,0xe0,0x06,
+    0x6e,0x10,0x01,0x51,0xf0,0x02,0x06,0x88,0x82,0x17,0xb0,0xe0,0x1f,0x97,0xb0,0xd1,
+    0x7d,0x5e,0x97,0x67,0xd1,0x7e,0xb2,0xe4,0xba,0x14,0xbd,0xba,0x02,0x46,0xc0,0x08,
+    0x18,0x01,0x56,0x02,0xef,0x1d,0xa0,0xae,0xc0,0xe7,0x12,0x1a,0x21,0x50,0xea,0xb4,
+    0xa7,0x7b,0x34,0x01,0x4c,0x27,0xbd,0x35,0x41,0x72,0xde,0x43,0x23,0xa0,0xa8,0x40,
+    0xc9,0x05,0x6e,0x59,0xa9,0xe3,0x0a,0xbd,0xb3,0x25,0x3d,0xbb,0x28,0x53,0x2a,0xe9,
+    0x88,0x6e,0xde,0xf0,0x47,0x9b,0xb0,0x62,0x9b,0x67,0x3b,0x63,0xc0,0x78,0xf7,0x99,
+    0xb6,0x5c,0xfd,0x63,0x62,0xa1,0x1e,0x17,0x46,0xc4,0x35,0xb8,0xc7,0x61,0x58,0xea,
+    0x00,0x00,0x00,0x00,0x49,0x45,0x4e,0x44,0xae,0x42,0x60,0x82,
+};
+
+/* ---- Embedded single-page web app (responsive PC & smartphone UI, multi-.wup drop, serialized keep-alive calls) */
+static const char INDEX_HTML[] =
+"<!DOCTYPE html><html lang=\"fr\"><head><meta charset=\"utf-8\">"
+"<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
+"<link rel=\"icon\" type=\"image/x-icon\" href=\"/favicon.ico\">"
+"<title>Wii U GamePad — wup-homebrew</title>"
+"<style>"
+":root{--bg:#0f1218;--card:#171c26;--bdr:#262e3d;--fg:#e8edf5;--dim:#8e9ab0;--ac:#0096c8;--ok:#22c55e;--err:#ef4444}"
+"@media(prefers-color-scheme:light){:root{--bg:#f2f5f9;--card:#fff;--bdr:#dce2ec;--fg:#1a202c;--dim:#64748b}}"
+"*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--fg);padding:16px}"
+".wrap{max-width:920px;margin:0 auto;display:flex;flex-direction:column;gap:14px}"
+".hdr{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}"
+".brand{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700}"
+".pill{background:var(--ac);color:#fff;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600}"
+".card{background:var(--card);border:1px solid var(--bdr);border-radius:16px;padding:16px}"
+"h2{margin:0 0 12px;font-size:15px;letter-spacing:.2px;display:flex;align-items:center;justify-content:space-between;gap:8px}"
+".grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}"
+".stat{background:rgba(128,128,128,.08);border-radius:12px;padding:10px 12px}"
+".stat b{display:block;font-size:18px;margin-top:2px}.stat span{font-size:12px;color:var(--dim)}"
+".bar{height:8px;border-radius:6px;background:rgba(128,128,128,.2);overflow:hidden;margin-top:8px}"
+".bar i{display:block;height:100%;background:var(--ac);transition:width .25s}"
+".drop{border:2px dashed var(--bdr);border-radius:14px;padding:22px;text-align:center;cursor:pointer;transition:.2s}"
+".drop.on,.drop:hover{border-color:var(--ac);background:rgba(0,150,200,.08)}"
+"button,.btn{background:var(--ac);color:#fff;border:0;border-radius:10px;padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:5px}"
+"button.sec{background:rgba(128,128,128,.16);color:var(--fg)}button.del{background:var(--err)}"
+"button:disabled{opacity:.5;cursor:not-allowed}"
+".row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 10px;border-bottom:1px solid var(--bdr)}"
+".row:last-child{border-bottom:0}.nm{font-weight:600;word-break:break-all}.sub{font-size:12px;color:var(--dim)}"
+".acts{display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap}.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}"
+".msg{padding:8px 12px;border-radius:10px;font-size:13px;margin-top:8px;display:none}"
+".msg.ok{display:block;background:rgba(34,197,94,.16);color:var(--ok)}"
+".msg.err{display:block;background:rgba(239,68,68,.16);color:var(--err)}"
+".modal{position:fixed;inset:0;background:rgba(0,0,0,.78);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}"
+".modal.on{display:flex}.modal-box{background:var(--card);padding:14px;border-radius:16px;max-width:95vw;max-height:92vh;text-align:center}"
+".modal img{max-width:100%;max-height:74vh;border-radius:8px;image-rendering:pixelated;display:block;margin:0 auto 10px}"
+"</style></head><body><div class=\"wrap\">"
+"<div class=\"hdr\"><div class=\"brand\">Wii U GamePad <span class=\"pill\" id=\"ver\">wup-homebrew</span></div>"
+"<button class=\"sec\" onclick=\"refreshAll()\">Actualiser</button></div>"
+"<div class=\"card\"><h2>État du GamePad <span class=\"sub\" id=\"fw\"></span></h2>"
+"<div class=\"grid\">"
+"<div class=\"stat\"><span>Batterie</span><b id=\"bat\">—</b></div>"
+"<div class=\"stat\"><span>Réseau Wi-Fi</span><b id=\"net\">—</b></div>"
+"<div class=\"stat\"><span>Stockage flash</span><b id=\"sto\">—</b><div class=\"bar\"><i id=\"sbar\" style=\"width:0\"></i></div></div>"
+"<div class=\"stat\"><span>Applications</span><b id=\"appc\">—</b></div>"
+"</div></div>"
+"<div class=\"card\"><h2>Installer des applications (.wup)</h2>"
+"<div class=\"drop\" id=\"dz\" onclick=\"document.getElementById('wupf').click()\">"
+"Glissez un ou plusieurs fichiers <b>.wup</b> ici ou cliquez pour choisir<br><span class=\"sub\">Installés directement dans /apps/ et visibles aussitôt sur le GamePad</span>"
+"<input type=\"file\" id=\"wupf\" accept=\".wup\" multiple style=\"display:none\"></div>"
+"<div class=\"bar\" id=\"wbarw\" style=\"display:none\"><i id=\"wbar\" style=\"width:0\"></i></div>"
+"<div class=\"msg\" id=\"wmsg\"></div></div>"
+"<div class=\"card\"><h2>Explorateur de fichiers <span class=\"sub\" id=\"cwd\">/</span></h2>"
+"<div class=\"tools\">"
+"<button class=\"sec\" onclick=\"goUp()\">⬆ Parent</button>"
+"<button onclick=\"document.getElementById('upf').click()\">⬆ Envoyer un fichier</button>"
+"<input type=\"file\" id=\"upf\" style=\"display:none\">"
+"<button class=\"sec\" onclick=\"mkDir()\">+ Nouveau dossier</button>"
+"</div>"
+"<div class=\"bar\" id=\"ubarw\" style=\"display:none\"><i id=\"ubar\" style=\"width:0\"></i></div>"
+"<div class=\"msg\" id=\"fmsg\"></div>"
+"<div id=\"flist\"></div></div>"
+"<div class=\"card\"><h2>Applications installées</h2><div id=\"alist\"></div></div>"
+"</div>"
+"<div class=\"modal\" id=\"mod\" onclick=\"this.classList.remove('on')\"><div class=\"modal-box\" onclick=\"event.stopPropagation()\">"
+"<img id=\"mimg\"><div class=\"sub\" id=\"mcap\" style=\"margin-bottom:8px\"></div>"
+"<button onclick=\"document.getElementById('mod').classList.remove('on')\">Fermer</button></div></div>"
+"<script>"
+"let cur='/',busy=false;"
+"const $=id=>document.getElementById(id);"
+"function fmt(b){if(b<1024)return b+' o';if(b<1048576)return Math.round(b/1024)+' Ko';return (b/1048576).toFixed(1).replace('.',',')+' Mo';}"
+"function msg(id,t,ok){const e=$(id);e.textContent=t;e.className='msg '+(ok?'ok':'err');}"
+"function esc(s){return String(s).replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));}"
+"function joinP(d,n){return d==='/'?'/'+n:d+'/'+n;}"
+"async function apiJson(url,opts){"
+"  for(let k=0;k<2;k++){try{const r=await fetch(url,opts);if(!r.ok)throw new Error('HTTP '+r.status);return await r.json();}catch(e){if(k===1)throw e;await new Promise(z=>setTimeout(z,250));}}"
+"}"
+"async function loadStatus(){"
+"  try{"
+"    const s=await apiJson('/api/status');"
+"    $('ver').textContent='v'+s.version;$('fw').textContent=s.firmware||'';"
+"    $('bat').textContent=s.battery+'%'+(s.charging?' ⚡':'');"
+"    $('net').textContent=(s.ssid||'Wi-Fi')+' ('+s.ip+')';"
+"    const fr=Math.max(0,s.fs_size_kb-s.fs_used_kb);"
+"    $('sto').textContent=fmt(fr*1024)+' libres / '+fmt(s.fs_size_kb*1024);"
+"    $('sbar').style.width=(s.fs_size_kb?Math.min(100,Math.round(s.fs_used_kb*100/s.fs_size_kb)):0)+'%';"
+"    $('appc').textContent=s.apps.length;"
+"    $('alist').innerHTML=s.apps.length?s.apps.map(a=>`<div class='row'><div><div class='nm'>${esc(a.name)}</div><div class='sub'>${esc(a.version)} ${a.author?'• '+esc(a.author):''} — ${esc(a.path)}</div></div></div>`).join(''):'<div class=\"sub\">Aucune application installée.</div>';"
+"  }catch(e){console.warn('status:',e);}"
+"}"
+"async function loadDir(p){"
+"  cur=p;$('cwd').textContent=p;"
+"  try{"
+"    const arr=await apiJson('/api/list?path='+encodeURIComponent(p));"
+"    arr.sort((a,b)=>(b.dir-a.dir)||a.name.localeCompare(b.name));"
+"    $('flist').innerHTML=arr.length?arr.map(x=>{"
+"      const fp=joinP(p,x.name),bmp=!x.dir&&/\\.bmp$/i.test(x.name);"
+"      return `<div class='row'><div><div class='nm'>${x.dir?'📁 ':'📄 '}${x.dir?`<a href='#' style='color:inherit' onclick=\"loadDir('${esc(fp)}');return false\">${esc(x.name)}</a>`:esc(x.name)}</div><div class='sub'>${x.dir?'Dossier':fmt(x.size)}</div></div>"
+"      <div class='acts'>${bmp?`<button class='sec' onclick=\"showImg('${esc(fp)}')\">Voir</button>`:''}"
+"      ${x.dir?`<button class='sec' onclick=\"loadDir('${esc(fp)}')\">Ouvrir</button>`:`<a class='btn sec' href='/api/download?path=${encodeURIComponent(fp)}' download='${esc(x.name)}'>Télécharger</a>`}"
+"      <button class='del' onclick=\"delItem('${esc(fp)}',${x.dir?1:0})\">Suppr.</button></div></div>`;"
+"    }).join(''):'<div class=\"sub\">Dossier vide.</div>';"
+"  }catch(e){msg('fmsg','Erreur de lecture du dossier (cliquez Actualiser)',0);}"
+"}"
+"function goUp(){if(cur==='/')return;const i=cur.lastIndexOf('/');loadDir(i<=0?'/':cur.slice(0,i));}"
+"function showImg(fp){$('mimg').src='/api/download?path='+encodeURIComponent(fp)+'&t='+Date.now();$('mcap').textContent=fp;$('mod').classList.add('on');}"
+"function sendFileP(url,file,barW,bar){"
+"  return new Promise((res,rej)=>{"
+"    $(barW).style.display='block';$(bar).style.width='0%';"
+"    const x=new XMLHttpRequest();x.open('POST',url);"
+"    x.upload.onprogress=e=>{if(e.lengthComputable)$(bar).style.width=Math.round(e.loaded*100/e.total)+'%';};"
+"    x.onload=()=>{$(barW).style.display='none';try{const j=JSON.parse(x.responseText);if(x.status===200&&j.ok)res(j);else rej(j.err||'Erreur '+x.status);}catch{rej('Erreur '+x.status);}};"
+"    x.onerror=()=>{$(barW).style.display='none';rej('Connexion interrompue');};"
+"    x.send(file);"
+"  });"
+"}"
+"async function installWups(list){"
+"  const files=Array.from(list||[]).filter(Boolean);if(!files.length||busy)return;busy=true;"
+"  let okc=0,lastMsg='';"
+"  try{"
+"    for(let i=0;i<files.length;i++){"
+"      msg('wmsg','Installation '+(i+1)+'/'+files.length+' : '+files[i].name+'…',1);"
+"      try{const j=await sendFileP('/api/install',files[i],'wbarw','wbar');okc++;lastMsg=j.msg||'Installé !';}"
+"      catch(e){msg('wmsg','Erreur sur '+files[i].name+' : '+e,0);break;}"
+"    }"
+"    if(okc===files.length)msg('wmsg',files.length>1?(okc+' applications installées !'):lastMsg,1);"
+"  }finally{busy=false;}"
+"  await refreshAll();"
+"  setTimeout(loadStatus,1300);"
+"}"
+"$('wupf').onchange=e=>{installWups(e.target.files);e.target.value='';};"
+"const dz=$('dz');dz.ondragover=e=>{e.preventDefault();dz.classList.add('on');};dz.ondragleave=()=>dz.classList.remove('on');"
+"dz.ondrop=e=>{e.preventDefault();dz.classList.remove('on');installWups(e.dataTransfer.files);};"
+"$('upf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||busy)return;busy=true;try{const j=await sendFileP('/api/upload?path='+encodeURIComponent(joinP(cur,f.name)),f,'ubarw','ubar');msg('fmsg',j.msg||'Envoyé !',1);}catch(err){msg('fmsg',String(err),0);}finally{busy=false;}await refreshAll();};"
+"async function mkDir(){const n=prompt('Nom du nouveau dossier :');if(!n)return;try{await apiJson('/api/mkdir?path='+encodeURIComponent(joinP(cur,n.trim())),{method:'POST'});msg('fmsg','Dossier créé',1);await loadDir(cur);}catch{msg('fmsg','Création impossible',0);}}"
+"async function delItem(fp,isDir){if(!confirm('Supprimer '+fp+(isDir?' et tout son contenu ?':' ?')))return;try{await apiJson('/api/delete?path='+encodeURIComponent(fp),{method:'POST'});msg('fmsg','Supprimé : '+fp,1);await refreshAll();}catch{msg('fmsg','Suppression impossible',0);}}"
+"async function refreshAll(){await loadStatus();await loadDir(cur);}"
+"refreshAll();"
+"</script></body></html>";
+
+/* ---- Helpers */
+static int hexval(char c) {
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    return -1;
+}
+static void url_decode(const char *src, char *dst, int cap) {
+    int o = 0;
+    while (*src && o + 1 < cap) {
+        if (*src == '%' && src[1] && src[2]) {
+            int a = hexval(src[1]), b = hexval(src[2]);
+            if (a >= 0 && b >= 0) { dst[o++] = (char)((a << 4) | b); src += 3; continue; }
+        }
+        dst[o++] = (*src == '+') ? ' ' : *src;
+        src++;
+    }
+    dst[o] = 0;
+}
+static int norm_path(const char *in, char *out, int cap) {
+    char dec[256];
+    url_decode(in, dec, (int)sizeof dec);
+    int o = 0; out[0] = 0;
+    for (char *p = dec; *p; ) {
+        while (*p == '/') p++;
+        char *q = p; while (*q && *q != '/') q++;
+        int k = (int)(q - p);
+        if (k == 1 && p[0] == '.') {}
+        else if (k == 2 && p[0] == '.' && p[1] == '.') { while (o > 0 && out[--o] != '/') {} out[o] = 0; }
+        else if (k) { if (o + 1 + k >= cap) return 0; out[o++] = '/'; memcpy(out + o, p, (size_t)k); o += k; out[o] = 0; }
+        p = q;
+    }
+    if (!o) { out[0] = '/'; out[1] = 0; }
+    return 1;
+}
+static int path_hidden(const char *p) { return !strncmp(p, "/config", 7) && (!p[7] || p[7] == '/'); }
+static void query_param(const char *target, const char *key, char *out, int cap) {
+    out[0] = 0;
+    const char *q = strchr(target, '?');
+    if (!q) return;
+    q++;
+    size_t kl = strlen(key);
+    while (*q) {
+        const char *amp = strchr(q, '&');
+        size_t len = amp ? (size_t)(amp - q) : strlen(q);
+        if (len > kl && !strncmp(q, key, kl) && q[kl] == '=') {
+            char raw[256]; size_t vl = len - kl - 1;
+            if (vl >= sizeof raw) vl = sizeof raw - 1;
+            memcpy(raw, q + kl + 1, vl); raw[vl] = 0;
+            url_decode(raw, out, cap);
+            return;
+        }
+        if (!amp) break;
+        q = amp + 1;
+    }
+}
+static int json_esc(char *dst, int cap, const char *s) {
+    int o = 0;
+    for (; *s && o + 2 < cap; s++) {
+        unsigned char c = (unsigned char)*s;
+        if (c == '"' || c == '\\') { dst[o++] = '\\'; dst[o++] = (char)c; }
+        else if (c >= 0x20) dst[o++] = (char)c;
+    }
+    dst[o] = 0;
+    return o;
+}
+static void slug_name(char *o, const char *name) {
+    int k = 0;
+    for (int i = 0; name[i] && i < 31; i++) {
+        char c = name[i];
+        o[k++] = (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') ? c : c >= 'A' && c <= 'Z' ? (char)(c + 32) : '_';
+    }
+    if (!k) o[k++] = 'a';
+    o[k] = 0;
+}
+static int rm_tree(const char *path, int lvl) {
+    if (lvl >= 8 || !strcmp(path, "/") || path_hidden(path)) return -1;
+    struct lfs_info st;
+    if (lfs_stat(&fs_lfs, path, &st)) return -1;
+    if (st.type == LFS_TYPE_DIR) {
+        for (;;) {
+            lfs_dir_t d; struct lfs_info inf; char ch[HTTP_PATHN]; int found = 0;
+            if (lfs_dir_open(&fs_lfs, &d, path)) return -1;
+            while (lfs_dir_read(&fs_lfs, &d, &inf) > 0) {
+                if (!strcmp(inf.name, ".") || !strcmp(inf.name, "..")) continue;
+                snprintf(ch, sizeof ch, "%s/%s", path, inf.name);
+                found = 1; break;
+            }
+            lfs_dir_close(&fs_lfs, &d);
+            if (!found) break;
+            if (rm_tree(ch, lvl + 1)) return -1;
+        }
+    }
+    return lfs_remove(&fs_lfs, path);
+}
+static const char *mime_of(const char *p) {
+    size_t l = strlen(p);
+    if (l >= 4 && !strcasecmp(p + l - 4, ".bmp")) return "image/bmp";
+    if (l >= 4 && !strcasecmp(p + l - 4, ".png")) return "image/png";
+    if (l >= 5 && !strcasecmp(p + l - 5, ".json")) return "application/json; charset=utf-8";
+    if (l >= 4 && (!strcasecmp(p + l - 4, ".txt") || !strcasecmp(p + l - 4, ".log"))) return "text/plain; charset=utf-8";
+    if (l >= 3 && !strcasecmp(p + l - 3, ".ir")) return "text/plain; charset=utf-8";
+    return "application/octet-stream";
+}
+
+/* ---- Connection helpers */
+static void hconn_close_file(hconn_t *c) {
+    if (c->fopen) { lfs_file_close(&fs_lfs, &c->f); c->fopen = 0; }
+}
+static void hconn_drop(hconn_t *c) {
+    hconn_close_file(c);
+    if (c->pcb) {
+        tcp_arg(c->pcb, 0); tcp_recv(c->pcb, 0); tcp_err(c->pcb, 0);
+        if (tcp_close(c->pcb) != ERR_OK) tcp_abort(c->pcb);
+        c->pcb = 0;
+    }
+    if (c->pend) { pbuf_free(c->pend); c->pend = 0; }
+    memset(c, 0, sizeof *c);
+}
+static void hconn_finish_reply(hconn_t *c) {
+    hconn_close_file(c);
+    if (c->keep_alive && !c->fin && !c->dead && c->reqs < 50) {
+        /* Reuse the TCP socket for the next HTTP/1.1 request (no TIME_WAIT churn!) */
+        c->st = ST_HDR;
+        c->hdr_n = 0;
+        c->content_len = 0;
+        c->body_got = 0;
+        c->rhdr_len = c->rhdr_off = 0;
+        c->mem_ptr = 0; c->mem_len = c->mem_off = 0;
+        c->xfer_n = c->xfer_off = 0;
+        c->last_ms = sys_now();
+    } else {
+        c->st = ST_CLOSING;
+        c->close_ms = sys_now();
+    }
+}
+static int hconn_recv(hconn_t *c, void *buf, int max) {
+    int n = 0;
+    while (c->pend && n < max) {
+        struct pbuf *q = c->pend;
+        u16_t k = (u16_t)(max - n < (int)q->tot_len ? max - n : (int)q->tot_len);
+        pbuf_copy_partial(q, (u8 *)buf + n, k, 0);
+        n += k;
+        c->pend = k == q->tot_len ? (pbuf_free(q), (struct pbuf *)0) : pbuf_free_header(q, k);
+        if (c->pcb) tcp_recved(c->pcb, k);
+    }
+    return n ? n : (c->fin || c->dead) ? -1 : 0;
+}
+static int hconn_room(hconn_t *c) {
+    if (!c->pcb || tcp_sndqueuelen(c->pcb) >= TCP_SND_QUEUELEN - 3) return 0;
+    return (int)tcp_sndbuf(c->pcb);
+}
+static void hconn_prep_hdr(hconn_t *c, int code, const char *ct, u32 blen) {
+    const char *st = code == 200 ? "OK" : code == 400 ? "Bad Request" : code == 403 ? "Forbidden" : code == 404 ? "Not Found" : "Error";
+    if (code >= 400) c->keep_alive = 0;
+    c->rhdr_len = snprintf(c->rhdr, sizeof c->rhdr,
+        "HTTP/1.1 %d %s\r\nContent-Type: %s\r\nContent-Length: %u\r\nConnection: %s\r\n%sCache-Control: no-store\r\n\r\n",
+        code, st, ct, (unsigned)blen,
+        c->keep_alive ? "keep-alive" : "close",
+        c->keep_alive ? "Keep-Alive: timeout=15, max=50\r\n" : "");
+    if (c->rhdr_len < 0) c->rhdr_len = 0;
+    if (c->rhdr_len >= (int)sizeof c->rhdr) c->rhdr_len = (int)sizeof c->rhdr - 1;
+    c->rhdr_off = 0;
+}
+static void hconn_reply_mem(hconn_t *c, int code, const char *ct, const void *body, u32 blen) {
+    hconn_prep_hdr(c, code, ct, blen);
+    c->mem_ptr = (const u8 *)body;
+    c->mem_len = blen;
+    c->mem_off = 0;
+    c->st = ST_SEND_MEM;
+}
+static void hconn_reply_json(hconn_t *c, int code, const char *json) {
+    int n = snprintf(c->small, sizeof c->small, "%s", json);
+    if (n < 0) n = 0; if (n >= (int)sizeof c->small) n = (int)sizeof c->small - 1;
+    hconn_reply_mem(c, code, "application/json; charset=utf-8", c->small, (u32)n);
+}
+
+/* ---- Request dispatch */
+static void handle_status(hconn_t *c) {
+    char *o = c->small; int cap = (int)sizeof c->small, n = 0;
+    char e_fw[64], e_ss[64];
+    unsigned fsz = 0, fus = 0;
+    fs_cache_get(&fsz, &fus);
+    if (!M.firmware) {
+        static char fw_once[32];
+        uint32_t v = 0;
+        if (!fs_flash_read(0x100070, &v, 4)) snprintf(fw_once, sizeof fw_once, "%08x (rev 7677)", (unsigned)v);
+        else snprintf(fw_once, sizeof fw_once, "Inconnu");
+        M.firmware = fw_once;
+    }
+    json_esc(e_fw, sizeof e_fw, M.firmware);
+    json_esc(e_ss, sizeof e_ss, M.cfg.ssid);
+    n += snprintf(o + n, (size_t)(cap - n),
+        "{\"version\":\"%s\",\"firmware\":\"%s\",\"ip\":\"%s\",\"ssid\":\"%s\",\"battery\":%d,\"charging\":%d,\"ac\":%d,"
+        "\"headphones\":%d,\"fs_used_kb\":%u,\"fs_size_kb\":%u,\"apps\":[",
+        MENU_VERSION, e_fw, M.ip, e_ss, M.power.percent, M.power.charging ? 1 : 0, M.power.ac ? 1 : 0,
+        M.power.headphones ? 1 : 0, fus, fsz);
+    for (int i = 0; i < apps_count && n + 180 < cap; i++) {
+        char en[64], ev[32], ea[64], ep[112];
+        json_esc(en, sizeof en, apps_list[i].name);
+        json_esc(ev, sizeof ev, apps_list[i].version);
+        json_esc(ea, sizeof ea, apps_list[i].author);
+        json_esc(ep, sizeof ep, apps_list[i].path);
+        n += snprintf(o + n, (size_t)(cap - n), "%s{\"name\":\"%s\",\"version\":\"%s\",\"author\":\"%s\",\"path\":\"%s\"}",
+            i ? "," : "", en, ev, ea, ep);
+    }
+    n += snprintf(o + n, (size_t)(cap - n), "]}");
+    hconn_reply_mem(c, 200, "application/json; charset=utf-8", c->small, (u32)n);
+}
+static void handle_list(hconn_t *c) {
+    char raw[HTTP_PATHN], p[HTTP_PATHN];
+    query_param(c->target, "path", raw, sizeof raw);
+    if (!norm_path(raw[0] ? raw : "/", p, sizeof p) || path_hidden(p)) { hconn_reply_json(c, 403, "{\"err\":\"forbidden\"}"); return; }
+    lfs_dir_t d; struct lfs_info inf;
+    if (!M.fs_ok || lfs_dir_open(&fs_lfs, &d, p)) { hconn_reply_json(c, 404, "{\"err\":\"not found\"}"); return; }
+    char *o = c->small; int cap = (int)sizeof c->small, n = 0, first = 1;
+    o[n++] = '[';
+    while (lfs_dir_read(&fs_lfs, &d, &inf) > 0 && n + 140 < cap) {
+        if (!strcmp(inf.name, ".") || !strcmp(inf.name, "..")) continue;
+        if (!strcmp(p, "/") && !strcmp(inf.name, "config")) continue;
+        char en[80]; json_esc(en, sizeof en, inf.name);
+        n += snprintf(o + n, (size_t)(cap - n), "%s{\"name\":\"%s\",\"dir\":%d,\"size\":%u}",
+            first ? "" : ",", en, inf.type == LFS_TYPE_DIR ? 1 : 0, (unsigned)inf.size);
+        first = 0;
+    }
+    lfs_dir_close(&fs_lfs, &d);
+    o[n++] = ']'; o[n] = 0;
+    hconn_reply_mem(c, 200, "application/json; charset=utf-8", c->small, (u32)n);
+}
+static void handle_download(hconn_t *c) {
+    char raw[HTTP_PATHN], p[HTTP_PATHN];
+    query_param(c->target, "path", raw, sizeof raw);
+    if (!raw[0] || !norm_path(raw, p, sizeof p) || path_hidden(p)) { hconn_reply_json(c, 403, "{\"err\":\"forbidden\"}"); return; }
+    struct lfs_info st;
+    if (!M.fs_ok || lfs_stat(&fs_lfs, p, &st) || st.type == LFS_TYPE_DIR) { hconn_reply_json(c, 404, "{\"err\":\"not found\"}"); return; }
+    memset(&c->fcfg, 0, sizeof c->fcfg); c->fcfg.buffer = c->fbuf;
+    if (lfs_file_opencfg(&fs_lfs, &c->f, p, LFS_O_RDONLY, &c->fcfg)) { hconn_reply_json(c, 500, "{\"err\":\"open failed\"}"); return; }
+    c->fopen = 1; c->xfer_n = c->xfer_off = 0;
+    hconn_prep_hdr(c, 200, mime_of(p), (u32)st.size);
+    c->st = ST_SEND_FILE;
+}
+static void start_upload(hconn_t *c, const char *dst, int is_install, const char *extra, int extra_n) {
+    if (!M.fs_ok || path_hidden(dst)) { hconn_reply_json(c, 403, "{\"err\":\"forbidden\"}"); return; }
+    if (c->content_len == 0) { hconn_reply_json(c, 400, "{\"err\":\"empty body\"}"); return; }
+    if (is_install) lfs_mkdir(&fs_lfs, "/apps");
+    memset(&c->fcfg, 0, sizeof c->fcfg); c->fcfg.buffer = c->fbuf;
+    if (lfs_file_opencfg(&fs_lfs, &c->f, dst, LFS_O_WRONLY | LFS_O_CREAT | LFS_O_TRUNC, &c->fcfg)) {
+        hconn_reply_json(c, 500, "{\"err\":\"cannot write\"}"); return;
+    }
+    c->fopen = 1;
+    snprintf(c->path, sizeof c->path, "%s", dst);
+    c->is_install = is_install;
+    c->body_got = 0;
+    if (extra_n > 0) {
+        u32 take = (u32)extra_n < c->content_len ? (u32)extra_n : c->content_len;
+        if (lfs_file_write(&fs_lfs, &c->f, extra, take) != (lfs_ssize_t)take) {
+            hconn_close_file(c); lfs_remove(&fs_lfs, dst);
+            hconn_reply_json(c, 500, "{\"ok\":false,\"err\":\"Flash pleine\"}"); return;
+        }
+        c->body_got += take;
+    }
+    c->st = ST_UP_BODY;
+}
+static void finish_upload(hconn_t *c) {
+    hconn_close_file(c);
+    fs_cache_invalidate();
+    if (c->is_install) {
+        wup_hdr_t w;
+        if (fs_read(c->path, 0, &w, WUP_HDR_V2) != WUP_HDR_V2 || w.magic != WUP_MAGIC) {
+            lfs_remove(&fs_lfs, c->path);
+            hconn_reply_json(c, 400, "{\"ok\":false,\"err\":\"Fichier .wup invalide\"}");
+            return;
+        }
+        w.name[31] = 0;
+        char sl[32], dir[64], dst[112], en[64];
+        slug_name(sl, w.name);
+        snprintf(dir, sizeof dir, "/apps/%s", sl);
+        lfs_mkdir(&fs_lfs, dir);
+        snprintf(dst, sizeof dst, "/apps/%s/%s.wup", sl, sl);
+        lfs_remove(&fs_lfs, dst);
+        if (lfs_rename(&fs_lfs, c->path, dst)) {
+            lfs_remove(&fs_lfs, c->path);
+            hconn_reply_json(c, 500, "{\"ok\":false,\"err\":\"Erreur d'enregistrement\"}");
+            return;
+        }
+        h_apps_dirty = 1;
+        json_esc(en, sizeof en, w.name);
+        char resp[220];
+        snprintf(resp, sizeof resp, "{\"ok\":true,\"msg\":\"%s installé ! (%s)\"}", en, dst);
+        hconn_reply_json(c, 200, resp);
+    } else {
+        if (!strncmp(c->path, "/apps", 5)) h_apps_dirty = 1;
+        char ep[160], resp[220];
+        json_esc(ep, sizeof ep, c->path);
+        snprintf(resp, sizeof resp, "{\"ok\":true,\"msg\":\"Enregistré : %s\"}", ep);
+        hconn_reply_json(c, 200, resp);
+    }
+}
+static void handle_request(hconn_t *c, int hdr_end) {
+    c->reqs++;
+    /* Parse "METHOD TARGET HTTP/1.x" */
+    char *sp1 = strchr(c->hdr, ' ');
+    if (!sp1 || sp1 - c->hdr >= (int)sizeof c->method) { hconn_reply_json(c, 400, "{\"err\":\"bad request\"}"); return; }
+    memcpy(c->method, c->hdr, (size_t)(sp1 - c->hdr)); c->method[sp1 - c->hdr] = 0;
+    char *sp2 = strchr(sp1 + 1, ' ');
+    if (!sp2 || sp2 - (sp1 + 1) >= (int)sizeof c->target) { hconn_reply_json(c, 400, "{\"err\":\"bad target\"}"); return; }
+    memcpy(c->target, sp1 + 1, (size_t)(sp2 - (sp1 + 1))); c->target[sp2 - (sp1 + 1)] = 0;
+
+    /* Default keep-alive for HTTP/1.1, close for HTTP/1.0 */
+    c->keep_alive = !strncmp(sp2 + 1, "HTTP/1.1", 8) ? 1 : 0;
+
+    /* Extract Content-Length & Connection headers */
+    c->content_len = 0;
+    for (char *p = c->hdr; p < c->hdr + hdr_end; ) {
+        char *nl = strstr(p, "\r\n"); if (!nl) break;
+        if (!strncasecmp(p, "Content-Length:", 15)) {
+            const char *v = p + 15; while (*v == ' ') v++;
+            u32 n = 0; while (*v >= '0' && *v <= '9') { n = n * 10 + (u32)(*v - '0'); v++; }
+            c->content_len = n;
+        } else if (!strncasecmp(p, "Connection:", 11)) {
+            const char *v = p + 11; while (*v == ' ') v++;
+            if (!strncasecmp(v, "close", 5)) c->keep_alive = 0;
+            else if (!strncasecmp(v, "keep-alive", 10)) c->keep_alive = 1;
+        }
+        p = nl + 2;
+    }
+
+    int extra_n = c->hdr_n - hdr_end;
+    const char *extra = c->hdr + hdr_end;
+
+    if (!strcmp(c->method, "GET")) {
+        if (!strcmp(c->target, "/") || !strncmp(c->target, "/?", 2))
+            hconn_reply_mem(c, 200, "text/html; charset=utf-8", INDEX_HTML, (u32)(sizeof INDEX_HTML - 1));
+        else if (!strcmp(c->target, "/favicon.ico"))
+            hconn_reply_mem(c, 200, "image/x-icon", FAVICON_ICO, (u32)sizeof FAVICON_ICO);
+        else if (!strcmp(c->target, "/api/status")) handle_status(c);
+        else if (!strncmp(c->target, "/api/list", 9)) handle_list(c);
+        else if (!strncmp(c->target, "/api/download", 13)) handle_download(c);
+        else hconn_reply_json(c, 404, "{\"err\":\"not found\"}");
+        return;
+    }
+    if (!strcmp(c->method, "POST")) {
+        if (!strcmp(c->target, "/api/install")) {
+            start_upload(c, "/apps/.http_tmp.wup", 1, extra, extra_n);
+            if (c->st == ST_UP_BODY && c->body_got >= c->content_len) finish_upload(c);
+            return;
+        }
+        if (!strncmp(c->target, "/api/upload", 11)) {
+            char raw[HTTP_PATHN], p[HTTP_PATHN];
+            query_param(c->target, "path", raw, sizeof raw);
+            if (!raw[0] || !norm_path(raw, p, sizeof p) || !strcmp(p, "/") || path_hidden(p)) {
+                hconn_reply_json(c, 403, "{\"err\":\"forbidden\"}"); return;
+            }
+            start_upload(c, p, 0, extra, extra_n);
+            if (c->st == ST_UP_BODY && c->body_got >= c->content_len) finish_upload(c);
+            return;
+        }
+        if (!strncmp(c->target, "/api/mkdir", 10)) {
+            char raw[HTTP_PATHN], p[HTTP_PATHN];
+            query_param(c->target, "path", raw, sizeof raw);
+            if (!raw[0] || !norm_path(raw, p, sizeof p) || !strcmp(p, "/") || path_hidden(p)) {
+                hconn_reply_json(c, 403, "{\"err\":\"forbidden\"}"); return;
+            }
+            if (!M.fs_ok || lfs_mkdir(&fs_lfs, p)) hconn_reply_json(c, 500, "{\"ok\":false,\"err\":\"mkdir failed\"}");
+            else { fs_cache_invalidate(); hconn_reply_json(c, 200, "{\"ok\":true}"); }
+            return;
+        }
+        if (!strncmp(c->target, "/api/delete", 11)) {
+            char raw[HTTP_PATHN], p[HTTP_PATHN];
+            query_param(c->target, "path", raw, sizeof raw);
+            if (!raw[0] || !norm_path(raw, p, sizeof p) || !strcmp(p, "/") || path_hidden(p)) {
+                hconn_reply_json(c, 403, "{\"err\":\"forbidden\"}"); return;
+            }
+            if (!M.fs_ok || rm_tree(p, 0)) hconn_reply_json(c, 500, "{\"ok\":false,\"err\":\"delete failed\"}");
+            else { fs_cache_invalidate(); if (!strncmp(p, "/apps", 5)) h_apps_dirty = 1; hconn_reply_json(c, 200, "{\"ok\":true}"); }
+            return;
+        }
+    }
+    hconn_reply_json(c, 404, "{\"err\":\"not found\"}");
+}
+
+/* ---- lwIP callbacks */
+static err_t h_on_recv(void *arg, struct tcp_pcb *pcb, struct pbuf *p, err_t err) {
+    hconn_t *c = arg; (void)err;
+    if (!c) { if (p) pbuf_free(p); else tcp_close(pcb); return ERR_OK; }
+    if (!p) { c->fin = 1; return ERR_OK; }
+    if (c->pend) pbuf_cat(c->pend, p); else c->pend = p;
+    return ERR_OK;
+}
+static void h_on_err(void *arg, err_t err) { hconn_t *c = arg; (void)err; if (c) { c->pcb = 0; c->dead = 1; } }
+static err_t h_on_accept(void *arg, struct tcp_pcb *pcb, err_t err) {
+    (void)arg; (void)err;
+    int slot = -1;
+    for (int i = 0; i < HTTP_NCONN; i++) if (!hc[i].used) { slot = i; break; }
+    /* If all slots are busy, evict the oldest idle keep-alive/speculative slot instead of aborting! */
+    if (slot < 0) {
+        u32 now = sys_now(), oldest = 0;
+        for (int i = 0; i < HTTP_NCONN; i++) {
+            if (hc[i].used && hc[i].st == ST_HDR && hc[i].hdr_n == 0) {
+                u32 age = now - hc[i].last_ms;
+                if (slot < 0 || age > oldest) { slot = i; oldest = age; }
+            }
+        }
+        if (slot >= 0) hconn_drop(&hc[slot]);
+    }
+    if (slot < 0) { tcp_abort(pcb); return ERR_ABRT; }
+    memset(&hc[slot], 0, sizeof hc[slot]);
+    hc[slot].used = 1; hc[slot].pcb = pcb; hc[slot].st = ST_HDR; hc[slot].last_ms = sys_now();
+    tcp_arg(pcb, &hc[slot]); tcp_recv(pcb, h_on_recv); tcp_err(pcb, h_on_err);
+    tcp_nagle_disable(pcb);
+    return ERR_OK;
+}
+
+static int hconn_send_hdr(hconn_t *c) {
+    if (c->rhdr_off >= c->rhdr_len) return 1;
+    int room = hconn_room(c);
+    if (room <= 0) return 0;
+    int left = c->rhdr_len - c->rhdr_off;
+    int k = left < room ? left : room;
+    if (tcp_write(c->pcb, c->rhdr + c->rhdr_off, (u16_t)k, TCP_WRITE_FLAG_COPY) == ERR_OK) {
+        c->rhdr_off += k; c->last_ms = sys_now();
+        return c->rhdr_off >= c->rhdr_len;
+    }
+    return 0;
+}
+
+static void hconn_step(hconn_t *c) {
+    if (c->dead) { hconn_drop(c); return; }
+    u32 now = sys_now();
+    u32 tmo = (c->st == ST_HDR && c->hdr_n == 0) ? (c->reqs ? HTTP_IDLE_MS : HTTP_SPEC_MS) : HTTP_XFER_MS;
+    if (c->st != ST_CLOSING && now - c->last_ms > tmo) { hconn_drop(c); return; }
+
+    if (c->st == ST_HDR) {
+        int n = hconn_recv(c, c->hdr + c->hdr_n, HTTP_HDRMAX - 1 - c->hdr_n);
+        if (n < 0) { hconn_drop(c); return; }
+        if (n > 0) {
+            c->hdr_n += n; c->hdr[c->hdr_n] = 0; c->last_ms = now;
+            char *end = strstr(c->hdr, "\r\n\r\n");
+            if (end) { handle_request(c, (int)(end - c->hdr + 4)); return; }
+            if (c->hdr_n >= HTTP_HDRMAX - 1) { hconn_reply_json(c, 400, "{\"err\":\"header too large\"}"); return; }
+        }
+        return;
+    }
+    if (c->st == ST_UP_BODY) {
+        for (int iter = 0; iter < 8; iter++) {
+            u32 left = c->content_len - c->body_got;
+            int want = left < sizeof c->xfer ? (int)left : (int)sizeof c->xfer;
+            int n = hconn_recv(c, c->xfer, want);
+            if (n < 0) { hconn_close_file(c); lfs_remove(&fs_lfs, c->path); hconn_drop(c); return; }
+            if (n == 0) return;
+            c->last_ms = now;
+            if (lfs_file_write(&fs_lfs, &c->f, c->xfer, (lfs_size_t)n) != (lfs_ssize_t)n) {
+                hconn_close_file(c); lfs_remove(&fs_lfs, c->path);
+                hconn_reply_json(c, 500, "{\"ok\":false,\"err\":\"Flash pleine\"}");
+                return;
+            }
+            c->body_got += (u32)n;
+            if (c->body_got >= c->content_len) { finish_upload(c); return; }
+        }
+        return;
+    }
+    if (c->st == ST_SEND_MEM) {
+        if (!hconn_send_hdr(c)) return;
+        int wrote = (c->rhdr_off > 0);
+        for (int iter = 0; iter < 6; iter++) {
+            u32 left = c->mem_len - c->mem_off;
+            if (!left) {
+                if (c->pcb) tcp_output(c->pcb);
+                hconn_finish_reply(c);
+                return;
+            }
+            int room = hconn_room(c);
+            if (room <= 0) break;
+            u32 k = left < (u32)room ? left : (u32)room;
+            if (k > 1400) k = 1400;
+            if (tcp_write(c->pcb, c->mem_ptr + c->mem_off, (u16_t)k, TCP_WRITE_FLAG_COPY) != ERR_OK) break;
+            c->mem_off += k; c->last_ms = now; wrote = 1;
+            if (c->mem_off >= c->mem_len) {
+                if (c->pcb) tcp_output(c->pcb);
+                hconn_finish_reply(c);
+                return;
+            }
+        }
+        if (wrote && c->pcb) tcp_output(c->pcb);
+        return;
+    }
+    if (c->st == ST_SEND_FILE) {
+        if (!hconn_send_hdr(c)) return;
+        int wrote = (c->rhdr_off > 0);
+        for (int iter = 0; iter < 6; iter++) {
+            int room = hconn_room(c);
+            if (room <= 0) break;
+            if (c->xfer_off >= c->xfer_n) {
+                lfs_ssize_t r = lfs_file_read(&fs_lfs, &c->f, c->xfer, sizeof c->xfer);
+                if (r <= 0) {
+                    if (c->pcb) tcp_output(c->pcb);
+                    hconn_finish_reply(c);
+                    return;
+                }
+                c->xfer_n = (int)r; c->xfer_off = 0;
+            }
+            int left = c->xfer_n - c->xfer_off;
+            int k = left < room ? left : room;
+            if (tcp_write(c->pcb, c->xfer + c->xfer_off, (u16_t)k, TCP_WRITE_FLAG_COPY) != ERR_OK) break;
+            c->xfer_off += k; c->last_ms = now; wrote = 1;
+        }
+        if (wrote && c->pcb) tcp_output(c->pcb);
+        return;
+    }
+    if (c->st == ST_CLOSING) {
+        /* Drain any stray RX bytes and wait for final ACK before tcp_close (avoids premature TCP RST!) */
+        u8 sink[128];
+        while (hconn_recv(c, sink, sizeof sink) > 0) {}
+        if (!c->pcb) { hconn_drop(c); return; }
+        int drained = (tcp_sndbuf(c->pcb) >= TCP_SND_BUF);
+        if (drained || c->fin || now - c->close_ms > HTTP_CLOSE_MS) {
+            tcp_arg(c->pcb, 0); tcp_recv(c->pcb, 0); tcp_err(c->pcb, 0);
+            if (tcp_close(c->pcb) == ERR_OK) {
+                c->pcb = 0;
+                hconn_drop(c);
+            } else if (now - c->close_ms > HTTP_CLOSE_MS + 1500u) {
+                hconn_drop(c);
+            }
+        }
+        return;
+    }
+    hconn_drop(c);
+}
+
+static int httpd_open_(void) {
+    if (hlistener) return 0;
+    struct tcp_pcb *p = tcp_new();
+    if (p) ip_set_option(p, SOF_REUSEADDR);
+    if (!p || tcp_bind(p, IP4_ADDR_ANY, 80) != ERR_OK) { if (p) tcp_close(p); return -1; }
+    hlistener = tcp_listen(p);
+    if (!hlistener) { tcp_close(p); return -2; }
+    tcp_accept(hlistener, h_on_accept);
+    return 0;
+}
+static void httpd_close_(void) {
+    for (int i = 0; i < HTTP_NCONN; i++) if (hc[i].used) hconn_drop(&hc[i]);
+    if (hlistener) { tcp_arg(hlistener, 0); tcp_accept(hlistener, 0); tcp_close(hlistener); hlistener = 0; }
+}
+static void httpd_step_(void) {
+    for (int i = 0; i < HTTP_NCONN; i++) if (hc[i].used) hconn_step(&hc[i]);
+}
+
+int httpd_open(void) { LOCK_TCPIP_CORE(); int r = httpd_open_(); UNLOCK_TCPIP_CORE(); return r; }
+void httpd_close(void) { LOCK_TCPIP_CORE(); httpd_close_(); UNLOCK_TCPIP_CORE(); }
+void httpd_step(void) { LOCK_TCPIP_CORE(); httpd_step_(); UNLOCK_TCPIP_CORE(); }
+int httpd_busy(void) {
+    for (int i = 0; i < HTTP_NCONN; i++)
+        if (hc[i].used && (hc[i].st != ST_HDR || hc[i].hdr_n > 0)) return 1;
+    return 0;
+}
+int httpd_apps_changed(void) { int r = h_apps_dirty; h_apps_dirty = 0; return r; }

@@ -1,0 +1,40 @@
+# Proof that the pad side builds on Windows x64 the way the README sets it up: the official LLVM for
+# Windows, Python with Pillow, git. Builds libwup's example and tests and the Homebrew Menu; they are a run artifact. Run by hand.
+name: Build (Windows)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Tools
+        shell: pwsh
+        run: |
+          python -m pip install --quiet pillow meson ninja
+          if (-not (Test-Path "$env:ProgramFiles\LLVM\bin\ld.lld.exe")) { choco install llvm -y --no-progress }
+          & "$env:ProgramFiles\LLVM\bin\clang.exe" --version
+
+      - name: Example, tests, menu, its apps
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          cd libwup
+          python tools/wupbuild.py examples/hello;    if ($LASTEXITCODE) { exit 1 }
+          foreach ($t in 'sdk', 'lvgl', 'kernel', 'pthread', 'sockets') { python tools/wupbuild.py tests/$t; if ($LASTEXITCODE) { exit 1 } }
+          cd ../menu;   python ../libwup/tools/wupbuild.py app; if ($LASTEXITCODE) { exit 1 }
+          cd ..; Get-ChildItem */build/apps/*.wup | Format-Table Name, Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pad-apps-windows
+          path: |
+            */build/apps/*.wup

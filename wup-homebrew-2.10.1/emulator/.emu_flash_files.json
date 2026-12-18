@@ -1,0 +1,42 @@
+{
+  "/apps/hello_world/hello_world.wup": [
+    50064,
+    1797511912
+  ],
+  "/apps/doom/doom.wup": [
+    263616,
+    1797512338
+  ],
+  "/apps/doom/doom1.wad": [
+    4196020,
+    1797512338
+  ],
+  "/apps/retroarch/retroarch.wup": [
+    578388,
+    1797512338
+  ],
+  "/apps/retroarch/cores/gambatte_libretro.so": [
+    303784,
+    1797512338
+  ],
+  "/apps/retroarch/cores/quicknes_libretro.so": [
+    214400,
+    1797512338
+  ],
+  "/apps/retroarch/info/gambatte_libretro.info": [
+    1322,
+    1797512338
+  ],
+  "/apps/retroarch/info/quicknes_libretro.info": [
+    989,
+    1797512338
+  ],
+  "/roms/Super Mario Bros. (World).nes": [
+    40976,
+    851466720
+  ],
+  "/roms/Super Mario Land (World).gb": [
+    65536,
+    851466720
+  ]
+}
