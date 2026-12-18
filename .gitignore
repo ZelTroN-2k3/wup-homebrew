@@ -59,6 +59,15 @@ __pycache__/
 *.pyc
 *.pyo
 
+# --- Notes personnelles locales (non publiées sur GitHub) ---
+/les 8,0 Mo Flash.md
+/mis à jour logicielle 01.md
+/mis à jour logicielle 02.md
+/news pour le homebrew.md
+/Où modifier le code et comment recompiler.md
+/vesion.md
+/suite 2.md
+
 # --- Fichiers système OS ---
 desktop.ini
 Thumbs.db
