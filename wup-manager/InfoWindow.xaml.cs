@@ -17,7 +17,7 @@ public partial class InfoWindow : Window
         Owner = owner;
 
         Title = Loc.T("info_win_title");
-        AppMetaTxt.Text = $"v1.1.0  •  .NET 8 WPF (Windows x64)";
+        AppMetaTxt.Text = $"v1.2.0  •  .NET 8 WPF (Windows x64)";
         SecFwTxt.Text = Loc.T("info_sec_fw");
         SecBinsTxt.Text = Loc.T("info_sec_bins");
         SecToolsTxt.Text = Loc.T("info_sec_tools");

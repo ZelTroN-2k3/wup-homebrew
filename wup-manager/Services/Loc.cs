@@ -306,6 +306,16 @@ public static class Loc
         ["info_lbl_platform"] = new() { ["FR"] = "Plateforme :", ["EN"] = "Platform:", ["IT"] = "Piattaforma:", ["CN"] = "运行平台：", ["RU"] = "Платформа:" },
         ["info_ok"] = new() { ["FR"] = "Détecté", ["EN"] = "Detected", ["IT"] = "Rilevato", ["CN"] = "已检测到", ["RU"] = "Обнаружен" },
         ["info_missing"] = new() { ["FR"] = "Absent", ["EN"] = "Missing", ["IT"] = "Assente", ["CN"] = "未找到", ["RU"] = "Отсутствует" },
-        ["info_backup_ok"] = new() { ["FR"] = "Sauvegarde 32 Mo présente ({0})", ["EN"] = "32 MB backup found ({0})", ["IT"] = "Backup 32 MB presente ({0})", ["CN"] = "已存在 32 MB 备份 ({0})", ["RU"] = "Бэкап 32 МБ найден ({0})" }
+        ["info_backup_ok"] = new() { ["FR"] = "Sauvegarde 32 Mo présente ({0})", ["EN"] = "32 MB backup found ({0})", ["IT"] = "Backup 32 MB presente ({0})", ["CN"] = "已存在 32 MB 备份 ({0})", ["RU"] = "Бэкап 32 МБ найден ({0})" },
+
+        // v1.2.0: Web UI + Release & Store generator
+        ["btn_open_web"] = new() { ["FR"] = "🌐 Interface Web", ["EN"] = "🌐 Web Interface", ["IT"] = "🌐 Interfaccia Web", ["CN"] = "🌐 网页管理", ["RU"] = "🌐 Веб-интерфейс" },
+        ["tip_open_web"] = new() { ["FR"] = "Ouvrir l'interface Web embarquée du GamePad (http://IP/) dans votre navigateur", ["EN"] = "Open the GamePad's embedded Web UI (http://IP/) in your browser", ["IT"] = "Apri l'interfaccia Web del GamePad (http://IP/) nel browser", ["CN"] = "在浏览器中打开 GamePad 内置网页界面 (http://IP/)", ["RU"] = "Открыть встроенный веб-интерфейс GamePad (http://IP/) в браузере" },
+        ["btn_gen_release"] = new() { ["FR"] = "📦 Générer Release + Store", ["EN"] = "📦 Build Release + Store", ["IT"] = "📦 Genera Release + Store", ["CN"] = "📦 生成发布包与商店", ["RU"] = "📦 Собрать Release + Store" },
+        ["tip_gen_release"] = new() { ["FR"] = "Génère dist-web/ (releases.json, latest.json, ZIPs MD5 et icônes) prêt à publier", ["EN"] = "Builds dist-web/ (releases.json, latest.json, MD5 ZIPs & icons) ready to publish", ["IT"] = "Genera dist-web/ (releases.json, latest.json, ZIP MD5 e icone) pronto da pubblicare", ["CN"] = "生成可直接发布的 dist-web/（含 releases.json、商店 ZIP 及图标）", ["RU"] = "Создаёт dist-web/ (releases.json, latest.json, ZIP с MD5 и иконками)" },
+        ["btn_open_dist"] = new() { ["FR"] = "📂 Ouvrir dist-web", ["EN"] = "📂 Open dist-web", ["IT"] = "📂 Apri dist-web", ["CN"] = "📂 打开 dist-web", ["RU"] = "📂 Открыть dist-web" },
+        ["btn_edit_notes"] = new() { ["FR"] = "📝 Notes de version", ["EN"] = "📝 Release Notes", ["IT"] = "📝 Note di rilascio", ["CN"] = "📝 版本说明", ["RU"] = "📝 Заметки о релизах" },
+        ["phase_gen_release"] = new() { ["FR"] = "Génération de dist-web (Releases + Store)…", ["EN"] = "Building dist-web (Releases + Store)…", ["IT"] = "Generazione di dist-web (Releases + Store)…", ["CN"] = "正在生成 dist-web（发布包与商店）…", ["RU"] = "Сборка dist-web (Releases + Store)…" },
+        ["phase_gen_done"] = new() { ["FR"] = "dist-web/ généré avec succès !", ["EN"] = "dist-web/ built successfully!", ["IT"] = "dist-web/ generato con successo!", ["CN"] = "dist-web/ 生成成功！", ["RU"] = "dist-web/ успешно собран!" }
     };
 }

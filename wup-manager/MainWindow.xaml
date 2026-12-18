@@ -95,7 +95,8 @@
                         <TextBlock x:Name="IpLabelTxt" Text="IP :" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondary}" Margin="0,0,8,0" FontSize="13"/>
                         <TextBox x:Name="IpBox" Width="150" Text="192.168.1.7" Margin="0,0,8,0"/>
                         <Button x:Name="DetectBtn" Content="Détecter" Style="{StaticResource ModernBtn}" Click="DetectBtn_Click" Margin="0,0,8,0"/>
-                        <Button x:Name="ConnectBtn" Content="Connecter" Style="{StaticResource PrimaryBtn}" Click="ConnectBtn_Click"/>
+                        <Button x:Name="ConnectBtn" Content="Connecter" Style="{StaticResource PrimaryBtn}" Click="ConnectBtn_Click" Margin="0,0,8,0"/>
+                        <Button x:Name="OpenWebBtn" Content="🌐 Interface Web" Style="{StaticResource ModernBtn}" Click="OpenWebBtn_Click"/>
                     </StackPanel>
                 </Border>
             </Grid>
@@ -139,6 +140,7 @@
                             <WrapPanel Grid.Row="1" Margin="0,14,0,0">
                                 <Button x:Name="FlashWifiBtn" Content="🚀 Flasher le GamePad (Wi-Fi)" Style="{StaticResource PrimaryBtn}" Padding="18,10" Click="FlashWifiBtn_Click" Margin="0,0,10,6"/>
                                 <Button x:Name="RebuildBtn" Content="🔨 Recompiler le Menu" Style="{StaticResource ModernBtn}" Click="RebuildBtn_Click" Margin="0,0,10,6"/>
+                                <Button x:Name="GenReleaseBtn" Content="📦 Générer Release + Store" Style="{StaticResource ModernBtn}" Click="GenReleaseBtn_Click" Margin="0,0,10,6"/>
                                 <Button x:Name="LaunchEmuBtn" Content="🎮 Lancer l'émulateur" Style="{StaticResource ModernBtn}" Click="LaunchEmuBtn_Click" Margin="0,0,10,6"/>
                                 <Button x:Name="DemoUiBtn" Content="✨ Démo écran MàJ" Style="{StaticResource ModernBtn}" Click="DemoUiBtn_Click" Margin="0,0,10,6"/>
                                 <Button x:Name="CancelTaskBtn" Content="✖ Annuler" Style="{StaticResource DangerBtn}" Click="CancelTaskBtn_Click" Visibility="Collapsed" Margin="0,0,0,6"/>
@@ -322,6 +324,8 @@
                             <WrapPanel Grid.Row="2" Margin="0,10,0,0">
                                 <Button x:Name="OpenBkBtn" Content="📂 Ouvrir Backups" Style="{StaticResource ModernBtn}" Click="OpenBackupsBtn_Click" Margin="0,0,8,4"/>
                                 <Button x:Name="OpenRomsBtn" Content="📂 Ouvrir App-Wup (ROMs)" Style="{StaticResource ModernBtn}" Click="OpenAppWupBtn_Click" Margin="0,0,8,4"/>
+                                <Button x:Name="OpenDistBtn" Content="📂 Ouvrir dist-web" Style="{StaticResource ModernBtn}" Click="OpenDistBtn_Click" Margin="0,0,8,4"/>
+                                <Button x:Name="EditNotesBtn" Content="📝 Notes de version" Style="{StaticResource ModernBtn}" Click="EditNotesBtn_Click" Margin="0,0,8,4"/>
                                 <Button x:Name="OpenProjBtn" Content="📂 Ouvrir le projet" Style="{StaticResource ModernBtn}" Click="OpenRootBtn_Click" Margin="0,0,0,4"/>
                             </WrapPanel>
                         </Grid>

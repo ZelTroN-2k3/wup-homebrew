@@ -8,7 +8,7 @@ Dossier complet pour compiler, tester en émulateur, publier en OTA et installer
 
 | Élément | Description |
 |---|---|
-| **`WUP Manager.exe`** | Utilitaire Windows natif (.NET 8 WPF, v1.1.0) tout-en-un : flash Wi-Fi & UART, recompilation, Netloader (`.wup`), explorateur FTP, sauvegarde `/save`, émulateur, 5 langues et thèmes |
+| **`WUP Manager.exe`** | Utilitaire Windows natif (.NET 8 WPF, v1.2.0) tout-en-un : flash Wi-Fi & UART, recompilation, accès Interface Web, génération Release + Store (`dist-web/`), Netloader (`.wup`), explorateur FTP, sauvegarde `/save`, émulateur, 5 langues et thèmes |
 | **`wup-manager/`** | Code source C# WPF de `WUP Manager.exe` ([wup-manager/README.md](wup-manager/README.md)) |
 | **`wup-homebrew-2.10.1/`** | Code source personnalisé du firmware, du kernel, de `libwup`, du Homebrew Menu et de l'émulateur `wup-emu` ([wup-homebrew-2.10.1/README.md](wup-homebrew-2.10.1/README.md)) |
 | **`lancer_emulateur.bat`** | Lance rapidement l'émulateur `wup-emu` sur PC avec synchronisation automatique des apps |
@@ -39,8 +39,8 @@ Dossier complet pour compiler, tester en émulateur, publier en OTA et installer
   - **`+ Store`** : préconfiguré sur `https://freelance-addons.net/wup/store` (13 apps) + dépôt officiel `ravensclawx.github.io`.
 - **13 applications `.wup` dédiées** (`wup-homebrew-2.10.1/apps/` & `App-Wup/`) : **Sketchpad** (dessin au stylet + export BMP), **Horloge de bureau** (station de charge, mode nuit + **météo locale Wi-Fi HTTPS sans clé**), **Piano / Synthé tactile** (2 octaves, 4 instruments, 48 kHz temps réel + oscilloscope), et **10 jeux tactiles/capteurs avec effets sonores 48 kHz** (**2048**, **Démineur**, **Tetris**, **Snake**, **Tilt Maze** à l'accéléromètre, **Casse-Briques** tactile/gyro, **Puissance 4 & Morpion**, **Sudoku**, **Space Invaders** et **Flappy Pad**).
 
-### Côté PC Windows (`WUP Manager.exe` v1.1.0)
-- **Mise à jour & Firmware** : flash Wi-Fi ultra-rapide (`fcrc`, mise en pause automatique des sondes d'état pendant le flash, progression synchronisée PC + GamePad), recompilation 1 clic (`homebrew_menu.wup` + `homebrew_menu_emu.wup`), lancement `wup-emu`, démo de l'écran de mise à jour (sans écriture), et outils câble **UART** (*Info Flash*, *Sauvegarde 32 Mo*, *Flasher CFW*).
+### Côté PC Windows (`WUP Manager.exe` v1.2.0)
+- **Mise à jour, Publication & Firmware** : flash Wi-Fi ultra-rapide (`fcrc`, mise en pause automatique des sondes d'état pendant le flash, progression synchronisée PC + GamePad), recompilation 1 clic (`homebrew_menu.wup` + `homebrew_menu_emu.wup`), bouton **🌐 Interface Web (`http://IP/`)**, bouton **📦 Générer Release + Store (`dist-web/`)** + raccourci **📝 Notes de version**, lancement `wup-emu`, démo de l'écran de mise à jour (sans écriture), et outils câble **UART** (*Info Flash*, *Sauvegarde 32 Mo*, *Flasher CFW*).
 - **Applications & Fichiers** : glisser-déposer `.wup` via **Netloader**, et **explorateur FTP intégré** (envoi de ROMs, téléchargement, création de dossier, suppression, sauvegarde `/save` en 1 clic).
 - **Interface moderne** : boutons vectoriels **? Aide**, **ℹ Info** (version firmware, auteur, binaires compilés et outils PC détectés) et **⚙ Config** (roue crantée) regroupant les **5 drapeaux vectoriels** (**FR / EN / IT / 中文 / RU**), thèmes **Sombre / Clair**, **6 couleurs d'accent**, connexion auto au démarrage, dossiers personnalisés et ascenseurs fins assortis au thème.
 

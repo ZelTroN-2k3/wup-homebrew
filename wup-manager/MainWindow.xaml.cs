@@ -85,7 +85,7 @@ public partial class MainWindow : Window
 
         Loaded += async (_, _) =>
         {
-            Log("WUP Manager v1.1.0 OK.");
+            Log("WUP Manager v1.2.0 OK.");
             await RefreshStatusAsync();
             if (Settings.AutoConnect && _lastStatus.FtpOpen)
                 await EnsureFtpConnectedAsync();
@@ -265,6 +265,8 @@ public partial class MainWindow : Window
         DetectBtn.ToolTip = Loc.T("tip_detect");
         UpdateConnectButton(_ftp.IsConnected);
         ConnectBtn.ToolTip = Loc.T("tip_connect");
+        OpenWebBtn.Content = Loc.T("btn_open_web");
+        OpenWebBtn.ToolTip = Loc.T("tip_open_web");
         HelpBtnTxt.Text = Loc.T("btn_help");
         InfoBtnTxt.Text = Loc.T("btn_info");
         ConfigBtnTxt.Text = Loc.T("btn_config");
@@ -278,6 +280,8 @@ public partial class MainWindow : Window
         AutoRebuildChk.Content = Loc.T("chk_autorebuild");
         FlashWifiBtn.Content = Loc.T("btn_flash_wifi");
         RebuildBtn.Content = Loc.T("btn_rebuild");
+        GenReleaseBtn.Content = Loc.T("btn_gen_release");
+        GenReleaseBtn.ToolTip = Loc.T("tip_gen_release");
         LaunchEmuBtn.Content = Loc.T("btn_emu");
         DemoUiBtn.Content = Loc.T("btn_demo");
         DemoUiBtn.ToolTip = Loc.T("tip_demo");
@@ -317,6 +321,8 @@ public partial class MainWindow : Window
         ColDate.Header = Loc.T("col_date");
         OpenBkBtn.Content = Loc.T("btn_open_bk");
         OpenRomsBtn.Content = Loc.T("btn_open_roms");
+        OpenDistBtn.Content = Loc.T("btn_open_dist");
+        EditNotesBtn.Content = Loc.T("btn_edit_notes");
         OpenProjBtn.Content = Loc.T("btn_open_proj");
 
         HelpTitleTxt.Text = Loc.T("help_title");
@@ -473,6 +479,7 @@ public partial class MainWindow : Window
         else _statusTimer.Start();
         FlashWifiBtn.IsEnabled = !busy;
         RebuildBtn.IsEnabled = !busy;
+        GenReleaseBtn.IsEnabled = !busy;
         DemoUiBtn.IsEnabled = !busy;
         SendWupBtn.IsEnabled = !busy;
         UartInfoBtn.IsEnabled = !busy;
@@ -534,6 +541,74 @@ public partial class MainWindow : Window
         catch (OperationCanceledException) { Log("Cancelled."); }
         catch (Exception ex) { Log($"Error: {ex.Message}"); }
         finally { SetBusy(false); }
+    }
+
+    private void OpenWebBtn_Click(object sender, RoutedEventArgs e)
+    {
+        var ip = IpBox.Text.Trim();
+        if (string.IsNullOrWhiteSpace(ip)) return;
+        SaveSettings();
+        var url = ip.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || ip.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
+            ? ip : $"http://{ip}/";
+        try
+        {
+            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+            Log($"Web UI -> {url}");
+        }
+        catch (Exception ex) { Log($"Web UI error: {ex.Message}"); }
+    }
+
+    private async void GenReleaseBtn_Click(object sender, RoutedEventArgs e)
+    {
+        var script = Path.Combine(_workspaceRoot, "build_store_and_release.py");
+        if (!File.Exists(script))
+        {
+            MessageBox.Show($"Script introuvable :\n{script}", "WUP Manager", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        _taskCts = new CancellationTokenSource();
+        SetBusy(true, Loc.T("phase_gen_release"));
+        SetProgress(Loc.T("phase_gen_release"), 25);
+        Log("=== Build Releases + Store (dist-web/) ===");
+        try
+        {
+            int rc = await NetTools.RunProcessAsync("python", "-u build_store_and_release.py --base-url https://freelance-addons.net/wup", _workspaceRoot, null, Log, _taskCts.Token);
+            if (rc == 0)
+            {
+                SetProgress(Loc.T("phase_gen_done"), 100);
+                Log("OK -> dist-web/");
+                var distDir = Path.Combine(_workspaceRoot, "dist-web");
+                if (Directory.Exists(distDir))
+                    Process.Start(new ProcessStartInfo("explorer.exe", distDir) { UseShellExecute = true });
+            }
+            else
+            {
+                SetProgress($"Error ({rc})", 0);
+                Log($"Generation failed ({rc}).");
+            }
+        }
+        catch (OperationCanceledException) { Log("Cancelled."); }
+        catch (Exception ex) { Log($"Error: {ex.Message}"); }
+        finally { SetBusy(false); }
+    }
+
+    private void OpenDistBtn_Click(object sender, RoutedEventArgs e)
+    {
+        var distDir = Path.Combine(_workspaceRoot, "dist-web");
+        Directory.CreateDirectory(distDir);
+        Process.Start(new ProcessStartInfo("explorer.exe", distDir) { UseShellExecute = true });
+    }
+
+    private void EditNotesBtn_Click(object sender, RoutedEventArgs e)
+    {
+        var notes = Path.Combine(_workspaceRoot, "releases_notes.json");
+        if (!File.Exists(notes))
+        {
+            MessageBox.Show($"Fichier introuvable :\n{notes}", "WUP Manager", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        try { Process.Start(new ProcessStartInfo(notes) { UseShellExecute = true }); }
+        catch (Exception ex) { Log($"Open notes error: {ex.Message}"); }
     }
 
     private async void FlashWifiBtn_Click(object sender, RoutedEventArgs e)
