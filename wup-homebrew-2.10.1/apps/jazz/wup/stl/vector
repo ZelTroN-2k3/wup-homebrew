@@ -1,0 +1,109 @@
+#pragma once
+#include <stddef.h>
+#include <stdlib.h>
+#include <memory>
+
+inline void* operator new(size_t, void* p) noexcept { return p; }
+
+namespace std {
+template <typename T>
+class vector {
+    T* _data;
+    size_t _sz;
+    size_t _cap;
+
+    void grow(size_t min_cap) {
+        size_t nc = _cap ? _cap * 2 : 8;
+        if (nc < min_cap) nc = min_cap;
+        T* nd = static_cast<T*>(malloc(nc * sizeof(T)));
+        for (size_t i = 0; i < _sz; ++i) {
+            new (&nd[i]) T(std::move(_data[i]));
+            _data[i].~T();
+        }
+        free(_data);
+        _data = nd;
+        _cap = nc;
+    }
+public:
+    vector() noexcept : _data(nullptr), _sz(0), _cap(0) {}
+    explicit vector(size_t n) : _data(nullptr), _sz(0), _cap(0) { resize(n); }
+    vector(const vector& o) : _data(nullptr), _sz(0), _cap(0) {
+        if (o._sz) {
+            grow(o._sz);
+            for (size_t i = 0; i < o._sz; ++i) new (&_data[i]) T(o._data[i]);
+            _sz = o._sz;
+        }
+    }
+    vector(vector&& o) noexcept : _data(o._data), _sz(o._sz), _cap(o._cap) {
+        o._data = nullptr; o._sz = 0; o._cap = 0;
+    }
+    ~vector() { clear(); free(_data); }
+
+    vector& operator=(const vector& o) {
+        if (this != &o) {
+            clear();
+            if (o._sz > _cap) grow(o._sz);
+            for (size_t i = 0; i < o._sz; ++i) new (&_data[i]) T(o._data[i]);
+            _sz = o._sz;
+        }
+        return *this;
+    }
+    vector& operator=(vector&& o) noexcept {
+        if (this != &o) {
+            clear(); free(_data);
+            _data = o._data; _sz = o._sz; _cap = o._cap;
+            o._data = nullptr; o._sz = 0; o._cap = 0;
+        }
+        return *this;
+    }
+
+    void clear() {
+        for (size_t i = 0; i < _sz; ++i) _data[i].~T();
+        _sz = 0;
+    }
+    void reserve(size_t n) { if (n > _cap) grow(n); }
+    void resize(size_t n) {
+        if (n > _cap) grow(n);
+        for (size_t i = _sz; i < n; ++i) new (&_data[i]) T();
+        for (size_t i = n; i < _sz; ++i) _data[i].~T();
+        _sz = n;
+    }
+    void push_back(const T& v) { if (_sz == _cap) grow(_sz + 1); new (&_data[_sz++]) T(v); }
+    void push_back(T&& v) { if (_sz == _cap) grow(_sz + 1); new (&_data[_sz++]) T(std::move(v)); }
+    template <typename... Args>
+    T& emplace_back(Args&&... args) {
+        if (_sz == _cap) grow(_sz + 1);
+        new (&_data[_sz]) T(std::forward<Args>(args)...);
+        return _data[_sz++];
+    }
+    void pop_back() { if (_sz) _data[--_sz].~T(); }
+    T* erase(T* pos) {
+        size_t idx = static_cast<size_t>(pos - _data);
+        if (idx >= _sz) return end();
+        _data[idx].~T();
+        for (size_t i = idx; i + 1 < _sz; ++i) {
+            new (&_data[i]) T(std::move(_data[i + 1]));
+            _data[i + 1].~T();
+        }
+        --_sz;
+        return _data + idx;
+    }
+
+    size_t size() const noexcept { return _sz; }
+    bool empty() const noexcept { return _sz == 0; }
+    T& operator[](size_t i) { return _data[i]; }
+    const T& operator[](size_t i) const { return _data[i]; }
+    T& at(size_t i) { return _data[i]; }
+    const T& at(size_t i) const { return _data[i]; }
+    T& front() { return _data[0]; }
+    T& back() { return _data[_sz - 1]; }
+    const T& front() const { return _data[0]; }
+    const T& back() const { return _data[_sz - 1]; }
+    T* data() noexcept { return _data; }
+    const T* data() const noexcept { return _data; }
+    T* begin() noexcept { return _data; }
+    T* end() noexcept { return _data + _sz; }
+    const T* begin() const noexcept { return _data; }
+    const T* end() const noexcept { return _data + _sz; }
+};
+} // namespace std

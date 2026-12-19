@@ -1,0 +1,79 @@
+#pragma once
+#include <stddef.h>
+
+namespace std {
+
+template <typename T>
+struct remove_reference { using type = T; };
+template <typename T>
+struct remove_reference<T&> { using type = T; };
+template <typename T>
+struct remove_reference<T&&> { using type = T; };
+
+template <typename T>
+constexpr typename remove_reference<T>::type&& move(T&& t) noexcept {
+    return static_cast<typename remove_reference<T>::type&&>(t);
+}
+
+template <typename T>
+constexpr T&& forward(typename remove_reference<T>::type& t) noexcept {
+    return static_cast<T&&>(t);
+}
+
+template <typename T>
+class unique_ptr {
+    T* ptr;
+public:
+    constexpr unique_ptr() noexcept : ptr(nullptr) {}
+    constexpr unique_ptr(decltype(nullptr)) noexcept : ptr(nullptr) {}
+    explicit unique_ptr(T* p) noexcept : ptr(p) {}
+    unique_ptr(unique_ptr&& o) noexcept : ptr(o.ptr) { o.ptr = nullptr; }
+    template <typename U>
+    unique_ptr(unique_ptr<U>&& o) noexcept : ptr(o.release()) {}
+    unique_ptr(const unique_ptr&) = delete;
+    ~unique_ptr() { delete ptr; }
+
+    unique_ptr& operator=(decltype(nullptr)) noexcept { reset(); return *this; }
+    unique_ptr& operator=(unique_ptr&& o) noexcept {
+        if (this != &o) { delete ptr; ptr = o.ptr; o.ptr = nullptr; }
+        return *this;
+    }
+    unique_ptr& operator=(const unique_ptr&) = delete;
+
+    T* get() const noexcept { return ptr; }
+    T* release() noexcept { T* p = ptr; ptr = nullptr; return p; }
+    void reset(T* p = nullptr) noexcept { if (ptr != p) { delete ptr; ptr = p; } }
+    T& operator*() const { return *ptr; }
+    T* operator->() const noexcept { return ptr; }
+    explicit operator bool() const noexcept { return ptr != nullptr; }
+};
+
+template <typename T>
+class unique_ptr<T[]> {
+    T* ptr;
+public:
+    constexpr unique_ptr() noexcept : ptr(nullptr) {}
+    constexpr unique_ptr(decltype(nullptr)) noexcept : ptr(nullptr) {}
+    explicit unique_ptr(T* p) noexcept : ptr(p) {}
+    unique_ptr(unique_ptr&& o) noexcept : ptr(o.ptr) { o.ptr = nullptr; }
+    unique_ptr(const unique_ptr&) = delete;
+    ~unique_ptr() { delete[] ptr; }
+
+    unique_ptr& operator=(decltype(nullptr)) noexcept { reset(); return *this; }
+    unique_ptr& operator=(unique_ptr&& o) noexcept {
+        if (this != &o) { delete[] ptr; ptr = o.ptr; o.ptr = nullptr; }
+        return *this;
+    }
+    T* get() const noexcept { return ptr; }
+    T* release() noexcept { T* p = ptr; ptr = nullptr; return p; }
+    void reset(T* p = nullptr) noexcept { if (ptr != p) { delete[] ptr; ptr = p; } }
+    T& operator[](size_t i) const { return ptr[i]; }
+    explicit operator bool() const noexcept { return ptr != nullptr; }
+};
+
+template <typename T, typename... Args>
+unique_ptr<T> make_unique(Args&&... args) {
+    return unique_ptr<T>(new T(std::forward<Args>(args)...));
+}
+
+} // namespace std

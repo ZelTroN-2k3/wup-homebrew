@@ -1,0 +1,3 @@
+#pragma once
+#include <math.h>
+namespace std { using ::sin; using ::cos; using ::sqrt; using ::fabs; using ::floor; using ::ceil; using ::pow; using ::abs; }

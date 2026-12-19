@@ -1,6 +1,6 @@
 #pragma once
 #include <stdint.h>
-#define APPS_MAX 32
+#define APPS_MAX 48
 #define APP_CODE_MAX 0xd9000u                 /* what fits the stage (libwup/include/handoff.h) */
 typedef struct { char path[96], name[32], author[32], version[16], description[96]; uint32_t code_off, code_size, code_crc, icon_off; } app_entry_t;
 extern app_entry_t apps_list[APPS_MAX];

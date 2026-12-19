@@ -1,4 +1,9 @@
 {
+  "2.10.8": {
+    "title": "9 Dossiers Homebrew Menu & + Store + Interfaces Web Pro",
+    "date": "2026-12-19",
+    "notes": "- Mode Dossiers dans le Homebrew Menu : 9 répertoires colorés (Games, Mini-games, Shareware, Softwares, Utilities, System, Dev-Tools, Multimedia, Freeware) avec pastille circulaire de compteur en haut à droite\n- Bascule instantanée Grille / Liste / Dossiers (bouton ZR à l'accueil, Menu rapide H et Réglages → Apparence) et reclassement libre de chaque app (/config/folders.txt)\n- + Store organisé par les 9 dossiers avec pastilles de compteurs, chargement rapide par dossier et classement automatique à l'installation\n- Interface Web locale (port 80) modernisée : tableau de bord sombre/clair, gestion des apps par dossiers, changement de dossier en 1 clic, file d'installation .wup avec débit et explorateur à fil d'Ariane\n- Limite étendue à 48 apps installées avec cache d'icônes dynamique"
+  },
   "2.10.7": {
     "title": "Correctif icônes App Store (+ Store) & gestion mémoire RAM",
     "date": "2026-12-19",

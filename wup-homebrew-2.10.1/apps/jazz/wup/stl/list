@@ -1,0 +1,114 @@
+#pragma once
+#include <stddef.h>
+#include <memory>
+
+namespace std {
+template <typename T>
+class list {
+    struct Node {
+        T val;
+        Node *prev, *next;
+        template <typename... Args>
+        Node(Node* p, Node* n, Args&&... args) : val(std::forward<Args>(args)...), prev(p), next(n) {}
+    };
+    Node *_head, *_tail;
+    size_t _sz;
+public:
+    struct iterator {
+        Node* n;
+        iterator(Node* p = nullptr) : n(p) {}
+        T& operator*() const { return n->val; }
+        T* operator->() const { return &n->val; }
+        iterator& operator++() { if (n) n = n->next; return *this; }
+        iterator operator++(int) { iterator tmp = *this; if (n) n = n->next; return tmp; }
+        iterator& operator--() { if (n) n = n->prev; return *this; }
+        bool operator==(const iterator& o) const { return n == o.n; }
+        bool operator!=(const iterator& o) const { return n != o.n; }
+    };
+    struct const_iterator {
+        const Node* n;
+        const_iterator(const Node* p = nullptr) : n(p) {}
+        const_iterator(iterator it) : n(it.n) {}
+        const T& operator*() const { return n->val; }
+        const T* operator->() const { return &n->val; }
+        const_iterator& operator++() { if (n) n = n->next; return *this; }
+        bool operator==(const const_iterator& o) const { return n == o.n; }
+        bool operator!=(const const_iterator& o) const { return n != o.n; }
+    };
+
+    list() noexcept : _head(nullptr), _tail(nullptr), _sz(0) {}
+    ~list() { clear(); }
+    list(list&& o) noexcept : _head(o._head), _tail(o._tail), _sz(o._sz) {
+        o._head = o._tail = nullptr; o._sz = 0;
+    }
+    list& operator=(list&& o) noexcept {
+        if (this != &o) {
+            clear();
+            _head = o._head; _tail = o._tail; _sz = o._sz;
+            o._head = o._tail = nullptr; o._sz = 0;
+        }
+        return *this;
+    }
+    list(const list& o) : _head(nullptr), _tail(nullptr), _sz(0) {
+        for (const Node* c = o._head; c; c = c->next) push_back(c->val);
+    }
+    list& operator=(const list& o) {
+        if (this != &o) {
+            clear();
+            for (const Node* c = o._head; c; c = c->next) push_back(c->val);
+        }
+        return *this;
+    }
+
+    void clear() {
+        Node* c = _head;
+        while (c) { Node* nx = c->next; delete c; c = nx; }
+        _head = _tail = nullptr; _sz = 0;
+    }
+    void push_back(const T& v) {
+        Node* nd = new Node(_tail, nullptr, v);
+        if (_tail) _tail->next = nd; else _head = nd;
+        _tail = nd; ++_sz;
+    }
+    void push_back(T&& v) {
+        Node* nd = new Node(_tail, nullptr, std::move(v));
+        if (_tail) _tail->next = nd; else _head = nd;
+        _tail = nd; ++_sz;
+    }
+    template <typename... Args>
+    T& emplace_back(Args&&... args) {
+        Node* nd = new Node(_tail, nullptr, std::forward<Args>(args)...);
+        if (_tail) _tail->next = nd; else _head = nd;
+        _tail = nd; ++_sz;
+        return nd->val;
+    }
+    void pop_back() {
+        if (!_tail) return;
+        Node* p = _tail->prev;
+        delete _tail;
+        _tail = p;
+        if (_tail) _tail->next = nullptr; else _head = nullptr;
+        --_sz;
+    }
+    iterator erase(iterator it) {
+        Node* c = it.n;
+        if (!c) return iterator(nullptr);
+        Node* nx = c->next;
+        if (c->prev) c->prev->next = nx; else _head = nx;
+        if (nx) nx->prev = c->prev; else _tail = c->prev;
+        delete c; --_sz;
+        return iterator(nx);
+    }
+
+    size_t size() const noexcept { return _sz; }
+    bool empty() const noexcept { return _sz == 0; }
+    T& front() { return _head->val; }
+    T& back() { return _tail->val; }
+    const T& front() const { return _head->val; }
+    const T& back() const { return _tail->val; }
+    iterator begin() noexcept { return iterator(_head); }
+    iterator end() noexcept { return iterator(nullptr); }
+    const_iterator begin() const noexcept { return const_iterator(_head); }
+    const_iterator end() const noexcept { return const_iterator(nullptr); }
+};
+} // namespace std

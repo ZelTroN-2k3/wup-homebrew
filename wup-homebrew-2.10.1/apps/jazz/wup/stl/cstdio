@@ -1,0 +1,3 @@
+#pragma once
+#include <stdio.h>
+namespace std { using ::FILE; using ::printf; using ::fprintf; using ::sprintf; using ::snprintf; using ::vsnprintf; }

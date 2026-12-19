@@ -13,6 +13,8 @@
 #include "fs.h"
 #include "wupfmt.h"
 #include "version.h"
+#include "folders.h"
+#include "catalog.h"
 
 typedef uint8_t u8; typedef uint32_t u32;
 
@@ -46,6 +48,7 @@ typedef struct {
     char target[256];
     char path[HTTP_PATHN];
     int is_install;
+    int install_folder;
     u32 content_len, body_got;
 
     /* Response HTTP header buffer (streamed reliably with room checks) */
@@ -55,7 +58,7 @@ typedef struct {
     /* Streaming response from memory (HTML or JSON) */
     const u8 *mem_ptr;
     u32 mem_len, mem_off;
-    char small[4096];
+    char small[8192];
 
     /* Littlefs file handle (download or upload) */
     lfs_file_t f;
@@ -105,141 +108,185 @@ static const u8 FAVICON_ICO[] = {
     0x00,0x00,0x00,0x00,0x49,0x45,0x4e,0x44,0xae,0x42,0x60,0x82,
 };
 
-/* ---- Embedded single-page web app (responsive PC & smartphone UI, multi-.wup drop, serialized keep-alive calls) */
+/* ---- Embedded modern single-page Web Console (dark/light theme, 9 folders, multi-.wup installer, flash explorer) */
 static const char INDEX_HTML[] =
 "<!DOCTYPE html><html lang=\"fr\"><head><meta charset=\"utf-8\">"
 "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
 "<link rel=\"icon\" type=\"image/x-icon\" href=\"/favicon.ico\">"
-"<title>Wii U GamePad — wup-homebrew</title>"
+"<title>WUP Console — Wii U GamePad</title>"
 "<style>"
-":root{--bg:#0f1218;--card:#171c26;--bdr:#262e3d;--fg:#e8edf5;--dim:#8e9ab0;--ac:#0096c8;--ok:#22c55e;--err:#ef4444}"
-"@media(prefers-color-scheme:light){:root{--bg:#f2f5f9;--card:#fff;--bdr:#dce2ec;--fg:#1a202c;--dim:#64748b}}"
-"*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--fg);padding:16px}"
-".wrap{max-width:920px;margin:0 auto;display:flex;flex-direction:column;gap:14px}"
-".hdr{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}"
-".brand{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700}"
-".pill{background:var(--ac);color:#fff;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600}"
-".card{background:var(--card);border:1px solid var(--bdr);border-radius:16px;padding:16px}"
-"h2{margin:0 0 12px;font-size:15px;letter-spacing:.2px;display:flex;align-items:center;justify-content:space-between;gap:8px}"
-".grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}"
-".stat{background:rgba(128,128,128,.08);border-radius:12px;padding:10px 12px}"
-".stat b{display:block;font-size:18px;margin-top:2px}.stat span{font-size:12px;color:var(--dim)}"
-".bar{height:8px;border-radius:6px;background:rgba(128,128,128,.2);overflow:hidden;margin-top:8px}"
-".bar i{display:block;height:100%;background:var(--ac);transition:width .25s}"
-".drop{border:2px dashed var(--bdr);border-radius:14px;padding:22px;text-align:center;cursor:pointer;transition:.2s}"
-".drop.on,.drop:hover{border-color:var(--ac);background:rgba(0,150,200,.08)}"
-"button,.btn{background:var(--ac);color:#fff;border:0;border-radius:10px;padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:5px}"
-"button.sec{background:rgba(128,128,128,.16);color:var(--fg)}button.del{background:var(--err)}"
-"button:disabled{opacity:.5;cursor:not-allowed}"
-".row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 10px;border-bottom:1px solid var(--bdr)}"
-".row:last-child{border-bottom:0}.nm{font-weight:600;word-break:break-all}.sub{font-size:12px;color:var(--dim)}"
-".acts{display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap}.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}"
-".msg{padding:8px 12px;border-radius:10px;font-size:13px;margin-top:8px;display:none}"
-".msg.ok{display:block;background:rgba(34,197,94,.16);color:var(--ok)}"
-".msg.err{display:block;background:rgba(239,68,68,.16);color:var(--err)}"
-".modal{position:fixed;inset:0;background:rgba(0,0,0,.78);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}"
-".modal.on{display:flex}.modal-box{background:var(--card);padding:14px;border-radius:16px;max-width:95vw;max-height:92vh;text-align:center}"
-".modal img{max-width:100%;max-height:74vh;border-radius:8px;image-rendering:pixelated;display:block;margin:0 auto 10px}"
+":root{--bg:#0b0f17;--bg2:#111827;--card:#151c2c;--card2:#1c2538;--bdr:rgba(148,163,184,.16);--fg:#f1f5f9;--dim:#94a3b8;--ac:#0ea5e9;--ac2:#38bdf8;--ok:#10b981;--warn:#f59e0b;--err:#ef4444;--sh:0 8px 30px rgba(0,0,0,.35)}"
+"html.light{--bg:#f1f5f9;--bg2:#e2e8f0;--card:#ffffff;--card2:#f8fafc;--bdr:rgba(15,23,42,.1);--fg:#0f172a;--dim:#64748b;--ac:#0284c7;--ac2:#0ea5e9;--sh:0 6px 24px rgba(15,23,42,.08)}"
+"*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--fg);min-height:100vh;padding:18px 16px 64px;line-height:1.45}"
+".wrap{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:16px}"
+".top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;background:var(--card);border:1px solid var(--bdr);border-radius:18px;padding:14px 18px;box-shadow:var(--sh)}"
+".brand{display:flex;align-items:center;gap:12px}.logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#0096c8,#2563eb);display:grid;place-items:center;color:#fff;font-weight:800;font-size:18px;box-shadow:0 4px 14px rgba(0,150,200,.4)}"
+".btxt h1{margin:0;font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.btxt small{color:var(--dim);font-size:12px;display:flex;align-items:center;gap:6px}"
+".dot{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block;box-shadow:0 0 8px var(--ok)}"
+".pill{background:rgba(14,165,233,.16);color:var(--ac2);border:1px solid rgba(14,165,233,.3);padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700}"
+".tacts{display:flex;gap:8px;align-items:center}"
+".stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}"
+".stat{background:var(--card);border:1px solid var(--bdr);border-radius:16px;padding:14px 16px;box-shadow:var(--sh)}"
+".stat .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--dim);font-weight:600;display:flex;justify-content:space-between}"
+".stat .val{font-size:20px;font-weight:700;margin-top:4px}.stat .sub{font-size:12px;color:var(--dim);margin-top:2px}"
+".bar{height:7px;border-radius:99px;background:var(--bg2);overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#0096c8,#38bdf8);transition:width .3s}"
+".tabs{display:flex;gap:6px;background:var(--card);border:1px solid var(--bdr);border-radius:14px;padding:5px;flex-wrap:wrap}"
+".tab{flex:1;min-width:130px;text-align:center;padding:9px 14px;border-radius:10px;border:0;background:transparent;color:var(--dim);font-weight:600;font-size:13px;cursor:pointer;transition:.18s}"
+".tab:hover{color:var(--fg);background:var(--card2)}.tab.on{background:var(--ac);color:#fff;box-shadow:0 3px 12px rgba(14,165,233,.35)}"
+".pane{display:none;flex-direction:column;gap:14px}.pane.on{display:flex}"
+".card{background:var(--card);border:1px solid var(--bdr);border-radius:18px;padding:18px;box-shadow:var(--sh)}"
+".chdr{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px}"
+".chdr h2{margin:0;font-size:15px;font-weight:700}"
+".fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px;margin-bottom:16px}"
+".fcard{position:relative;background:var(--card2);border:1.5px solid var(--bdr);border-radius:14px;padding:12px 12px 11px;cursor:pointer;transition:.18s;text-align:left;color:var(--fg);display:flex;align-items:center;gap:10px}"
+".fcard:hover{transform:translateY(-1px);border-color:var(--fc)}.fcard.on{border-color:var(--fc);background:color-mix(in srgb,var(--fc) 14%,var(--card2))}"
+".fdot{width:12px;height:12px;border-radius:50%;background:var(--fc);flex-shrink:0}"
+".fname{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:26px}"
+".fbadge{position:absolute;top:8px;right:8px;min-width:24px;height:24px;padding:0 7px;border-radius:999px;background:var(--fc);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.25)}"
+".fbadge.zero{opacity:.48}"
+".toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}"
+"input[type=search],select{background:var(--card2);color:var(--fg);border:1px solid var(--bdr);border-radius:10px;padding:8px 12px;font-size:13px;outline:none}"
+"input[type=search]{flex:1;min-width:200px}input[type=search]:focus,select:focus{border-color:var(--ac)}"
+".agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}"
+".acard{background:var(--card2);border:1px solid var(--bdr);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;transition:.16s}"
+".acard:hover{border-color:rgba(56,189,248,.45)}"
+".atop{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}"
+".aname{font-weight:700;font-size:14px;word-break:break-word}.ameta{font-size:12px;color:var(--dim);margin-top:2px}"
+".cchip{font-size:11px;font-weight:700;color:#fff;padding:3px 9px;border-radius:999px;white-space:nowrap;flex-shrink:0}"
+".abot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:8px;border-top:1px solid var(--bdr)}"
+".abot select{padding:5px 8px;font-size:12px;border-radius:8px;flex:1}"
+"button,.btn{background:var(--ac);color:#fff;border:0;border-radius:10px;padding:8px 13px;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px;transition:.15s}"
+"button:hover,.btn:hover{filter:brightness(1.1)}button.sec,.btn.sec{background:var(--card2);color:var(--fg);border:1px solid var(--bdr)}button.del{background:rgba(239,68,68,.15);color:#f87171;border:1px solid rgba(239,68,68,.3)}button.del:hover{background:var(--err);color:#fff}"
+"button.sm,.btn.sm{padding:5px 10px;font-size:12px;border-radius:8px}button:disabled{opacity:.45;cursor:not-allowed}"
+".drop{border:2px dashed var(--bdr);border-radius:16px;padding:32px 20px;text-align:center;cursor:pointer;transition:.2s;background:var(--card2)}"
+".drop.on,.drop:hover{border-color:var(--ac);background:rgba(14,165,233,.08)}"
+".drop b{font-size:15px;display:block;margin-bottom:4px}.qlist{display:flex;flex-direction:column;gap:8px;margin-top:12px}"
+".qitem{background:var(--card2);border:1px solid var(--bdr);border-radius:10px;padding:9px 12px;font-size:13px;display:flex;justify-content:space-between;gap:10px}"
+".bc{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:13px;color:var(--dim)}.bc a{color:var(--ac2);text-decoration:none;font-weight:600}"
+".row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-bottom:1px solid var(--bdr);border-radius:10px}"
+".row:hover{background:var(--card2)}.row:last-child{border-bottom:0}.nm{font-weight:600;word-break:break-all}.sub{font-size:12px;color:var(--dim)}.acts{display:flex;gap:6px;flex-wrap:wrap;flex-shrink:0}"
+".toast{position:fixed;right:18px;bottom:18px;background:var(--card);border:1px solid var(--bdr);border-left:4px solid var(--ac);color:var(--fg);padding:11px 16px;border-radius:12px;box-shadow:var(--sh);font-size:13px;font-weight:600;transform:translateY(90px);opacity:0;transition:.25s;z-index:20;max-width:380px}"
+".toast.on{transform:none;opacity:1}.toast.ok{border-left-color:var(--ok)}.toast.err{border-left-color:var(--err)}"
+".modal{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;align-items:center;justify-content:center;padding:16px;z-index:30}"
+".modal.on{display:flex}.modal-box{background:var(--card);border:1px solid var(--bdr);padding:16px;border-radius:18px;max-width:95vw;max-height:92vh;text-align:center}"
+".modal img{max-width:100%;max-height:74vh;border-radius:10px;image-rendering:pixelated;display:block;margin:0 auto 10px}"
 "</style></head><body><div class=\"wrap\">"
-"<div class=\"hdr\"><div class=\"brand\">Wii U GamePad <span class=\"pill\" id=\"ver\">wup-homebrew</span></div>"
-"<button class=\"sec\" onclick=\"refreshAll()\">Actualiser</button></div>"
-"<div class=\"card\"><h2>État du GamePad <span class=\"sub\" id=\"fw\"></span></h2>"
-"<div class=\"grid\">"
-"<div class=\"stat\"><span>Batterie</span><b id=\"bat\">—</b></div>"
-"<div class=\"stat\"><span>Réseau Wi-Fi</span><b id=\"net\">—</b></div>"
-"<div class=\"stat\"><span>Stockage flash</span><b id=\"sto\">—</b><div class=\"bar\"><i id=\"sbar\" style=\"width:0\"></i></div></div>"
-"<div class=\"stat\"><span>Applications</span><b id=\"appc\">—</b></div>"
-"</div></div>"
-"<div class=\"card\"><h2>Installer des applications (.wup)</h2>"
-"<div class=\"drop\" id=\"dz\" onclick=\"document.getElementById('wupf').click()\">"
-"Glissez un ou plusieurs fichiers <b>.wup</b> ici ou cliquez pour choisir<br><span class=\"sub\">Installés directement dans /apps/ et visibles aussitôt sur le GamePad</span>"
-"<input type=\"file\" id=\"wupf\" accept=\".wup\" multiple style=\"display:none\"></div>"
-"<div class=\"bar\" id=\"wbarw\" style=\"display:none\"><i id=\"wbar\" style=\"width:0\"></i></div>"
-"<div class=\"msg\" id=\"wmsg\"></div></div>"
-"<div class=\"card\"><h2>Explorateur de fichiers <span class=\"sub\" id=\"cwd\">/</span></h2>"
-"<div class=\"tools\">"
-"<button class=\"sec\" onclick=\"goUp()\">⬆ Parent</button>"
-"<button onclick=\"document.getElementById('upf').click()\">⬆ Envoyer un fichier</button>"
-"<input type=\"file\" id=\"upf\" style=\"display:none\">"
-"<button class=\"sec\" onclick=\"mkDir()\">+ Nouveau dossier</button>"
+"<div class=\"top\">"
+" <div class=\"brand\"><div class=\"logo\">U</div><div class=\"btxt\"><h1>Wii U GamePad Console <span class=\"pill\" id=\"ver\">wup-homebrew</span></h1><small><i class=\"dot\"></i><span id=\"netline\">Connexion…</span></small></div></div>"
+" <div class=\"tacts\"><button class=\"sec\" id=\"tbtn\" onclick=\"toggleTheme()\">Thème</button><button onclick=\"refreshAll()\">Actualiser</button></div>"
 "</div>"
-"<div class=\"bar\" id=\"ubarw\" style=\"display:none\"><i id=\"ubar\" style=\"width:0\"></i></div>"
-"<div class=\"msg\" id=\"fmsg\"></div>"
-"<div id=\"flist\"></div></div>"
-"<div class=\"card\"><h2>Applications installées</h2><div id=\"alist\"></div></div>"
+"<div class=\"stats\">"
+" <div class=\"stat\"><div class=\"lbl\"><span>Batterie</span><span id=\"bchg\"></span></div><div class=\"val\" id=\"bat\">—</div><div class=\"bar\"><i id=\"bbar\" style=\"width:0\"></i></div></div>"
+" <div class=\"stat\"><div class=\"lbl\"><span>Réseau Wi-Fi</span><span>Port 80</span></div><div class=\"val\" id=\"net\">—</div><div class=\"sub\" id=\"fw\">Firmware —</div></div>"
+" <div class=\"stat\"><div class=\"lbl\"><span>Stockage Flash</span><span id=\"spct\">0%</span></div><div class=\"val\" id=\"sto\">—</div><div class=\"bar\"><i id=\"sbar\" style=\"width:0\"></i></div></div>"
+" <div class=\"stat\"><div class=\"lbl\"><span>Applications</span><span>9 dossiers</span></div><div class=\"val\" id=\"appc\">—</div><div class=\"sub\" id=\"fsum\">Chargement…</div></div>"
 "</div>"
-"<div class=\"modal\" id=\"mod\" onclick=\"this.classList.remove('on')\"><div class=\"modal-box\" onclick=\"event.stopPropagation()\">"
-"<img id=\"mimg\"><div class=\"sub\" id=\"mcap\" style=\"margin-bottom:8px\"></div>"
-"<button onclick=\"document.getElementById('mod').classList.remove('on')\">Fermer</button></div></div>"
+"<div class=\"tabs\">"
+" <button class=\"tab on\" data-t=\"apps\" onclick=\"setTab('apps')\">Applications &amp; Dossiers</button>"
+" <button class=\"tab\" data-t=\"inst\" onclick=\"setTab('inst')\">Installer (.wup)</button>"
+" <button class=\"tab\" data-t=\"files\" onclick=\"setTab('files')\">Explorateur Flash</button>"
+"</div>"
+"<div class=\"pane on\" id=\"p-apps\">"
+" <div class=\"card\">"
+"  <div class=\"chdr\"><h2>Dossiers du Homebrew Menu</h2><button class=\"sec sm\" id=\"allbtn\" onclick=\"pickFolder(-1)\">Tout afficher</button></div>"
+"  <div class=\"fgrid\" id=\"fgrid\"></div>"
+"  <div class=\"toolbar\"><input type=\"search\" id=\"q\" placeholder=\"Rechercher une application, auteur, version…\" oninput=\"renderApps()\"><span class=\"sub\" id=\"acnt\"></span></div>"
+"  <div class=\"agrid\" id=\"alist\"></div>"
+" </div>"
+"</div>"
+"<div class=\"pane\" id=\"p-inst\">"
+" <div class=\"card\">"
+"  <div class=\"chdr\"><h2>Installer des applications (.wup)</h2><div style=\"display:flex;align-items:center;gap:8px\"><span class=\"sub\">Dossier cible :</span><select id=\"ifolder\"><option value=\"-1\">Automatique</option></select></div></div>"
+"  <div class=\"drop\" id=\"dz\" onclick=\"$('wupf').click()\"><b>Glissez vos fichiers .wup ici ou cliquez pour parcourir</b><span class=\"sub\">Installation directe dans /apps/ avec rafraîchissement instantané sur le GamePad</span><input type=\"file\" id=\"wupf\" accept=\".wup\" multiple style=\"display:none\"></div>"
+"  <div class=\"bar\" id=\"wbarw\" style=\"display:none\"><i id=\"wbar\" style=\"width:0\"></i></div>"
+"  <div class=\"qlist\" id=\"qlist\"></div>"
+" </div>"
+"</div>"
+"<div class=\"pane\" id=\"p-files\">"
+" <div class=\"card\">"
+"  <div class=\"chdr\"><div class=\"bc\" id=\"bc\">/</div><div class=\"acts\"><button class=\"sec sm\" onclick=\"goUp()\">Parent</button><button class=\"sm\" onclick=\"$('upf').click()\">Envoyer</button><input type=\"file\" id=\"upf\" multiple style=\"display:none\"><button class=\"sec sm\" onclick=\"mkDir()\">+ Dossier</button></div></div>"
+"  <div class=\"bar\" id=\"ubarw\" style=\"display:none\"><i id=\"ubar\" style=\"width:0\"></i></div>"
+"  <div id=\"flist\"></div>"
+" </div>"
+"</div>"
+"</div>"
+"<div class=\"toast\" id=\"toast\"></div>"
+"<div class=\"modal\" id=\"mod\" onclick=\"this.classList.remove('on')\"><div class=\"modal-box\" onclick=\"event.stopPropagation()\"><img id=\"mimg\"><div class=\"sub\" id=\"mcap\" style=\"margin-bottom:10px\"></div><button onclick=\"$('mod').classList.remove('on')\">Fermer</button></div></div>"
 "<script>"
-"let cur='/',busy=false;"
+"let cur='/',busy=false,S=null,selF=-1,toastT=0;"
 "const $=id=>document.getElementById(id);"
+"if(localStorage.getItem('wup_theme')==='light')document.documentElement.classList.add('light');"
+"function toggleTheme(){document.documentElement.classList.toggle('light');localStorage.setItem('wup_theme',document.documentElement.classList.contains('light')?'light':'dark');}"
+"function setTab(t){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));}"
 "function fmt(b){if(b<1024)return b+' o';if(b<1048576)return Math.round(b/1024)+' Ko';return (b/1048576).toFixed(1).replace('.',',')+' Mo';}"
-"function msg(id,t,ok){const e=$(id);e.textContent=t;e.className='msg '+(ok?'ok':'err');}"
 "function esc(s){return String(s).replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));}"
 "function joinP(d,n){return d==='/'?'/'+n:d+'/'+n;}"
-"async function apiJson(url,opts){"
-"  for(let k=0;k<2;k++){try{const r=await fetch(url,opts);if(!r.ok)throw new Error('HTTP '+r.status);return await r.json();}catch(e){if(k===1)throw e;await new Promise(z=>setTimeout(z,250));}}"
+"function toast(t,ok=1){const e=$('toast');e.textContent=t;e.className='toast on '+(ok?'ok':'err');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),3600);}"
+"async function apiJson(u,o){for(let k=0;k<2;k++){try{const r=await fetch(u,o);if(!r.ok)throw new Error('HTTP '+r.status);return await r.json();}catch(e){if(k===1)throw e;await new Promise(z=>setTimeout(z,250));}}}"
+"function pickFolder(id){selF=id;renderFolders();renderApps();}"
+"function renderFolders(){"
+" if(!S)return;"
+" const cnt=Array(S.folders.length).fill(0);S.apps.forEach(a=>{if(cnt[a.folder]!==undefined)cnt[a.folder]++;});"
+" $('allbtn').className=(selF===-1?'sm':'sec sm');$('allbtn').textContent='Toutes ('+S.apps.length+')';"
+" $('fgrid').innerHTML=S.folders.map(f=>`<button class=\"fcard ${selF===f.id?'on':''}\" style=\"--fc:${f.color}\" onclick=\"pickFolder(${f.id})\"><span class=\"fdot\"></span><span class=\"fname\">${esc(f.name)}</span><span class=\"fbadge ${cnt[f.id]?'':'zero'}\">${cnt[f.id]}</span></button>`).join('');"
+" const usedF=cnt.filter(x=>x>0).length;$('fsum').textContent=usedF+' / '+S.folders.length+' dossiers actifs';"
+" const sel=$('ifolder');if(sel.options.length<=1){S.folders.forEach(f=>{const o=document.createElement('option');o.value=f.id;o.textContent=f.name;sel.appendChild(o);});}"
 "}"
+"function renderApps(){"
+" if(!S)return;"
+" const q=($('q').value||'').trim().toLowerCase();"
+" const list=S.apps.filter(a=>(selF<0||a.folder===selF)&&(!q||(a.name+' '+a.author+' '+a.version).toLowerCase().includes(q))).sort((a,b)=>a.name.localeCompare(b.name));"
+" $('acnt').textContent=list.length+' application'+(list.length>1?'s':'')+(selF>=0?' dans '+S.folders[selF].name:'');"
+" if(!list.length){$('alist').innerHTML='<div class=\"sub\">Aucune application dans ce filtre.</div>';return;}"
+" $('alist').innerHTML=list.map(a=>{"
+"  const f=S.folders[a.folder]||S.folders[0];"
+"  const opts=S.folders.map(x=>`<option value=\"${x.id}\" ${x.id===a.folder?'selected':''}>${esc(x.name)}</option>`).join('');"
+"  const dir=a.path.replace(/\\/[^/]+$/,'');const delP=dir==='/apps'?a.path:dir;"
+"  return `<div class=\"acard\"><div class=\"atop\"><div><div class=\"aname\">${esc(a.name)}</div><div class=\"ameta\">v${esc(a.version||'?')}${a.author?' • '+esc(a.author):''}</div></div><span class=\"cchip\" style=\"background:${f.color}\">${esc(f.name)}</span></div><div class=\"sub\" style=\"opacity:.7\">${esc(a.path)}</div><div class=\"abot\"><select onchange=\"moveApp('${esc(a.path)}',this.value)\">${opts}</select><button class=\"del sm\" onclick=\"delItem('${esc(delP)}',1)\">Suppr.</button></div></div>`;"
+" }).join('');"
+"}"
+"async function moveApp(path,fid){try{await apiJson('/api/folder?path='+encodeURIComponent(path)+'&folder='+fid,{method:'POST'});const a=S.apps.find(x=>x.path===path);if(a)a.folder=Number(fid);renderFolders();renderApps();toast('Dossier mis à jour : '+S.folders[fid].name,1);}catch{toast('Modification impossible',0);}}"
 "async function loadStatus(){"
-"  try{"
-"    const s=await apiJson('/api/status');"
-"    $('ver').textContent='v'+s.version;$('fw').textContent=s.firmware||'';"
-"    $('bat').textContent=s.battery+'%'+(s.charging?' ⚡':'');"
-"    $('net').textContent=(s.ssid||'Wi-Fi')+' ('+s.ip+')';"
-"    const fr=Math.max(0,s.fs_size_kb-s.fs_used_kb);"
-"    $('sto').textContent=fmt(fr*1024)+' libres / '+fmt(s.fs_size_kb*1024);"
-"    $('sbar').style.width=(s.fs_size_kb?Math.min(100,Math.round(s.fs_used_kb*100/s.fs_size_kb)):0)+'%';"
-"    $('appc').textContent=s.apps.length;"
-"    $('alist').innerHTML=s.apps.length?s.apps.map(a=>`<div class='row'><div><div class='nm'>${esc(a.name)}</div><div class='sub'>${esc(a.version)} ${a.author?'• '+esc(a.author):''} — ${esc(a.path)}</div></div></div>`).join(''):'<div class=\"sub\">Aucune application installée.</div>';"
-"  }catch(e){console.warn('status:',e);}"
+" try{"
+"  S=await apiJson('/api/status');"
+"  $('ver').textContent='v'+S.version;$('fw').textContent='Firmware '+(S.firmware||'—');"
+"  $('bat').textContent=S.battery+'%';$('bchg').textContent=S.charging?'En charge':'Batterie';$('bbar').style.width=Math.max(0,Math.min(100,S.battery))+'%';"
+"  $('net').textContent=S.ssid||'Wi-Fi';$('netline').textContent=(S.ssid||'Wi-Fi')+' • '+S.ip;"
+"  const fr=Math.max(0,S.fs_size_kb-S.fs_used_kb),pct=S.fs_size_kb?Math.min(100,Math.round(S.fs_used_kb*100/S.fs_size_kb)):0;"
+"  $('sto').textContent=fmt(fr*1024)+' libres';$('spct').textContent=pct+'%';$('sbar').style.width=pct+'%';"
+"  $('appc').textContent=S.apps.length;"
+"  renderFolders();renderApps();"
+" }catch(e){toast('Erreur de connexion au GamePad',0);}"
 "}"
+"function renderBc(){const parts=cur.split('/').filter(Boolean);let h='<a href=\"#\" onclick=\"loadDir(\\'/\\');return false\">/</a>',acc='';parts.forEach(p=>{acc+='/'+p;h+=' › <a href=\"#\" onclick=\"loadDir(\\''+esc(acc)+'\\');return false\">'+esc(p)+'</a>';});$('bc').innerHTML=h;}"
 "async function loadDir(p){"
-"  cur=p;$('cwd').textContent=p;"
-"  try{"
-"    const arr=await apiJson('/api/list?path='+encodeURIComponent(p));"
-"    arr.sort((a,b)=>(b.dir-a.dir)||a.name.localeCompare(b.name));"
-"    $('flist').innerHTML=arr.length?arr.map(x=>{"
-"      const fp=joinP(p,x.name),bmp=!x.dir&&/\\.bmp$/i.test(x.name);"
-"      return `<div class='row'><div><div class='nm'>${x.dir?'📁 ':'📄 '}${x.dir?`<a href='#' style='color:inherit' onclick=\"loadDir('${esc(fp)}');return false\">${esc(x.name)}</a>`:esc(x.name)}</div><div class='sub'>${x.dir?'Dossier':fmt(x.size)}</div></div>"
-"      <div class='acts'>${bmp?`<button class='sec' onclick=\"showImg('${esc(fp)}')\">Voir</button>`:''}"
-"      ${x.dir?`<button class='sec' onclick=\"loadDir('${esc(fp)}')\">Ouvrir</button>`:`<a class='btn sec' href='/api/download?path=${encodeURIComponent(fp)}' download='${esc(x.name)}'>Télécharger</a>`}"
-"      <button class='del' onclick=\"delItem('${esc(fp)}',${x.dir?1:0})\">Suppr.</button></div></div>`;"
-"    }).join(''):'<div class=\"sub\">Dossier vide.</div>';"
-"  }catch(e){msg('fmsg','Erreur de lecture du dossier (cliquez Actualiser)',0);}"
+" cur=p;renderBc();"
+" try{"
+"  const arr=await apiJson('/api/list?path='+encodeURIComponent(p));"
+"  arr.sort((a,b)=>(b.dir-a.dir)||a.name.localeCompare(b.name));"
+"  $('flist').innerHTML=arr.length?arr.map(x=>{"
+"   const fp=joinP(p,x.name),img=!x.dir&&/\\.(bmp|png)$/i.test(x.name);"
+"   return `<div class=\"row\"><div><div class=\"nm\">${x.dir?'📁 ':'📄 '}${x.dir?`<a href=\"#\" style=\"color:inherit;text-decoration:none\" onclick=\"loadDir('${esc(fp)}');return false\">${esc(x.name)}</a>`:esc(x.name)}</div><div class=\"sub\">${x.dir?'Dossier':fmt(x.size)}</div></div><div class=\"acts\">${img?`<button class=\"sec sm\" onclick=\"showImg('${esc(fp)}')\">Voir</button>`:''}${x.dir?`<button class=\"sec sm\" onclick=\"loadDir('${esc(fp)}')\">Ouvrir</button>`:`<a class=\"btn sec sm\" href=\"/api/download?path=${encodeURIComponent(fp)}\" download=\"${esc(x.name)}\">Télécharger</a>`}<button class=\"del sm\" onclick=\"delItem('${esc(fp)}',${x.dir?1:0})\">Suppr.</button></div></div>`;"
+"  }).join(''):'<div class=\"sub\">Dossier vide.</div>';"
+" }catch{toast('Erreur de lecture du dossier',0);}"
 "}"
 "function goUp(){if(cur==='/')return;const i=cur.lastIndexOf('/');loadDir(i<=0?'/':cur.slice(0,i));}"
 "function showImg(fp){$('mimg').src='/api/download?path='+encodeURIComponent(fp)+'&t='+Date.now();$('mcap').textContent=fp;$('mod').classList.add('on');}"
-"function sendFileP(url,file,barW,bar){"
-"  return new Promise((res,rej)=>{"
-"    $(barW).style.display='block';$(bar).style.width='0%';"
-"    const x=new XMLHttpRequest();x.open('POST',url);"
-"    x.upload.onprogress=e=>{if(e.lengthComputable)$(bar).style.width=Math.round(e.loaded*100/e.total)+'%';};"
-"    x.onload=()=>{$(barW).style.display='none';try{const j=JSON.parse(x.responseText);if(x.status===200&&j.ok)res(j);else rej(j.err||'Erreur '+x.status);}catch{rej('Erreur '+x.status);}};"
-"    x.onerror=()=>{$(barW).style.display='none';rej('Connexion interrompue');};"
-"    x.send(file);"
-"  });"
-"}"
+"function sendFileP(url,file,barW,bar,onp){return new Promise((res,rej)=>{$(barW).style.display='block';$(bar).style.width='0%';const t0=Date.now(),x=new XMLHttpRequest();x.open('POST',url);x.upload.onprogress=e=>{if(e.lengthComputable){const p=Math.round(e.loaded*100/e.total);$(bar).style.width=p+'%';if(onp){const dt=(Date.now()-t0)/1000||.1;onp(p,Math.round(e.loaded/1024/dt));}}};x.onload=()=>{$(barW).style.display='none';try{const j=JSON.parse(x.responseText);if(x.status===200&&j.ok)res(j);else rej(j.err||'Erreur '+x.status);}catch{rej('Erreur '+x.status);}};x.onerror=()=>{$(barW).style.display='none';rej('Connexion interrompue');};x.send(file);});}"
 "async function installWups(list){"
-"  const files=Array.from(list||[]).filter(Boolean);if(!files.length||busy)return;busy=true;"
-"  let okc=0,lastMsg='';"
-"  try{"
-"    for(let i=0;i<files.length;i++){"
-"      msg('wmsg','Installation '+(i+1)+'/'+files.length+' : '+files[i].name+'…',1);"
-"      try{const j=await sendFileP('/api/install',files[i],'wbarw','wbar');okc++;lastMsg=j.msg||'Installé !';}"
-"      catch(e){msg('wmsg','Erreur sur '+files[i].name+' : '+e,0);break;}"
-"    }"
-"    if(okc===files.length)msg('wmsg',files.length>1?(okc+' applications installées !'):lastMsg,1);"
-"  }finally{busy=false;}"
-"  await refreshAll();"
-"  setTimeout(loadStatus,1300);"
+" const files=Array.from(list||[]).filter(Boolean);if(!files.length||busy)return;busy=true;"
+" const fid=$('ifolder').value,q=$('qlist');q.innerHTML=files.map((f,i)=>`<div class=\"qitem\" id=\"qi${i}\"><span>${esc(f.name)} (${fmt(f.size)})</span><span class=\"sub\" id=\"qs${i}\">En attente</span></div>`).join('');"
+" let okc=0;"
+" try{for(let i=0;i<files.length;i++){const qs=$('qs'+i);qs.textContent='Envoi…';try{const u='/api/install'+(Number(fid)>=0?'?folder='+fid:'');const j=await sendFileP(u,files[i],'wbarw','wbar',(p,sp)=>qs.textContent=p+'% ('+sp+' Ko/s)');qs.textContent='Installé';qs.style.color='var(--ok)';okc++;}catch(e){qs.textContent='Erreur : '+e;qs.style.color='var(--err)';toast('Erreur sur '+files[i].name,0);break;}}"
+" if(okc===files.length)toast(okc>1?okc+' applications installées !':'Application installée !',1);}finally{busy=false;}"
+" await refreshAll();setTimeout(loadStatus,1300);"
 "}"
 "$('wupf').onchange=e=>{installWups(e.target.files);e.target.value='';};"
 "const dz=$('dz');dz.ondragover=e=>{e.preventDefault();dz.classList.add('on');};dz.ondragleave=()=>dz.classList.remove('on');"
 "dz.ondrop=e=>{e.preventDefault();dz.classList.remove('on');installWups(e.dataTransfer.files);};"
-"$('upf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||busy)return;busy=true;try{const j=await sendFileP('/api/upload?path='+encodeURIComponent(joinP(cur,f.name)),f,'ubarw','ubar');msg('fmsg',j.msg||'Envoyé !',1);}catch(err){msg('fmsg',String(err),0);}finally{busy=false;}await refreshAll();};"
-"async function mkDir(){const n=prompt('Nom du nouveau dossier :');if(!n)return;try{await apiJson('/api/mkdir?path='+encodeURIComponent(joinP(cur,n.trim())),{method:'POST'});msg('fmsg','Dossier créé',1);await loadDir(cur);}catch{msg('fmsg','Création impossible',0);}}"
-"async function delItem(fp,isDir){if(!confirm('Supprimer '+fp+(isDir?' et tout son contenu ?':' ?')))return;try{await apiJson('/api/delete?path='+encodeURIComponent(fp),{method:'POST'});msg('fmsg','Supprimé : '+fp,1);await refreshAll();}catch{msg('fmsg','Suppression impossible',0);}}"
+"$('upf').onchange=async e=>{const files=Array.from(e.target.files||[]);e.target.value='';if(!files.length||busy)return;busy=true;try{for(const f of files){await sendFileP('/api/upload?path='+encodeURIComponent(joinP(cur,f.name)),f,'ubarw','ubar');}toast(files.length>1?files.length+' fichiers envoyés !':'Fichier envoyé !',1);}catch(err){toast(String(err),0);}finally{busy=false;}await refreshAll();};"
+"async function mkDir(){const n=prompt('Nom du nouveau dossier :');if(!n)return;try{await apiJson('/api/mkdir?path='+encodeURIComponent(joinP(cur,n.trim())),{method:'POST'});toast('Dossier créé',1);await loadDir(cur);}catch{toast('Création impossible',0);}}"
+"async function delItem(fp,isDir){if(!confirm('Supprimer '+fp+(isDir?' et tout son contenu ?':' ?')))return;try{await apiJson('/api/delete?path='+encodeURIComponent(fp),{method:'POST'});toast('Supprimé : '+fp,1);await refreshAll();}catch{toast('Suppression impossible',0);}}"
 "async function refreshAll(){await loadStatus();await loadDir(cur);}"
 "refreshAll();"
 "</script></body></html>";
@@ -438,17 +485,24 @@ static void handle_status(hconn_t *c) {
     json_esc(e_ss, sizeof e_ss, M.cfg.ssid);
     n += snprintf(o + n, (size_t)(cap - n),
         "{\"version\":\"%s\",\"firmware\":\"%s\",\"ip\":\"%s\",\"ssid\":\"%s\",\"battery\":%d,\"charging\":%d,\"ac\":%d,"
-        "\"headphones\":%d,\"fs_used_kb\":%u,\"fs_size_kb\":%u,\"apps\":[",
+        "\"headphones\":%d,\"fs_used_kb\":%u,\"fs_size_kb\":%u,\"folders\":[",
         MENU_VERSION, e_fw, M.ip, e_ss, M.power.percent, M.power.charging ? 1 : 0, M.power.ac ? 1 : 0,
         M.power.headphones ? 1 : 0, fus, fsz);
-    for (int i = 0; i < apps_count && n + 180 < cap; i++) {
+    for (int f = 0; f < FOLDERS_COUNT && n + 64 < cap; f++) {
+        const folder_info_t *fi = folder_info(f);
+        n += snprintf(o + n, (size_t)(cap - n), "%s{\"id\":%d,\"name\":\"%s\",\"color\":\"#%06x\"}",
+            f ? "," : "", f, fi->name, (unsigned)fi->color);
+    }
+    n += snprintf(o + n, (size_t)(cap - n), "],\"apps\":[");
+    for (int i = 0; i < apps_count && n + 200 < cap; i++) {
         char en[64], ev[32], ea[64], ep[112];
         json_esc(en, sizeof en, apps_list[i].name);
         json_esc(ev, sizeof ev, apps_list[i].version);
         json_esc(ea, sizeof ea, apps_list[i].author);
         json_esc(ep, sizeof ep, apps_list[i].path);
-        n += snprintf(o + n, (size_t)(cap - n), "%s{\"name\":\"%s\",\"version\":\"%s\",\"author\":\"%s\",\"path\":\"%s\"}",
-            i ? "," : "", en, ev, ea, ep);
+        int fid = folders_get_app(apps_list[i].path, apps_list[i].name);
+        n += snprintf(o + n, (size_t)(cap - n), "%s{\"name\":\"%s\",\"version\":\"%s\",\"author\":\"%s\",\"path\":\"%s\",\"folder\":%d}",
+            i ? "," : "", en, ev, ea, ep, fid);
     }
     n += snprintf(o + n, (size_t)(cap - n), "]}");
     hconn_reply_mem(c, 200, "application/json; charset=utf-8", c->small, (u32)n);
@@ -529,6 +583,8 @@ static void finish_upload(hconn_t *c) {
             hconn_reply_json(c, 500, "{\"ok\":false,\"err\":\"Erreur d'enregistrement\"}");
             return;
         }
+        if (c->install_folder >= 0 && c->install_folder < FOLDERS_COUNT)
+            folders_set_app(dst, c->install_folder);
         h_apps_dirty = 1;
         json_esc(en, sizeof en, w.name);
         char resp[220];
@@ -586,9 +642,28 @@ static void handle_request(hconn_t *c, int hdr_end) {
         return;
     }
     if (!strcmp(c->method, "POST")) {
-        if (!strcmp(c->target, "/api/install")) {
+        if (!strcmp(c->target, "/api/install") || !strncmp(c->target, "/api/install?", 13)) {
+            char fraw[16];
+            query_param(c->target, "folder", fraw, sizeof fraw);
+            c->install_folder = (fraw[0] >= '0' && fraw[0] <= '9') ? (fraw[0] - '0') : -1;
             start_upload(c, "/apps/.http_tmp.wup", 1, extra, extra_n);
             if (c->st == ST_UP_BODY && c->body_got >= c->content_len) finish_upload(c);
+            return;
+        }
+        if (!strncmp(c->target, "/api/folder", 11)) {
+            char raw[HTTP_PATHN], p[HTTP_PATHN], fraw[24];
+            query_param(c->target, "path", raw, sizeof raw);
+            query_param(c->target, "folder", fraw, sizeof fraw);
+            if (!raw[0] || !norm_path(raw, p, sizeof p) || path_hidden(p)) {
+                hconn_reply_json(c, 403, "{\"ok\":false,\"err\":\"forbidden\"}"); return;
+            }
+            int fid = (fraw[0] >= '0' && fraw[0] <= '9' && !fraw[1]) ? (fraw[0] - '0') : folder_from_name(fraw);
+            if (fid < 0 || fid >= FOLDERS_COUNT) {
+                hconn_reply_json(c, 400, "{\"ok\":false,\"err\":\"invalid folder\"}"); return;
+            }
+            folders_set_app(p, fid);
+            h_apps_dirty = 1;
+            hconn_reply_json(c, 200, "{\"ok\":true}");
             return;
         }
         if (!strncmp(c->target, "/api/upload", 11)) {
@@ -618,7 +693,15 @@ static void handle_request(hconn_t *c, int hdr_end) {
                 hconn_reply_json(c, 403, "{\"err\":\"forbidden\"}"); return;
             }
             if (!M.fs_ok || rm_tree(p, 0)) hconn_reply_json(c, 500, "{\"ok\":false,\"err\":\"delete failed\"}");
-            else { fs_cache_invalidate(); if (!strncmp(p, "/apps", 5)) h_apps_dirty = 1; hconn_reply_json(c, 200, "{\"ok\":true}"); }
+            else {
+                fs_cache_invalidate();
+                if (!strncmp(p, "/apps", 5)) {
+                    folders_forget_app(p);
+                    catalog_forget_app(p);
+                    h_apps_dirty = 1;
+                }
+                hconn_reply_json(c, 200, "{\"ok\":true}");
+            }
             return;
         }
     }

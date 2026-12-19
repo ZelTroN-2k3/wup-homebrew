@@ -19,6 +19,7 @@
 #include "catalog.h"
 #include "release.h"
 #include "version.h"
+#include "folders.h"
 
 typedef void (*screen_fn)(lv_obj_t *scr);
 static void kb_screen(lv_obj_t *scr);
@@ -30,6 +31,10 @@ static void pc_wait_screen(lv_obj_t *scr);
 static void quick_screen(lv_obj_t *scr);
 static void files_screen(lv_obj_t *scr);
 static void wifi_profiles_screen(lv_obj_t *scr);
+static void home_folder_screen(lv_obj_t *scr);
+static void folder_pick_screen(lv_obj_t *scr);
+static void store_folder_screen(lv_obj_t *scr);
+static void open_folder_picker(int app_idx);
 static void files_open(void);
 static int last_app_index(void);
 static void launch_app_idx(int idx);
@@ -245,8 +250,10 @@ static void hint_bar(lv_obj_t *scr, const char *hints) {
     }
     int clickable = touch_active();
     for (const char *p = hints; *p; ) {
-        char key[2] = { *p, 0 }, what[32]; int n = 0;
-        p++; while (*p == ' ') p++;
+        char key[3] = { *p, 0, 0 }, what[32]; int n = 0;
+        if (p[0] == 'Z' && (p[1] == 'L' || p[1] == 'R')) { key[1] = p[1]; p += 2; }
+        else p++;
+        while (*p == ' ') p++;
         while (*p && !(p[0] == ' ' && p[1] == ' ') && n < 31) what[n++] = *p++;
         what[n] = 0; while (*p == ' ') p++;
         lv_obj_t *host = bar;
@@ -254,10 +261,12 @@ static void hint_bar(lv_obj_t *scr, const char *hints) {
             lv_obj_t *item = lv_obj_create(bar);
             lv_obj_remove_style_all(item);
             lv_obj_set_size(item, LV_SIZE_CONTENT, HINTS_H);
-            lv_obj_set_style_pad_column(item, 6, 0); lv_obj_set_style_pad_right(item, 16, 0);
+            lv_obj_set_style_pad_column(item, 6, 0); lv_obj_set_style_pad_right(item, 14, 0);
             lv_obj_set_flex_flow(item, LV_FLEX_FLOW_ROW); lv_obj_set_flex_align(item, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
             lv_obj_add_flag(item, LV_OBJ_FLAG_CLICKABLE);
-            unsigned bit = key[0] == 'B' ? WUP_B : key[0] == 'X' ? WUP_X : key[0] == 'Y' ? WUP_Y :
+            unsigned bit = (key[0] == 'Z' && key[1] == 'L') ? WUP_ZL :
+                           (key[0] == 'Z' && key[1] == 'R') ? WUP_ZR :
+                           key[0] == 'B' ? WUP_B : key[0] == 'X' ? WUP_X : key[0] == 'Y' ? WUP_Y :
                            key[0] == '+' ? WUP_PLUS : key[0] == '-' ? WUP_MINUS : key[0] == 'A' ? WUP_A :
                            key[0] == 'L' ? WUP_L : key[0] == 'R' ? WUP_R :
                            key[0] == 'H' ? WUP_HOME : 0;
@@ -267,7 +276,11 @@ static void hint_bar(lv_obj_t *scr, const char *hints) {
         lv_obj_t *badge = lv_obj_create(host);
         lv_obj_remove_style_all(badge);
         lv_obj_remove_flag(badge, LV_OBJ_FLAG_CLICKABLE);
-        lv_obj_set_size(badge, HUD, HUD); lv_obj_set_style_radius(badge, LV_RADIUS_CIRCLE, 0);
+        if (key[1]) {
+            lv_obj_set_size(badge, HUD + 10, HUD); lv_obj_set_style_radius(badge, 10, 0);
+        } else {
+            lv_obj_set_size(badge, HUD, HUD); lv_obj_set_style_radius(badge, LV_RADIUS_CIRCLE, 0);
+        }
         lv_obj_set_style_bg_color(badge, ink, 0); lv_obj_set_style_bg_opa(badge, LV_OPA_COVER, 0);
         if (key[0] == '+' || key[0] == '-') {        /* (drawn, not a glyph: the font's sit low, and small) */
             for (int v = 0; v < (key[0] == '+' ? 2 : 1); v++) {
@@ -279,11 +292,11 @@ static void hint_bar(lv_obj_t *scr, const char *hints) {
             }
         } else {
             lv_obj_t *k = lv_label_create(badge);
-            lv_label_set_text(k, key); lv_obj_set_style_text_font(k, key[0] == 'H' ? &inter_16 : &inter_hud, 0); lv_obj_set_style_text_color(k, paper, 0); lv_obj_align(k, LV_ALIGN_CENTER, 0, 0);
+            lv_label_set_text(k, key); lv_obj_set_style_text_font(k, (key[0] == 'H' || key[1]) ? &inter_16 : &inter_hud, 0); lv_obj_set_style_text_color(k, paper, 0); lv_obj_align(k, LV_ALIGN_CENTER, 0, 0);
         }
         lv_obj_t *t = lv_label_create(host);
         lv_label_set_text(t, what); lv_obj_set_style_text_font(t, &inter_16, 0); lv_obj_set_style_text_opa(t, LV_OPA_70, 0);
-        if (!clickable) lv_obj_set_style_pad_right(t, 16, 0);
+        if (!clickable) lv_obj_set_style_pad_right(t, 14, 0);
     }
 }
 /* the menu's mark beside its name at home: a rounded tile in the Wii U's blue with a U cut through it (our own drawing,
@@ -900,7 +913,22 @@ static void on_open(lv_event_t *e) { push((screen_fn)lv_event_get_user_data(e));
 static void on_wifi(lv_event_t *e) { (void)e; nnets = -1; push(wifi_screen); }
 static void on_theme(lv_event_t *e) { (void)e; M.cfg.light = !M.cfg.light; menu_save(); ui_haptic(); apply_theme(); show(); }
 static void on_accent(lv_event_t *e) { (void)e; M.cfg.accent = (unsigned char)((M.cfg.accent + 1) % 6); menu_save(); ui_haptic(); apply_theme(); show(); }
-static void on_grid(lv_event_t *e) { (void)e; M.cfg.grid = !M.cfg.grid; menu_save(); ui_haptic(); show(); }
+static const char *home_layout_name(void) {
+    if (M.cfg.folders) return TR("Folders", "Dossiers");
+    return M.cfg.grid ? TR("Grid", "Grille") : TR("List", "Liste");
+}
+static void cycle_home_layout(void) {
+    if (!M.cfg.folders && M.cfg.grid) {
+        M.cfg.grid = 0;                          /* Grid -> List */
+    } else if (!M.cfg.folders && !M.cfg.grid) {
+        M.cfg.folders = 1; M.cfg.grid = 1;       /* List -> Folders (Grid inside) */
+    } else {
+        M.cfg.folders = 0; M.cfg.grid = 1;       /* Folders -> Grid */
+    }
+    menu_save();
+}
+static void on_grid(lv_event_t *e) { (void)e; cycle_home_layout(); ui_haptic(); show(); }
+static void on_quick_folder(lv_event_t *e) { (void)e; if (apps_count && home_sel >= 0 && home_sel < apps_count) open_folder_picker(home_sel); }
 static void on_sort(lv_event_t *e) { (void)e; M.cfg.sort_size = !M.cfg.sort_size; menu_save(); ui_haptic(); show(); }
 static void on_batt_pct(lv_event_t *e) { (void)e; M.cfg.batt_pct = !M.cfg.batt_pct; menu_save(); ui_haptic(); show(); }
 static void on_haptic(lv_event_t *e) { (void)e; M.cfg.haptic = !M.cfg.haptic; menu_save(); ui_haptic(); show(); }
@@ -971,7 +999,7 @@ static void appearance_screen(lv_obj_t *scr) {
     lv_obj_remove_style_all(dot); lv_obj_remove_flag(dot, LV_OBJ_FLAG_CLICKABLE); lv_obj_set_size(dot, 18, 18); lv_obj_set_style_radius(dot, LV_RADIUS_CIRCLE, 0);
     lv_obj_set_style_bg_color(dot, accent_color(), 0); lv_obj_set_style_bg_opa(dot, LV_OPA_COVER, 0);
     lv_obj_set_style_border_width(dot, 2, 0); lv_obj_set_style_border_color(dot, lv_color_white(), 0);
-    row(l, LV_SYMBOL_HOME, TR("Home Layout", "Accueil"), M.cfg.grid ? TR("Grid", "Grille") : TR("List", "Liste"), on_grid, NULL);
+    row(l, LV_SYMBOL_HOME, TR("Home Layout", "Accueil"), home_layout_name(), on_grid, NULL);
     row(l, LV_SYMBOL_DOWN, TR("App Sort", "Tri des applications"), M.cfg.sort_size ? TR("Size", "Taille") : TR("Name (A-Z)", "Nom (A-Z)"), on_sort, NULL);
     sw_row_icon(l, LV_SYMBOL_OK, TR("Favorites Only on Home", "Favoris uniquement à l'accueil"), M.cfg.fav_only, on_fav_only);
     sw_row_icon(l, LV_SYMBOL_BATTERY_FULL, TR("Battery Percentage", "Pourcentage batterie"), M.cfg.batt_pct, on_batt_pct);
@@ -1051,6 +1079,11 @@ static void quick_screen(lv_obj_t *scr) {
     add_bright_row(l);
     int last_i = last_app_index();
     if (last_i >= 0) row(l, WUP_SYMBOL_CLOCK, TR("Resume Last App", "Reprendre la dernière app"), apps_list[last_i].name, on_quick_resume, NULL);
+    row(l, LV_SYMBOL_HOME, TR("Home Layout", "Affichage accueil"), home_layout_name(), on_grid, NULL);
+    if (apps_count && home_sel >= 0 && home_sel < apps_count) {
+        int fid = folders_get_app(apps_list[home_sel].path, apps_list[home_sel].name);
+        row(l, LV_SYMBOL_DIRECTORY, TR("Move App to Folder", "Dossier de l'app"), folder_info(fid)->name, on_quick_folder, NULL);
+    }
     row(l, LV_SYMBOL_EYE_OPEN, TR("Theme", "Thème"), M.cfg.light ? TR("Light", "Clair") : TR("Dark", "Sombre"), on_theme, NULL);
     sw_row_icon(l, WUP_SYMBOL_SUN, "Sensor Bar IR", M.cfg.sensorbar, on_sensorbar);
     sw_row_icon(l, LV_SYMBOL_OK, TR("Favorites Only", "Favoris uniquement"), M.cfg.fav_only, on_fav_only);
@@ -1073,7 +1106,7 @@ static void quick_screen(lv_obj_t *scr) {
 static void settings_screen(lv_obj_t *scr) {
     lv_obj_t *l = page(scr, TR("Settings", "Réglages"), TR("B Back    A Select", "B Retour    A Choisir"));
     row(l, LV_SYMBOL_WIFI, TR("Network", "Réseau"), net_label(), on_open, network_screen);
-    { char ap[40]; snprintf(ap, sizeof ap, "%s \xE2\x80\xA2 %s", M.cfg.light ? TR("Light", "Clair") : TR("Dark", "Sombre"), M.cfg.grid ? TR("Grid", "Grille") : TR("List", "Liste"));
+    { char ap[48]; snprintf(ap, sizeof ap, "%s \xE2\x80\xA2 %s", M.cfg.light ? TR("Light", "Clair") : TR("Dark", "Sombre"), home_layout_name());
       row(l, LV_SYMBOL_EYE_OPEN, TR("Appearance", "Apparence"), ap, on_open, appearance_screen); }
     row(l, WUP_SYMBOL_GLOBE, TR("Language", "Langue"), M.cfg.lang_fr ? "Français" : "English", on_lang, NULL);
     sw_row_icon(l, LV_SYMBOL_VOLUME_MAX, TR("Sound Effects", "Effets sonores"), !M.cfg.sound_off, on_sounds);
@@ -2181,9 +2214,8 @@ static void netloader_step(void) {
    app's page (Install, Update, Remove; developer, version, repository). Y: Repositories,
    the project's own and the person's (added by address) */
 static int st_loaded, st_err, st_pick, st_working, st_removing, st_act_err;
-static const void *st_img[CATALOG_MAX];            /* each app's icon, made once when the list loads (wup_icon_rounded_src):
-                                                      opened from its PNG while drawing, more than four didn't fit LVGL's
-                                                      cache and were read and decoded again on every frame of a scroll */
+static int st_folder = -1, st_icons_folder = -2;
+static const void *st_img[CATALOG_MAX];            /* each app's icon, made once per folder (wup_icon_rounded_src) */
 static lv_obj_t *st_bar;
 static void st_progress(int pct) { job_pct = pct; }   /* (bg: the bar is set on the screen's thread, ui_step) */
 static char st_icon_path[CATALOG_MAX][96];         /* (the icons fetched by the work; made into images after it, here) */
@@ -2191,22 +2223,94 @@ static int st_has_update(const catalog_pkg *p) { return p->installed[0] && versi
 static void home_icons_free(void);
 static void st_icons_free(void) {
     for (int i = 0; i < CATALOG_MAX; i++) { wup_icon_free(st_img[i]); st_img[i] = 0; }
+    st_icons_folder = -2;
 }
-static void st_load_work(void) {                   /* (bg) */
+/* Shared 3x3 folder card used on both Homebrew Menu (Folders view) and + Store */
+static lv_obj_t *make_folder_card(lv_obj_t *parent, int fid, int count, int upd_count, lv_event_cb_t cb, void *ud) {
+    const folder_info_t *fi = folder_info(fid);
+    lv_color_t fc = lv_color_hex(fi->color);
+    lv_color_t card_bg = lv_color_hex(M.cfg.light ? 0xf1f3f4 : 0x22252a);
+    static const lv_style_selector_t sel[] = { LV_STATE_FOCUS_KEY, LV_STATE_FOCUSED, LV_STATE_PRESSED };
+
+    lv_obj_t *tile = lv_button_create(parent);
+    lv_obj_remove_style_all(tile);
+    lv_obj_set_size(tile, 258, 106);
+    lv_obj_set_style_radius(tile, 18, 0);
+    lv_obj_set_style_bg_color(tile, card_bg, 0); lv_obj_set_style_bg_opa(tile, LV_OPA_COVER, 0);
+    lv_obj_set_style_border_width(tile, 2, 0);
+    lv_obj_set_style_border_color(tile, fc, 0); lv_obj_set_style_border_opa(tile, LV_OPA_40, 0);
+    lv_obj_set_style_pad_all(tile, 10, 0); lv_obj_set_style_pad_row(tile, 6, 0);
+    lv_obj_set_flex_flow(tile, LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_flex_align(tile, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_text_color(tile, M.cfg.light ? lv_color_hex(0x202124) : lv_color_hex(0xf2f2f2), 0);
+    for (unsigned j = 0; j < 3; j++) {
+        lv_obj_set_style_bg_color(tile, fc, sel[j]);
+        lv_obj_set_style_border_color(tile, lv_color_white(), sel[j]);
+        lv_obj_set_style_border_opa(tile, LV_OPA_90, sel[j]);
+        lv_obj_set_style_text_color(tile, lv_color_white(), sel[j]);
+    }
+
+    /* Colored icon pill */
+    lv_obj_t *ib = lv_obj_create(tile);
+    lv_obj_remove_style_all(ib); lv_obj_remove_flag(ib, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_size(ib, 42, 42); lv_obj_set_style_radius(ib, 12, 0);
+    lv_obj_set_style_bg_color(ib, fc, 0); lv_obj_set_style_bg_opa(ib, LV_OPA_COVER, 0);
+    lv_obj_set_style_border_width(ib, 2, 0); lv_obj_set_style_border_color(ib, lv_color_white(), 0); lv_obj_set_style_border_opa(ib, LV_OPA_40, 0);
+    lv_obj_t *ic = lv_label_create(ib);
+    lv_label_set_text(ic, fi->symbol); lv_obj_set_style_text_font(ic, &inter_24, 0);
+    lv_obj_set_style_text_color(ic, lv_color_white(), 0); lv_obj_center(ic);
+
+    /* Folder title */
+    lv_obj_t *nm = lv_label_create(tile);
+    lv_label_set_text(nm, fi->name); lv_obj_set_width(nm, LV_PCT(100));
+    lv_label_set_long_mode(nm, LV_LABEL_LONG_DOT);
+    lv_obj_set_style_text_align(nm, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_set_style_text_font(nm, &inter_20, 0);
+
+    /* Top-right colored circular count badge */
+    lv_obj_t *bdg = lv_obj_create(tile);
+    lv_obj_remove_style_all(bdg); lv_obj_remove_flag(bdg, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_flag(bdg, LV_OBJ_FLAG_FLOATING);
+    lv_obj_set_size(bdg, LV_SIZE_CONTENT, 30); lv_obj_set_style_min_width(bdg, 30, 0);
+    lv_obj_set_style_radius(bdg, LV_RADIUS_CIRCLE, 0);
+    lv_obj_set_style_pad_hor(bdg, 7, 0);
+    lv_obj_set_style_bg_color(bdg, fc, 0);
+    lv_obj_set_style_bg_opa(bdg, count > 0 ? LV_OPA_COVER : LV_OPA_60, 0);
+    lv_obj_set_style_border_width(bdg, 2, 0);
+    lv_obj_set_style_border_color(bdg, lv_color_white(), 0);
+    lv_obj_set_style_border_opa(bdg, LV_OPA_90, 0);
+    lv_obj_set_flex_flow(bdg, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(bdg, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_align(bdg, LV_ALIGN_TOP_RIGHT, 2, -2);
+    char cnt[12]; snprintf(cnt, sizeof cnt, "%d", count);
+    lv_obj_t *cl = lv_label_create(bdg);
+    lv_label_set_text(cl, cnt); lv_obj_set_style_text_font(cl, &inter_16, 0);
+    lv_obj_set_style_text_color(cl, lv_color_white(), 0);
+
+    if (upd_count > 0) {
+        lv_obj_t *ub = lv_obj_create(tile);
+        lv_obj_remove_style_all(ub); lv_obj_remove_flag(ub, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_add_flag(ub, LV_OBJ_FLAG_FLOATING);
+        lv_obj_set_size(ub, LV_SIZE_CONTENT, 22); lv_obj_set_style_radius(ub, 8, 0);
+        lv_obj_set_style_pad_hor(ub, 6, 0);
+        lv_obj_set_style_bg_color(ub, lv_color_hex(0xf59e0b), 0); lv_obj_set_style_bg_opa(ub, LV_OPA_COVER, 0);
+        lv_obj_align(ub, LV_ALIGN_TOP_LEFT, -2, -2);
+        lv_obj_t *ul = lv_label_create(ub);
+        lv_label_set_text(ul, TR("UPD", "MàJ")); lv_obj_set_style_text_font(ul, &inter_16, 0);
+        lv_obj_set_style_text_color(ul, lv_color_white(), 0); lv_obj_center(ul);
+    }
+
+    lv_obj_add_event_cb(tile, cb, LV_EVENT_CLICKED, ud);
+    return tile;
+}
+static void st_load_work(void) {                   /* (bg: fast repo.json fetch only; icons load per folder) */
     catalog_idle = NULL;
     memset(st_icon_path, 0, sizeof st_icon_path);
     st_err = catalog_load();
-    for (int i = 0; !st_err && i < catalog_count; i++) {
-        const char *ic = catalog_system(&catalog[i]) ? NULL : catalog_icon(&catalog[i]);
-        if (ic) snprintf(st_icon_path[i], sizeof st_icon_path[i], "%s", ic);
-    }
 }
 static void st_load_done(void) {
     st_icons_free();
     lv_image_cache_drop(NULL);
-    for (int i = 0; i < catalog_count && i < CATALOG_MAX; i++) {
-        if (st_icon_path[i][0]) st_img[i] = wup_icon_rounded_src(st_icon_path[i], 0xffffff);   /* (on white, as at home) */
-    }
     st_loaded = 1; show();
 }
 static void st_load(void) {
@@ -2214,6 +2318,29 @@ static void st_load(void) {
     home_icons_free();                             /* (free home's icons so the 128 KB job stack + Store icons fit easily in heap) */
     lv_image_cache_drop(NULL);
     bg(st_load_work, st_load_done);
+}
+static void st_folder_icons_work(void) {           /* (bg: fetch only icons needed for st_folder) */
+    catalog_idle = NULL;
+    for (int i = 0; i < catalog_count && i < CATALOG_MAX; i++) {
+        if (catalog_system(&catalog[i])) continue;
+        if (st_folder >= 0 && folder_for_pkg(catalog[i].name, catalog[i].title, catalog[i].category, catalog[i].description) != st_folder) continue;
+        if (st_icon_path[i][0]) continue;
+        const char *ic = catalog_icon(&catalog[i]);
+        if (ic) snprintf(st_icon_path[i], sizeof st_icon_path[i], "%s", ic);
+    }
+}
+static void st_folder_icons_done(void) {
+    lv_image_cache_drop(NULL);
+    for (int i = 0; i < catalog_count && i < CATALOG_MAX; i++) {
+        if (st_folder >= 0 && folder_for_pkg(catalog[i].name, catalog[i].title, catalog[i].category, catalog[i].description) != st_folder) continue;
+        if (st_icon_path[i][0] && !st_img[i]) st_img[i] = wup_icon_rounded_src(st_icon_path[i], 0xffffff);
+    }
+    st_icons_folder = st_folder;
+    show();
+}
+static void st_folder_icons_load(void) {
+    home_icons_free();
+    bg(st_folder_icons_work, st_folder_icons_done);
 }
 static void st_act_work(void) {                    /* (bg) */
     catalog_idle = NULL;
@@ -2224,8 +2351,12 @@ static void st_act_done(void) {
     catalog_pkg *p = &catalog[st_pick];
     st_bar = 0; st_working = 0;
     if (!st_act_err) {
-        if (st_removing) p->installed[0] = 0; else snprintf(p->installed, sizeof p->installed, "%s", p->version);
-        apps_scan();                                   /* (home shows it at once) */
+        if (st_removing) p->installed[0] = 0;
+        else {
+            snprintf(p->installed, sizeof p->installed, "%s", p->version);
+            folders_set_slug(p->name, folder_for_pkg(p->name, p->title, p->category, p->description));
+        }
+        apps_scan();                                   /* (home shows it at once in its folder) */
         show();
         char t[80]; snprintf(t, sizeof t, st_removing ? TR("\"%s\" Removed", "« %s » supprimée") : TR("\"%s\" Installed", "« %s » installée"), p->title);
         wup_notice(t, 1);
@@ -2250,11 +2381,13 @@ static void st_app_screen(lv_obj_t *scr) {
         fmt_size(t, sizeof t, p->filesize_kb);
         row(l, LV_SYMBOL_DOWNLOAD, TR("Install", "Installer"), t, on_st_install, NULL);
     } else if (st_has_update(p)) row(l, LV_SYMBOL_DOWNLOAD, TR("Update", "Mettre à jour"), p->version, on_st_install, NULL);
+    row(l, LV_SYMBOL_DIRECTORY, TR("Folder", "Dossier"), folder_info(folder_for_pkg(p->name, p->title, p->category, p->description))->name, on_nothing, NULL);
     row(l, NULL, "Version", p->installed[0] ? p->installed : p->version, on_nothing, NULL);
     row(l, NULL, TR("Developer", "Développeur"), p->author[0] ? p->author : "\xE2\x80\x94", on_nothing, NULL);
     row(l, NULL, TR("Repository", "Dépôt"), catalog_repo_name(p->repo), on_nothing, NULL);
 }
 static void on_st_app(lv_event_t *e) { st_pick = (int)(intptr_t)lv_event_get_user_data(e); st_working = 0; push(st_app_screen); }
+static void on_st_folder(lv_event_t *e) { st_folder = (int)(intptr_t)lv_event_get_user_data(e); push(store_folder_screen); }
 
 static int repo_pick;
 static void repo_remove_go(void) { catalog_repo_remove(repo_pick); st_loaded = 0; show(); }
@@ -2283,6 +2416,38 @@ static void repos_screen(lv_obj_t *scr) {
     row(l, LV_SYMBOL_PLUS, TR("Add Repository\xE2\x80\xA6", "Ajouter un dépôt\xE2\x80\xA6"), NULL, on_repo_add, NULL);
     note(l, TR("Apps from these repositories appear in the App Store.", "Les applications de ces dépôts apparaissent dans l'App Store."));
 }
+static void store_folder_screen(lv_obj_t *scr) {
+    char ttl[64];
+    int n = 0;
+    for (int i = 0; i < catalog_count; i++) {
+        if (catalog_system(&catalog[i])) continue;
+        if (st_folder >= 0 && folder_for_pkg(catalog[i].name, catalog[i].title, catalog[i].category, catalog[i].description) != st_folder) continue;
+        n++;
+    }
+    if (st_folder >= 0) snprintf(ttl, sizeof ttl, "Store \xE2\x80\xA2 %s (%d)", folder_info(st_folder)->name, n);
+    else snprintf(ttl, sizeof ttl, TR("App Store \xE2\x80\xA2 All (%d)", "App Store \xE2\x80\xA2 Toutes (%d)"), n);
+
+    if (n > 0 && st_icons_folder != st_folder) {
+        busy(page(scr, ttl, ""), TR("Loading icons\xE2\x80\xA6", "Chargement des icônes\xE2\x80\xA6"), "", NULL, NULL);
+        defer(st_folder_icons_load);
+        return;
+    }
+    lv_obj_t *l = page(scr, ttl, n ? TR("Y Repositories    B Back    A Open", "Y Dépôts    B Retour    A Ouvrir") : TR("Y Repositories    B Back", "Y Dépôts    B Retour"));
+    if (!n) {
+        lv_obj_t *s1, *sp;
+        busy(l, TR("Empty Folder", "Dossier vide"), TR("No apps available in this folder yet.", "Aucune application dans ce dossier pour le moment."), &s1, &sp);
+        lv_obj_add_flag(sp, LV_OBJ_FLAG_HIDDEN);
+        return;
+    }
+    for (int i = 0; i < catalog_count; i++) {
+        const catalog_pkg *p = &catalog[i];
+        if (catalog_system(p)) continue;
+        if (st_folder >= 0 && folder_for_pkg(p->name, p->title, p->category, p->description) != st_folder) continue;
+        char t[200];
+        if (p->description[0]) snprintf(t, sizeof t, "%s\n%s", p->title, p->description); else snprintf(t, sizeof t, "%s", p->title);
+        row(l, st_img[i] ? st_img[i] : LV_SYMBOL_FILE, t, st_has_update(p) ? TR("Update", "MàJ") : p->installed[0] ? TR("Installed", "Installée") : NULL, on_st_app, (void *)(intptr_t)i);
+    }
+}
 static void store_screen(lv_obj_t *scr) {
 #ifndef MENU_PREVIEW
     if (!M.ip[0]) {                                    /* (no network: nothing to wait for) */
@@ -2291,32 +2456,57 @@ static void store_screen(lv_obj_t *scr) {
     }
 #endif
     if (!st_loaded) { busy(page(scr, "App Store", ""), TR("Loading\xE2\x80\xA6", "Chargement\xE2\x80\xA6"), "", NULL, NULL); defer(st_load); return; }
-    int n = 0;
-    for (int i = 0; !st_err && i < catalog_count; i++) n += !catalog_system(&catalog[i]);
-    lv_obj_t *l = page(scr, "App Store", n ? TR("Y Repositories    B Back    A Open", "Y Dépôts    B Retour    A Ouvrir") : TR("Y Repositories    B Back", "Y Dépôts    B Retour"));
+    int n = 0, cnt[FOLDERS_COUNT] = { 0 }, upd[FOLDERS_COUNT] = { 0 };
+    for (int i = 0; !st_err && i < catalog_count; i++) {
+        if (catalog_system(&catalog[i])) continue;
+        int f = folder_for_pkg(catalog[i].name, catalog[i].title, catalog[i].category, catalog[i].description);
+        cnt[f]++; n++;
+        if (st_has_update(&catalog[i])) upd[f]++;
+    }
+    lv_obj_t *l = page(scr, "App Store", n ? TR("L All    Y Repositories    B Back    A Open", "L Toutes    Y Dépôts    B Retour    A Ouvrir") : TR("Y Repositories    B Back", "Y Dépôts    B Retour"));
     if (st_err || !n) {
         lv_obj_t *s1, *sp;
         busy(l, st_err ? TR("Can't Load Apps", "Chargement impossible") : TR("No Apps", "Aucune application"), st_err ? tr_catalog_why(st_err) : TR("Add a repository with Y.", "Ajoutez un dépôt avec Y."), &s1, &sp);
         lv_obj_add_flag(sp, LV_OBJ_FLAG_HIDDEN);
         return;
     }
-    for (int i = 0; i < catalog_count; i++) {
-        const catalog_pkg *p = &catalog[i];
-        if (catalog_system(p)) continue;
-        char t[200];
-        if (p->description[0]) snprintf(t, sizeof t, "%s\n%s", p->title, p->description); else snprintf(t, sizeof t, "%s", p->title);
-        row(l, st_img[i] ? st_img[i] : LV_SYMBOL_FILE, t, st_has_update(p) ? TR("Update", "MàJ") : p->installed[0] ? TR("Installed", "Installée") : NULL, on_st_app, (void *)(intptr_t)i);
-    }
+    lv_obj_set_flex_flow(l, LV_FLEX_FLOW_ROW_WRAP);
+    lv_obj_set_flex_align(l, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
+    lv_obj_set_style_pad_hor(l, 24, 0); lv_obj_set_style_pad_ver(l, 14, 0);
+    lv_obj_set_style_pad_column(l, 16, 0); lv_obj_set_style_pad_row(l, 12, 0);
+    for (int f = 0; f < FOLDERS_COUNT; f++)
+        make_folder_card(l, f, cnt[f], upd[f], on_st_folder, (void *)(intptr_t)f);
 }
-static void store_open(void) { seen(WUP_HO_UPD_APPS); st_loaded = 0; push(store_screen); }
+static void store_open(void) { seen(WUP_HO_UPD_APPS); st_loaded = 0; st_icons_folder = -2; push(store_screen); }
 
 /* ---- home: the installed apps */
-#define ICONS 24                                   /* icons kept in memory (12 KB each); apps after that show without */
-static const void *icon[ICONS];                    /* made once (wup_icon_rounded: the corners in the icon) and kept while
-                                                      the same app is in that place: home is built again often */
-static char icon_of[ICONS][64];
+#define ICONS 24                                   /* icons kept in memory (12 KB each); slot-by-path cache */
+static const void *icon[ICONS];
+static char icon_of[ICONS][96];
+static int icon_next;
+static int home_folder;
+static int pick_folder_app = -1;
 static void home_icons_free(void) {
     for (int i = 0; i < ICONS; i++) { wup_icon_free(icon[i]); icon[i] = 0; icon_of[i][0] = 0; }
+    icon_next = 0;
+}
+static const void *home_icon_for(int app_idx) {
+    if (app_idx < 0 || app_idx >= apps_count) return NULL;
+    const app_entry_t *a = &apps_list[app_idx];
+    if (!a->icon_off) return NULL;
+    for (int s = 0; s < ICONS; s++)
+        if (icon[s] && !strcmp(icon_of[s], a->path)) return icon[s];
+    int slot = -1;
+    for (int s = 0; s < ICONS; s++) if (!icon[s]) { slot = s; break; }
+    if (slot < 0) {
+        slot = icon_next++ % ICONS;
+        wup_icon_free(icon[slot]); icon[slot] = 0; icon_of[slot][0] = 0;
+    }
+    uint16_t *px = malloc(WUP_ICON * WUP_ICON * 2);
+    if (px && apps_load_icon(app_idx, px) && (icon[slot] = wup_icon_rounded(px)))
+        snprintf(icon_of[slot], sizeof icon_of[slot], "%s", a->path);
+    free(px);
+    return icon[slot];
 }
 static int last_app_index(void) {
     if (!M.last_app[0]) return -1;
@@ -2333,6 +2523,39 @@ static void launch_app_idx(int idx) {
 }
 static void on_app(lv_event_t *e) { launch_app_idx((int)(intptr_t)lv_event_get_user_data(e)); }
 static void on_focus(lv_event_t *e) { home_sel = (int)(intptr_t)lv_event_get_user_data(e); }
+static void on_home_folder(lv_event_t *e) { home_folder = (int)(intptr_t)lv_event_get_user_data(e); push(home_folder_screen); }
+static void on_pick_folder_choice(lv_event_t *e) {
+    int fid = (int)(intptr_t)lv_event_get_user_data(e);
+    if (pick_folder_app >= 0 && pick_folder_app < apps_count) {
+        folders_set_app(apps_list[pick_folder_app].path, fid);
+        char t[80]; snprintf(t, sizeof t, TR("Moved to \"%s\"", "Déplacée vers « %s »"), folder_info(fid)->name);
+        pop();
+        wup_notice(t, 1);
+    } else pop();
+}
+static void open_folder_picker(int app_idx) {
+    if (app_idx < 0 || app_idx >= apps_count) return;
+    pick_folder_app = app_idx;
+    push(folder_pick_screen);
+}
+static void folder_pick_screen(lv_obj_t *scr) {
+    char ttl[72];
+    int cur = -1;
+    if (pick_folder_app >= 0 && pick_folder_app < apps_count) {
+        snprintf(ttl, sizeof ttl, TR("Folder: %s", "Dossier : %s"), apps_list[pick_folder_app].name);
+        cur = folders_get_app(apps_list[pick_folder_app].path, apps_list[pick_folder_app].name);
+    } else snprintf(ttl, sizeof ttl, TR("Choose Folder", "Choisir un dossier"));
+    lv_obj_t *l = page(scr, ttl, TR("B Back    A Select", "B Retour    A Choisir"));
+    for (int f = 0; f < FOLDERS_COUNT; f++) {
+        const folder_info_t *fi = folder_info(f);
+        lv_obj_t *r = row(l, fi->symbol, fi->name, f == cur ? TR("Current", "Actuel") : NULL, on_pick_folder_choice, (void *)(intptr_t)f);
+        lv_obj_t *dot = lv_obj_create(r);
+        lv_obj_remove_style_all(dot); lv_obj_remove_flag(dot, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_set_size(dot, 14, 14); lv_obj_set_style_radius(dot, LV_RADIUS_CIRCLE, 0);
+        lv_obj_set_style_bg_color(dot, lv_color_hex(fi->color), 0); lv_obj_set_style_bg_opa(dot, LV_OPA_COVER, 0);
+        if (f == cur) lv_obj_move_to_index(dot, lv_obj_get_child_count(r) - 2);
+    }
+}
 static int home_order[APPS_MAX], home_shown;
 static uint32_t home_sz[APPS_MAX];
 static int ci_cmp(const char *a, const char *b) {
@@ -2344,10 +2567,11 @@ static int ci_cmp(const char *a, const char *b) {
     }
     return (unsigned char)*a - (unsigned char)*b;
 }
-static void home_build_order(void) {
+static void home_build_order_ex(int filter_folder) {
     home_shown = 0;
     for (int i = 0; i < apps_count; i++) {
         if (M.cfg.fav_only && fav_find(apps_list[i].path) < 0) continue;
+        if (filter_folder >= 0 && folders_get_app(apps_list[i].path, apps_list[i].name) != filter_folder) continue;
         home_order[home_shown++] = i;
         if (M.cfg.sort_size) { uint32_t a = 0, d = 0; apps_sizes(i, &a, &d); home_sz[i] = (a + d + 1023) / 1024; }
         else home_sz[i] = 0;
@@ -2365,6 +2589,7 @@ static void home_build_order(void) {
         }
     }
 }
+static void home_build_order(void) { home_build_order_ex(-1); }
 static lv_obj_t *fav_badge(lv_obj_t *parent) {
     lv_obj_t *b = lv_obj_create(parent);
     lv_obj_remove_style_all(b); lv_obj_remove_flag(b, LV_OBJ_FLAG_CLICKABLE); lv_obj_set_size(b, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
@@ -2376,39 +2601,9 @@ static lv_obj_t *fav_badge(lv_obj_t *parent) {
     lv_obj_set_style_text_color(lb, lv_color_white(), 0);
     return b;
 }
-static void home_screen(lv_obj_t *scr) {
-    st_icons_free();                               /* (returning from the App Store: give its icons' heap back to home) */
-    const char *ttl = M.cfg.fav_only ? TR("Homebrew Menu \xE2\x80\xA2 Favorites", "Homebrew Menu \xE2\x80\xA2 Favoris") : "Homebrew Menu";
-    lv_obj_t *l = page(scr, ttl,
-        apps_count ? TR("+ Store    - Stream    L Fav    R Sort    H Menu    X Settings",
-                        "+ Store    - Stream    L Fav    R Tri    H Menu    X Réglages")
-                   : TR("+ App Store    - Stream    H Menu    X Settings", "+ App Store    - Stream    H Menu    X Réglages"));
-    for (int i = 0; i < ICONS; i++) {              /* (an app gone, or another in its place: its icon made again) */
-        const char *now = i < apps_count && apps_list[i].icon_off ? apps_list[i].path : "";
-        if (icon[i] && strcmp(icon_of[i], now)) { wup_icon_free(icon[i]); icon[i] = 0; icon_of[i][0] = 0; }
-    }
-    home_build_order();
-    int last_i = last_app_index();
-    if (apps_count && home_shown == 0) {
-        centred(l);
-        lv_obj_set_style_pad_row(l, 16, 0);
-        lv_obj_t *t = lv_label_create(l);
-        lv_label_set_text(t, TR("No Favorite Apps", "Aucun favori épinglé"));
-        lv_obj_set_style_text_font(t, &inter_24, 0);
-        lv_obj_t *s = lv_label_create(l);
-        lv_label_set_text(s, TR("Press ZR to show all apps, or L on an app to pin it.",
-                                "Appuyez sur ZR pour tout afficher, ou L sur une app pour l'épingler."));
-        lv_obj_set_style_text_font(s, &inter_16, 0); lv_obj_set_style_text_opa(s, LV_OPA_60, 0);
-        lv_obj_t *btn = lv_button_create(l);
-        lv_obj_set_style_radius(btn, 14, 0); lv_obj_set_style_pad_hor(btn, 22, 0); lv_obj_set_style_pad_ver(btn, 10, 0);
-        lv_obj_set_style_bg_color(btn, accent_color(), 0);
-        lv_obj_t *bl = lv_label_create(btn);
-        lv_label_set_text(bl, TR("Show All Apps", "Afficher toutes les apps"));
-        lv_obj_set_style_text_color(bl, lv_color_white(), 0);
-        lv_obj_add_event_cb(btn, on_fav_only, LV_EVENT_CLICKED, NULL);
-        return;
-    }
-    if (apps_count && M.cfg.grid) {
+static void home_render_apps(lv_obj_t *l, int filter_folder) {
+    int last_i = filter_folder < 0 ? last_app_index() : -1;
+    if (M.cfg.grid) {
         lv_obj_set_flex_flow(l, LV_FLEX_FLOW_ROW_WRAP);
         lv_obj_set_flex_align(l, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
         lv_obj_set_style_pad_all(l, 24, 0);
@@ -2439,12 +2634,7 @@ static void home_screen(lv_obj_t *scr) {
             int i = home_order[k];
             const app_entry_t *a = &apps_list[i];
             int is_fav = fav_find(a->path) >= 0;
-            if (i < ICONS && a->icon_off && !icon[i]) {
-                uint16_t *px = malloc(WUP_ICON * WUP_ICON * 2);
-                if (px && apps_load_icon(i, px) && (icon[i] = wup_icon_rounded(px))) snprintf(icon_of[i], sizeof icon_of[i], "%s", a->path);
-                free(px);
-            }
-            const void *img = i < ICONS ? icon[i] : NULL;
+            const void *img = home_icon_for(i);
             lv_obj_t *tile = lv_button_create(l);
             lv_obj_remove_style_all(tile);
             lv_obj_set_size(tile, 254, 152);
@@ -2484,7 +2674,7 @@ static void home_screen(lv_obj_t *scr) {
             lv_obj_add_event_cb(tile, on_focus, LV_EVENT_FOCUSED, (void *)(intptr_t)i);
         }
     } else {
-        if (apps_count && last_i >= 0) {
+        if (last_i >= 0) {
             char rt[72]; snprintf(rt, sizeof rt, "%s : %s", TR("Resume", "Reprendre"), apps_list[last_i].name);
             lv_obj_t *rb = row(l, WUP_SYMBOL_CLOCK, rt, TR("LAST", "RÉCENT"), on_app, (void *)(intptr_t)last_i);
             lv_obj_add_event_cb(rb, on_focus, LV_EVENT_FOCUSED, (void *)(intptr_t)last_i);
@@ -2494,12 +2684,7 @@ static void home_screen(lv_obj_t *scr) {
             char t[140], meta[24];
             const app_entry_t *a = &apps_list[i];
             int is_fav = fav_find(a->path) >= 0;
-            if (i < ICONS && a->icon_off && !icon[i]) {
-                uint16_t *px = malloc(WUP_ICON * WUP_ICON * 2);
-                if (px && apps_load_icon(i, px) && (icon[i] = wup_icon_rounded(px))) snprintf(icon_of[i], sizeof icon_of[i], "%s", a->path);
-                free(px);
-            }
-            const void *img = i < ICONS ? icon[i] : NULL;
+            const void *img = home_icon_for(i);
             const char *sub = a->description;
             if (sub[0]) snprintf(t, sizeof t, "%s\n%s", a->name, sub); else snprintf(t, sizeof t, "%s", a->name);
             if (M.cfg.sort_size) fmt_size(meta, sizeof meta, home_sz[i]);
@@ -2512,7 +2697,90 @@ static void home_screen(lv_obj_t *scr) {
             lv_obj_add_event_cb(b, on_focus, LV_EVENT_FOCUSED, (void *)(intptr_t)i);
         }
     }
-    if (!apps_count) {                              /* an empty place for an app, and three words */
+}
+static void home_folder_screen(lv_obj_t *scr) {
+    home_build_order_ex(home_folder);
+    const folder_info_t *fi = folder_info(home_folder);
+    char ttl[64];
+    snprintf(ttl, sizeof ttl, "%s (%d)", fi->name, home_shown);
+    lv_obj_t *l = page(scr, ttl,
+        home_shown ? TR("L Fav    R Sort    Y Folder    ZR View    B Back",
+                        "L Fav    R Tri    Y Dossier    ZR Vue    B Retour")
+                   : TR("B Back", "B Retour"));
+    if (!home_shown) {
+        centred(l);
+        lv_obj_set_style_pad_row(l, 14, 0);
+        lv_obj_t *ib = lv_obj_create(l);
+        lv_obj_remove_style_all(ib); lv_obj_set_size(ib, 76, 76); lv_obj_set_style_radius(ib, 20, 0);
+        lv_obj_set_style_bg_color(ib, lv_color_hex(fi->color), 0); lv_obj_set_style_bg_opa(ib, LV_OPA_20, 0);
+        lv_obj_t *ic = lv_label_create(ib); lv_label_set_text(ic, fi->symbol);
+        lv_obj_set_style_text_font(ic, &inter_32, 0); lv_obj_set_style_text_color(ic, lv_color_hex(fi->color), 0); lv_obj_center(ic);
+        lv_obj_t *t = lv_label_create(l);
+        lv_label_set_text(t, TR("Empty Folder", "Dossier vide"));
+        lv_obj_set_style_text_font(t, &inter_24, 0);
+        lv_obj_t *s = lv_label_create(l);
+        lv_label_set_text(s, TR("Install apps from + Store or move any app here with Y / Web UI.",
+                                "Installez des apps depuis + Store ou déplacez une app ici."));
+        lv_obj_set_style_text_font(s, &inter_16, 0); lv_obj_set_style_text_opa(s, LV_OPA_60, 0);
+        return;
+    }
+    if (home_sel < 0 || home_sel >= apps_count || folders_get_app(apps_list[home_sel].path, apps_list[home_sel].name) != home_folder)
+        home_sel = home_order[0];
+    home_render_apps(l, home_folder);
+}
+static void home_screen(lv_obj_t *scr) {
+    st_icons_free();                               /* (returning from the App Store: give its icons' heap back to home) */
+    const char *ttl = M.cfg.fav_only ? TR("Homebrew Menu \xE2\x80\xA2 Favorites", "Homebrew Menu \xE2\x80\xA2 Favoris")
+                    : M.cfg.folders  ? TR("Homebrew Menu \xE2\x80\xA2 Folders", "Homebrew Menu \xE2\x80\xA2 Dossiers")
+                    : "Homebrew Menu";
+    const char *hints = M.cfg.folders
+        ? TR("+ Store    - Stream    ZR View    H Menu    X Settings",
+             "+ Store    - Stream    ZR Vue    H Menu    X Réglages")
+        : apps_count
+            ? TR("+ Store    - Stream    L Fav    R Sort    ZR View    H Menu    X Settings",
+                 "+ Store    - Stream    L Fav    R Tri    ZR Vue    H Menu    X Réglages")
+            : TR("+ App Store    - Stream    ZR View    H Menu    X Settings",
+                 "+ App Store    - Stream    ZR Vue    H Menu    X Réglages");
+    lv_obj_t *l = page(scr, ttl, hints);
+
+    if (M.cfg.folders) {
+        int cnt[FOLDERS_COUNT] = { 0 };
+        for (int i = 0; i < apps_count; i++) {
+            if (M.cfg.fav_only && fav_find(apps_list[i].path) < 0) continue;
+            cnt[folders_get_app(apps_list[i].path, apps_list[i].name)]++;
+        }
+        lv_obj_set_flex_flow(l, LV_FLEX_FLOW_ROW_WRAP);
+        lv_obj_set_flex_align(l, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
+        lv_obj_set_style_pad_hor(l, 24, 0); lv_obj_set_style_pad_ver(l, 14, 0);
+        lv_obj_set_style_pad_column(l, 16, 0); lv_obj_set_style_pad_row(l, 12, 0);
+        for (int f = 0; f < FOLDERS_COUNT; f++)
+            make_folder_card(l, f, cnt[f], 0, on_home_folder, (void *)(intptr_t)f);
+        return;
+    }
+
+    home_build_order();
+    if (apps_count && home_shown == 0) {
+        centred(l);
+        lv_obj_set_style_pad_row(l, 16, 0);
+        lv_obj_t *t = lv_label_create(l);
+        lv_label_set_text(t, TR("No Favorite Apps", "Aucun favori épinglé"));
+        lv_obj_set_style_text_font(t, &inter_24, 0);
+        lv_obj_t *s = lv_label_create(l);
+        lv_label_set_text(s, TR("Disable Favorites Only in Quick Menu (H), or press L on an app to pin it.",
+                                "Désactivez Favoris uniquement dans Menu (H), ou appuyez sur L sur une app."));
+        lv_obj_set_style_text_font(s, &inter_16, 0); lv_obj_set_style_text_opa(s, LV_OPA_60, 0);
+        lv_obj_t *btn = lv_button_create(l);
+        lv_obj_set_style_radius(btn, 14, 0); lv_obj_set_style_pad_hor(btn, 22, 0); lv_obj_set_style_pad_ver(btn, 10, 0);
+        lv_obj_set_style_bg_color(btn, accent_color(), 0);
+        lv_obj_t *bl = lv_label_create(btn);
+        lv_label_set_text(bl, TR("Show All Apps", "Afficher toutes les apps"));
+        lv_obj_set_style_text_color(bl, lv_color_white(), 0);
+        lv_obj_add_event_cb(btn, on_fav_only, LV_EVENT_CLICKED, NULL);
+        return;
+    }
+    if (apps_count) {
+        home_render_apps(l, -1);
+    } else {                                        /* an empty place for an app, and three words */
         centred(l);
         lv_obj_set_style_pad_row(l, 24, 0);
         lv_obj_t *slot = lv_obj_create(l);
@@ -2608,7 +2876,7 @@ static void storage_screen(lv_obj_t *scr) {
     if (!stor_n) { note(l, TR("No apps installed.", "Aucune application installée.")); return; }
     for (int k = 0; k < stor_n; k++) {
         int i = stor[k].i;
-        const void *img = i < ICONS ? icon[i] : NULL;
+        const void *img = home_icon_for(i);
         fmt_size(a, sizeof a, stor[k].app + stor[k].data);
         char nm[140];                              /* (as at home: the name, its description under it) */
         if (apps_list[i].description[0]) snprintf(nm, sizeof nm, "%s\n%s", apps_list[i].name, apps_list[i].description);
@@ -2619,6 +2887,7 @@ static void storage_screen(lv_obj_t *scr) {
 static void stor_delete_work(void) {                 /* (bg) */
     stor_err = apps_delete(stor[stor_pick].i);
     catalog_forget_app(stor_path);
+    folders_forget_app(stor_path);
 }
 static void stor_delete_done(void) {
     stor_deleting = 0;
@@ -2634,12 +2903,14 @@ static void on_stor_delete(lv_event_t *e) {
     (void)e; char t[72]; snprintf(t, sizeof t, TR("Delete \"%s\"?", "Supprimer « %s » ?"), stor_name);
     wup_alert(t, TR("The app and its data will be deleted. This can't be undone.", "L'application et ses données seront supprimées. Action irréversible."), TR("Delete", "Supprimer"), TR("Cancel", "Annuler"), stor_delete_go, 1);
 }
+static void on_stor_folder(lv_event_t *e) { (void)e; open_folder_picker(stor[stor_pick].i); }
 static void stor_app_screen(lv_obj_t *scr) {
     const app_entry_t *ap = &apps_list[stor[stor_pick].i];
     snprintf(stor_name, sizeof stor_name, "%s", ap->name); snprintf(stor_path, sizeof stor_path, "%s", ap->path);
     if (stor_deleting) { busy(page(scr, stor_name, ""), TR("Deleting\xE2\x80\xA6", "Suppression\xE2\x80\xA6"), "", NULL, NULL); return; }
     char t[16];
     lv_obj_t *l = page(scr, stor_name, TR("B Back    A Select", "B Retour    A Choisir"));
+    row(l, LV_SYMBOL_DIRECTORY, TR("Folder", "Dossier"), folder_info(folders_get_app(ap->path, ap->name))->name, on_stor_folder, NULL);
     row(l, NULL, "Version", ap->version[0] ? ap->version : "\xE2\x80\x94", NULL, NULL);
     row(l, NULL, TR("Developer", "Développeur"), ap->author[0] ? ap->author : "\xE2\x80\x94", NULL, NULL);
     fmt_size(t, sizeof t, stor[stor_pick].app); row(l, NULL, TR("App Size", "Taille de l'app"), t, NULL, NULL);
@@ -2959,6 +3230,7 @@ void ui_start(int selected, unsigned flags) {
     updates = flags & (WUP_HO_UPD_CHECKED | WUP_HO_UPD_MENU | WUP_HO_UPD_APPS);
     home_led();                                    /* (the kernel turned it off while the app ran) */
     fav_load();
+    folders_load();
     home_build_order();
     home_sel = selected < apps_count ? selected : 0;
     focus_at[0] = 0;
@@ -3080,18 +3352,19 @@ void ui_step(void) {
         if (stack[depth] == netloader_screen) { wuplink_close(); nl_title = 0; }
         if (stack[depth] == streamer_screen) str_close();
         pop();
-    } else if (!depth && (pressed & (WUP_HOME | WUP_ZL))) push(quick_screen);
+    } else if ((!depth || stack[depth] == home_folder_screen) && (pressed & (WUP_HOME | WUP_ZL))) push(quick_screen);
     else if (stack[depth] == quick_screen && (pressed & (WUP_HOME | WUP_ZL))) pop();
     else if (!depth && (pressed & WUP_X)) push(settings_screen);
     else if (!depth && (pressed & WUP_Y)) push(netloader_screen);
     else if (!depth && (pressed & WUP_MINUS)) push(streamer_screen);
     else if (!depth && (pressed & WUP_PLUS)) store_open();
-    else if (!depth && apps_count && (pressed & WUP_ZR)) {
-        M.cfg.fav_only = !M.cfg.fav_only; menu_save();
+    else if (!depth && (pressed & WUP_ZR)) {
+        cycle_home_layout();
         sound_click(); ui_haptic();
         focus_at[0] = 0; shown = -1; show();
-        wup_notice(M.cfg.fav_only ? TR("Favorites Only", "Favoris uniquement") : TR("All Apps", "Toutes les applications"), 1);
-    } else if (!depth && apps_count && (pressed & WUP_L)) {
+        char t[48]; snprintf(t, sizeof t, TR("View: %s", "Vue : %s"), home_layout_name());
+        wup_notice(t, 1);
+    } else if (!depth && !M.cfg.folders && apps_count && (pressed & WUP_L)) {
         if (home_sel >= 0 && home_sel < apps_count) {
             int on = fav_toggle(apps_list[home_sel].path);
             sound_click(); ui_haptic();
@@ -3102,7 +3375,7 @@ void ui_step(void) {
             shown = -1; show();
             wup_notice(on ? TR("Pinned to Favorites", "Épinglé aux favoris") : TR("Removed from Favorites", "Retiré des favoris"), 1);
         }
-    } else if (!depth && apps_count && (pressed & WUP_R)) {
+    } else if (!depth && !M.cfg.folders && apps_count && (pressed & WUP_R)) {
         M.cfg.sort_size = !M.cfg.sort_size; menu_save();
         sound_click(); ui_haptic();
         home_build_order();
@@ -3111,8 +3384,34 @@ void ui_step(void) {
         for (int k = 0; k < home_shown; k++) if (home_order[k] == home_sel) { focus_at[0] = k + off; break; }
         shown = -1; show();
         wup_notice(M.cfg.sort_size ? TR("Sorted by Size", "Trié par taille") : TR("Sorted by Name", "Trié par nom"), 1);
+    } else if (stack[depth] == home_folder_screen && home_shown && (pressed & WUP_ZR)) {
+        M.cfg.grid = !M.cfg.grid; menu_save();
+        sound_click(); ui_haptic();
+        focus_at[depth] = 0; shown = -1; show();
+        wup_notice(M.cfg.grid ? TR("View: Grid", "Vue : Grille") : TR("View: List", "Vue : Liste"), 1);
+    } else if (stack[depth] == home_folder_screen && home_shown && (pressed & WUP_Y)) {
+        if (home_sel >= 0 && home_sel < apps_count) open_folder_picker(home_sel);
+    } else if (stack[depth] == home_folder_screen && home_shown && (pressed & WUP_L)) {
+        if (home_sel >= 0 && home_sel < apps_count) {
+            int on = fav_toggle(apps_list[home_sel].path);
+            sound_click(); ui_haptic();
+            home_build_order_ex(home_folder);
+            focus_at[depth] = 0;
+            for (int k = 0; k < home_shown; k++) if (home_order[k] == home_sel) { focus_at[depth] = k; break; }
+            shown = -1; show();
+            wup_notice(on ? TR("Pinned to Favorites", "Épinglé aux favoris") : TR("Removed from Favorites", "Retiré des favoris"), 1);
+        }
+    } else if (stack[depth] == home_folder_screen && home_shown && (pressed & WUP_R)) {
+        M.cfg.sort_size = !M.cfg.sort_size; menu_save();
+        sound_click(); ui_haptic();
+        home_build_order_ex(home_folder);
+        focus_at[depth] = 0;
+        for (int k = 0; k < home_shown; k++) if (home_order[k] == home_sel) { focus_at[depth] = k; break; }
+        shown = -1; show();
+        wup_notice(M.cfg.sort_size ? TR("Sorted by Size", "Trié par taille") : TR("Sorted by Name", "Trié par nom"), 1);
     }
-    else if (stack[depth] == store_screen && st_loaded && (pressed & WUP_Y)) push(repos_screen);
+    else if (stack[depth] == store_screen && st_loaded && (pressed & WUP_L)) { st_folder = -1; push(store_folder_screen); }
+    else if ((stack[depth] == store_screen || stack[depth] == store_folder_screen) && st_loaded && (pressed & WUP_Y)) push(repos_screen);
     else if (stack[depth] == repos_screen && (pressed & WUP_X)) repo_remove(focused_index());   /* (the rows: the repositories first) */
     else if (stack[depth] == files_screen && (pressed & WUP_X)) fe_delete_focused();
     else if (stack[depth] == wifi_profiles_screen && (pressed & WUP_X)) prof_ask_delete(focused_index());
@@ -3129,7 +3428,7 @@ void ui_step(void) {
         changed = 0;
         int had = apps_count;
         apps_scan();
-        if (!depth) { if (home_sel >= apps_count) home_sel = 0; show(); }
+        if (!depth || stack[depth] == home_folder_screen) { if (home_sel >= apps_count) home_sel = 0; show(); }
         if (apps_count != had) wup_notice(apps_count > had ? TR("App Added", "Application ajoutée") : TR("App Removed", "Application supprimée"), 1);
     }
     static int ip_at;

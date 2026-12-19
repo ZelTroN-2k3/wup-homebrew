@@ -1,0 +1,24 @@
+#pragma once
+
+namespace std {
+template <typename T>
+constexpr const T& min(const T& a, const T& b) { return (b < a) ? b : a; }
+template <typename T>
+constexpr const T& max(const T& a, const T& b) { return (a < b) ? b : a; }
+template <typename T>
+constexpr const T& clamp(const T& v, const T& lo, const T& hi) { return (v < lo) ? lo : ((hi < v) ? hi : v); }
+template <typename It, typename Pred>
+It find_if(It first, It last, Pred p) {
+    for (; first != last; ++first) {
+        if (p(*first)) return first;
+    }
+    return last;
+}
+template <typename It, typename T>
+It find(It first, It last, const T& val) {
+    for (; first != last; ++first) {
+        if (*first == val) return first;
+    }
+    return last;
+}
+} // namespace std
