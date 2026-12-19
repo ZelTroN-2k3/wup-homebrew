@@ -14,7 +14,7 @@ Dossier complet pour compiler, tester en émulateur, publier en OTA et installer
 | **`lancer_emulateur.bat`** | Lance rapidement l'émulateur `wup-emu` sur PC avec synchronisation automatique des apps |
 | **`guide_d_installation_wup_homebrew_via_uart.md`** | Guide détaillé d'installation et de dump 32 Mo via câble UART (sans console Wii U) |
 | **`Où modifier le code et comment recompiler.md`** | Mémo des dossiers clés et commandes de recompilation |
-| **`App-Wup/`** | Dossier contenant vos **27 applications `.wup` compilées** (toutes disponibles dans le `+ Store`, classées dans les 9 dossiers) prêtes à installer (Web HTTP / FTP / Netloader) |
+| **`App-Wup/`** | Dossier contenant vos **30 applications `.wup` compilées** (toutes disponibles dans le `+ Store`, réparties dans les **9/9 dossiers actifs**) prêtes à installer (Web HTTP / FTP / Netloader) |
 | **`build_store_and_release.py`** / **`generer_store_release.bat`** | Générateur 1 clic de votre site statique **`dist-web/`** (`releases.json`, `latest.json`, `store/repo.json`, ZIPs MD5, icônes, `index.html`) à partir de `releases_notes.json` et `releases/` |
 | **`dist-web/`** | Dossier statique prêt à téléverser sur **`https://freelance-addons.net/wup/`** (ou GitHub Pages `ZelTroN-2k3`) |
 | **`board/`**, **`FTD1232/`**, **`TTL-Ch340g-UART/`** | Schémas de brochage et photos des pads UART / batterie du GamePad |
@@ -37,8 +37,8 @@ Dossier complet pour compiler, tester en émulateur, publier en OTA et installer
 - **Mises à jour OTA (Releases) & App Store personnalisé (`https://freelance-addons.net/wup/`)** :
   - **Portail Web Store & Releases modernisé (`dist-web/index.html`)** : interface vitrine Sombre/Clair avec bouton 1-clic *Copier URL Store*, grille interactive des **9 dossiers avec pastilles circulaires colorées**, recherche temps réel, chaque application rangée dans sa section de dossier, et timeline des Releases firmware.
   - **Mises à jour (Releases)** (*Réglages › Système › Mise à jour logicielle*) : lit `releases.json` (format GitHub `/releases`), affiche la liste des versions (*Nouvelle / Installée / Ancienne*), leur résumé détaillé et permet l'installation ou le retour arrière en direct par Wi-Fi.
-  - **`+ Store` organisé par 9 dossiers (`v2.10.8`)** : préconfiguré sur `https://freelance-addons.net/wup/store` (**27 apps**) + dépôt officiel `ravensclawx.github.io`, affiche directement la **grille 3×3 des 9 dossiers** avec **pastille circulaire colorée de compteur** (et badge `MàJ`), chargement rapide à la demande des icônes par dossier (avec 3 tentatives HTTPS automatiques + vue *Toutes les apps* sur `L`) et classement automatique dans le bon dossier à l'installation.
-- **27 applications `.wup` dédiées** (`wup-homebrew-2.10.1/apps/` & `App-Wup/`), classées dans leurs dossiers :
+  - **`+ Store` organisé par 9 dossiers (`v2.10.8`)** : préconfiguré sur `https://freelance-addons.net/wup/store` (**30 apps** sur **9/9 dossiers actifs**) + dépôt officiel `ravensclawx.github.io`, affiche directement la **grille 3×3 des 9 dossiers** avec **pastille circulaire colorée de compteur** (et badge `MàJ`), chargement rapide à la demande des icônes par dossier (avec 3 tentatives HTTPS automatiques + vue *Toutes les apps* sur `L`) et classement automatique dans le bon dossier à l'installation.
+- **30 applications `.wup` dédiées** (`wup-homebrew-2.10.1/apps/` & `App-Wup/`), classées dans les **9 dossiers** :
   - **Shareware (4 portages PC classiques)** :
     - **DOOM (Épisode 1 Shareware `doom1.wad` en `.pak`)** (`doom.wup` + `doom1.pak`) : portage complet **doomgeneric** optimisé ARM9 (`large = yes`, audio **OPL2 AdLib + DMX SFX**, double sticks FPS, tactile, vibrations & sauvegardes).
     - **Wolfenstein 3D (Épisode 1 Shareware v1.4, `.wl1`)** (`wolfenstein_3d.wup` autonome 738 Ko) : portage complet **Wolf4SDL** (`large = yes`, 3 formats d'affichage sur `-`, audio **AdLib OPL2 + voix 48 kHz**, double sticks FPS, tactile, vibrations & sauvegardes).
@@ -54,6 +54,12 @@ Dossier complet pour compiler, tester en émulateur, publier en OTA et installer
   - **Utilities (2 utilitaires)** :
     - **Horloge de bureau** (station de charge, mode nuit + **météo locale Wi-Fi HTTPS sans clé**).
     - **HelioTrack S3 v3.0 PRO (`heliotrack_s3.wup`)** : pupitre SCADA / HMI industriel Wi-Fi pour **Solar Tracker Arduino Nano ESP32-S3-R8** (miroir **ST7920 128×64** zoomable **6× plein écran**, boussole solaire & MPU-6050, pilote vérins homme-mort 400 ms + INA226, grapheur 120 pts + export CSV, réglages NVS/GPS Astro, journal 20 événements & SMS Free Mobile, 3 thèmes HMI, verrouillage Pupitre, mode Kiosque et effets sonores 48 kHz).
+  - **Softwares (1 logiciel pro)** :
+    - **Calc Pro (`calc_pro.wup`, 96 Ko)** : calculatrice tactile pro 3 modes — **Scientifique** (`sin/cos/tan`, `DEG/RAD`, `log/ln`, mémoire, historique), **Programmeur** (**HEX / DEC / OCT / BIN 32 bits** cliquables bit à bit, `8/16/32-bit`, opérateurs binaires) et **Électronique** (**code couleur résistances 4 bandes interactif**, **Loi d'Ohm** & **calculateur résistance LED E24**).
+  - **System (1 outil système)** :
+    - **WUP System Monitor (`wup_system_monitor.wup`, 65 Ko)** : moniteur matériel 4 onglets — **Batterie & courbe** en direct + contrôles rapides (luminosité, LED HOME, vibreur, Sensor Bar IR), **analyse Flash 8 Mo** par dossier & top apps, **Test LCD** (7 mires plein écran pixels morts) et **télémétrie capteurs 9 axes** + sticks.
+  - **Dev-Tools (1 laboratoire dev)** :
+    - **Net Sensor Lab (`net_sensor_lab.wup`, 118 Ko)** : boîte à outils dev 4 onglets — **Scanner LAN Wi-Fi `/24`** parallèle non-bloquant (détection hôtes actifs & HTTP `:80`), **Test 10 ports TCP & Ping continu** avec graphe de latence (`ms`), **Oscilloscope Micro 48 kHz** (trigger, RMS dB, fréquence Hz, gain/zoom/pause) et **Niveau à Bulle 2D** en degrés (`Zero (A)`) + **traceur 3 axes Accéléro/Gyro**.
 
 ### Côté PC Windows (`WUP Manager.exe` v1.2.0)
 - **Mise à jour, Publication & Firmware** : flash Wi-Fi ultra-rapide (`fcrc`, mise en pause automatique des sondes d'état pendant le flash, progression synchronisée PC + GamePad), recompilation 1 clic (`homebrew_menu.wup` + `homebrew_menu_emu.wup`), bouton **🌐 Interface Web (`http://IP/`)**, bouton **📦 Générer Release + Store (`dist-web/`)** + raccourci **📝 Notes de version**, lancement `wup-emu`, démo de l'écran de mise à jour (sans écriture), et outils câble **UART** (*Info Flash*, *Sauvegarde 32 Mo*, *Flasher CFW*).

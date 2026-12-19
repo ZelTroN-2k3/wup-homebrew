@@ -170,9 +170,15 @@ static const known_t k_known[] = {
     /* Multimedia (2) */
     { "piano",          FOLDER_MULTIMEDIA }, { "synth",       FOLDER_MULTIMEDIA },
     { "sketchpad",      FOLDER_MULTIMEDIA }, { "paint",       FOLDER_MULTIMEDIA },
-    /* Utilities (1+) */
+    /* Utilities (2) */
     { "horloge",        FOLDER_UTILITIES }, { "deskclock",    FOLDER_UTILITIES }, { "clock", FOLDER_UTILITIES },
     { "heliotrack",     FOLDER_UTILITIES },
+    /* Softwares (1) */
+    { "calc_pro",       FOLDER_SOFTWARES }, { "calcpro",      FOLDER_SOFTWARES },
+    /* System (1) */
+    { "system_monitor", FOLDER_SYSTEM    }, { "sysmon",       FOLDER_SYSTEM    },
+    /* Dev-Tools (1) */
+    { "net_sensor",     FOLDER_DEVTOOLS  }, { "devlab",       FOLDER_DEVTOOLS  },
 };
 
 int folders_get_app(const char *path, const char *name) {
