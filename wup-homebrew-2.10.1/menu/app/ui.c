@@ -194,7 +194,7 @@ static void defer(void (*f)(void)) { deferred = f; }
    progress comes back through job_pct. */
 static void (*job_work)(void), (*job_after)(void), (*next_work)(void), (*next_after)(void);
 static volatile int job_state, job_pct = -1;      /* job_state: 0 none, 1 working, 2 done */
-static int job_quiet, next_quiet;                  /* quiet: the buttons go on working (the look for updates at start) */
+static int job_quiet, next_quiet, job_thr = -1;    /* quiet: the buttons go on working (the look for updates at start) */
 int ui_busy(void) { return job_state != 0; }
 int ui_asleep(void) { return screen_asleep != 0; }
 static void job_entry(void *a) { (void)a; job_work(); job_state = 2; }
@@ -205,10 +205,11 @@ static void job_start(void (*work)(void), void (*after)(void), int quiet) {
        the flash), and the screen draws then; below it, a frame being drawn kept it from the flash past the driver's
        100 ms for a write, which counts as time-out: "the files couldn't be written") */
     int h = wup_thread_start(job_entry, 0, 128 * 1024, 1);
-    if (h < 0) { work(); job_state = 2; } else wup_thread_detach(h);
+    if (h < 0) { job_thr = -1; work(); job_state = 2; } else job_thr = h;
 }
 static void bg(void (*work)(void), void (*after)(void)) { job_start(work, after, 0); }
 static void job_finish(void) {                     /* (the screen's thread: a job has ended) */
+    if (job_thr >= 0) { wup_thread_join(job_thr, 500); job_thr = -1; }   /* (reclaim the 128 KB stack before job_after allocates icons) */
     job_state = 0;
     if (job_after) job_after();
     if (next_work) { void (*w)(void) = next_work, (*a)(void) = next_after; int q = next_quiet; next_work = 0; job_start(w, a, q); }
@@ -2187,6 +2188,10 @@ static lv_obj_t *st_bar;
 static void st_progress(int pct) { job_pct = pct; }   /* (bg: the bar is set on the screen's thread, ui_step) */
 static char st_icon_path[CATALOG_MAX][96];         /* (the icons fetched by the work; made into images after it, here) */
 static int st_has_update(const catalog_pkg *p) { return p->installed[0] && version_newer(p->version, p->installed); }
+static void home_icons_free(void);
+static void st_icons_free(void) {
+    for (int i = 0; i < CATALOG_MAX; i++) { wup_icon_free(st_img[i]); st_img[i] = 0; }
+}
 static void st_load_work(void) {                   /* (bg) */
     catalog_idle = NULL;
     memset(st_icon_path, 0, sizeof st_icon_path);
@@ -2197,13 +2202,19 @@ static void st_load_work(void) {                   /* (bg) */
     }
 }
 static void st_load_done(void) {
-    for (int i = 0; i < CATALOG_MAX; i++) {
-        wup_icon_free(st_img[i]); st_img[i] = 0;
+    st_icons_free();
+    lv_image_cache_drop(NULL);
+    for (int i = 0; i < catalog_count && i < CATALOG_MAX; i++) {
         if (st_icon_path[i][0]) st_img[i] = wup_icon_rounded_src(st_icon_path[i], 0xffffff);   /* (on white, as at home) */
     }
     st_loaded = 1; show();
 }
-static void st_load(void) { bg(st_load_work, st_load_done); }
+static void st_load(void) {
+    st_icons_free();
+    home_icons_free();                             /* (free home's icons so the 128 KB job stack + Store icons fit easily in heap) */
+    lv_image_cache_drop(NULL);
+    bg(st_load_work, st_load_done);
+}
 static void st_act_work(void) {                    /* (bg) */
     catalog_idle = NULL;
     catalog_pkg *p = &catalog[st_pick];
@@ -2304,6 +2315,9 @@ static void store_open(void) { seen(WUP_HO_UPD_APPS); st_loaded = 0; push(store_
 static const void *icon[ICONS];                    /* made once (wup_icon_rounded: the corners in the icon) and kept while
                                                       the same app is in that place: home is built again often */
 static char icon_of[ICONS][64];
+static void home_icons_free(void) {
+    for (int i = 0; i < ICONS; i++) { wup_icon_free(icon[i]); icon[i] = 0; icon_of[i][0] = 0; }
+}
 static int last_app_index(void) {
     if (!M.last_app[0]) return -1;
     for (int i = 0; i < apps_count; i++) if (!strcmp(apps_list[i].path, M.last_app)) return i;
@@ -2363,6 +2377,7 @@ static lv_obj_t *fav_badge(lv_obj_t *parent) {
     return b;
 }
 static void home_screen(lv_obj_t *scr) {
+    st_icons_free();                               /* (returning from the App Store: give its icons' heap back to home) */
     const char *ttl = M.cfg.fav_only ? TR("Homebrew Menu \xE2\x80\xA2 Favorites", "Homebrew Menu \xE2\x80\xA2 Favoris") : "Homebrew Menu";
     lv_obj_t *l = page(scr, ttl,
         apps_count ? TR("+ Store    - Stream    L Fav    R Sort    H Menu    X Settings",

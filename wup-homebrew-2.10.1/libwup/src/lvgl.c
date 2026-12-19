@@ -163,6 +163,7 @@ const void *wup_icon_rounded_src(const void *src, uint32_t bg) {
         }
     }
     lv_image_decoder_close(&dec);
+    lv_image_cache_drop(src);                          /* (pixels already copied into RGB565A8: don't hold 64 KB of PNGs in LVGL's cache) */
     return d;
 }
 void wup_icon_free(const void *icon) { free((void *)icon); }

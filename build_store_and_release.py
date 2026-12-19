@@ -200,6 +200,8 @@ def build_store(out_dir: str, author_default: str) -> list:
             continue
 
         cfg = parse_cfg(cfg_path)
+        if cfg.get("store", "yes").lower() in ("no", "false", "0"):
+            continue
         title = cfg.get("name", folder)[:47]
         slug = slug_name(title)[:39]
         wup_path = find_wup_file(slug, folder)

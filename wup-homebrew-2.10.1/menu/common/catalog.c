@@ -264,12 +264,24 @@ const char *catalog_icon(const catalog_pkg *p) {
         lfs_dir_close(&fs_lfs, &dir);
     }
     snprintf(url, sizeof url, "%s/packages/%s/icon.png", catalog_repo(p->repo), p->name);
-    if (fs_stream_open(path)) return NULL;
-    wup_https_opts o = opts();
-    int r = wup_https_get(url, &o, icon_file, NULL);
-    int closed = fs_stream_close();
-    if (r != 200 || closed) { fs_remove(path); return NULL; }
-    return src;
+    for (int attempt = 0; attempt < 3; attempt++) {
+        if (attempt > 0) {
+            if (wup_thread_self() >= 0) wup_thread_sleep(200 * attempt); else wup_sleep(200 * attempt);
+        }
+        if (fs_stream_open(path)) return NULL;
+        wup_https_opts o = opts();
+        o.timeout_ms = 8000;
+        int r = wup_https_get(url, &o, icon_file, NULL);
+        int closed = fs_stream_close();
+        if (r == 200 && !closed && fs_filesize(path) > 0) {
+            if (wup_thread_self() >= 0) wup_thread_sleep(25); else wup_sleep(25);
+            return src;
+        }
+        fs_remove(path);
+        if (r == 404) return NULL;                     /* (not present on server: no point retrying) */
+        { char l[220]; snprintf(l, sizeof l, "[catalog] icon %s try %d: %d (tls %d)\n", p->name, attempt + 1, r, wup_https_tls_error()); wup_log(l); }
+    }
+    return NULL;
 }
 
 /* ---- a package: its zip into ZIP_FILE, its MD5 checked as it arrives */

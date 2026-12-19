@@ -1,4 +1,9 @@
 {
+  "2.10.7": {
+    "title": "Correctif icônes App Store (+ Store) & gestion mémoire RAM",
+    "date": "2026-12-19",
+    "notes": "- Libération immédiate de la pile 128 Ko des tâches réseau (wup_thread_join) avant le décodage des icônes du Store\n- Libération temporaire des icônes de l'accueil à l'ouverture de + Store (et libération des icônes Store au retour)\n- Purge du cache PNG LVGL (lv_image_cache_drop) après conversion RGB565A8 (+64 Ko de RAM récupérés)\n- Téléchargement des icônes fiabilisé avec 3 tentatives automatiques (retry HTTPS) et espacement anti-rafale"
+  },
   "2.10.6": {
     "title": "Gestionnaire de Releases, Store perso & HTTP Keep-Alive",
     "date": "2026-12-18",
