@@ -57,13 +57,20 @@ def ver_tuple(v: str) -> tuple[int, ...]:
 
 def parse_cfg(path: str) -> dict:
     cfg = {}
+    last = None
     with open(path, "r", encoding="utf-8", errors="replace") as f:
-        for line in f:
-            line = line.strip()
-            if not line or line.startswith("#") or "=" not in line:
+        for raw in f:
+            line = raw.split("#", 1)[0].rstrip()
+            if not line.strip():
+                continue
+            if raw[0] in (" ", "\t") and last:
+                cfg[last] += " " + line.strip()
+                continue
+            if "=" not in line:
                 continue
             k, v = line.split("=", 1)
-            cfg[k.strip().lower()] = v.strip()
+            last = k.strip().lower()
+            cfg[last] = v.strip()
     return cfg
 
 
@@ -211,7 +218,17 @@ def build_store(out_dir: str, author_default: str) -> list:
 
         zip_path = os.path.join(zips_dir, f"{slug}.zip")
         with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_STORED) as z:
-            z.write(wup_path, arcname=f"apps/{slug}/{slug}.wup")
+            z.write(wup_path, arcname=f"apps/{slug}/{slug}.wup", compress_type=zipfile.ZIP_STORED)
+            for item in cfg.get("files", "").split():
+                if "=" in item:
+                    dest, src = item.split("=", 1)
+                    dest = dest.lstrip("/")
+                else:
+                    src = item
+                    dest = f"apps/{slug}/{os.path.basename(src)}"
+                src_full = os.path.join(adir, src)
+                if os.path.isfile(src_full):
+                    z.write(src_full, arcname=dest, compress_type=zipfile.ZIP_DEFLATED)
 
         icon_src = os.path.join(adir, cfg.get("icon", "icon.png"))
         has_icon = False

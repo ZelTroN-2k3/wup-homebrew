@@ -2,12 +2,25 @@
  * libc++abi, which the pad does not carry): operator new and delete over malloc, guarded static locals, a pure virtual
  * call, libc++'s abort hook, and std::string's members (libc++ declares them compiled in its library: they are compiled
  * here instead). No exceptions and no RTTI (tools/wupbuild.py: -fno-exceptions -fno-rtti): a failed new aborts. */
+#if __has_include(<string>)
 #include <cstdarg>
 #include <cstdio>
 #include <cstdlib>
 #include <algorithm>
 #include <new>
 #include <string>
+#else
+#include <stddef.h>
+#include <stdlib.h>
+namespace std {
+    using ::size_t;
+    using ::malloc;
+    using ::free;
+    using ::abort;
+    struct nothrow_t {};
+    enum class align_val_t : size_t {};
+}
+#endif
 
 extern "C" void wup_log(const char *);
 
@@ -39,6 +52,7 @@ extern "C" void __cxa_guard_release(long long *g) { *(volatile char *)g = 1; }
 extern "C" void __cxa_guard_abort(long long *) {}
 extern "C" void __cxa_pure_virtual() { wup_log("c++: pure virtual call\n"); std::abort(); }
 
+#if __has_include(<string>)
 namespace std { inline namespace __1 {
 [[noreturn]] void __libcpp_verbose_abort(const char *fmt, ...) noexcept {
     char b[160]; va_list a; va_start(a, fmt); vsnprintf(b, sizeof b, fmt, a); va_end(a);
@@ -70,3 +84,4 @@ string to_string(double v) { return fmt_("%f", v); }
 string to_string(long double v) { return fmt_("%Lf", v); }                    /* (libc++ declares these "compiled in the library") */
 template string operator+ <char, char_traits<char>, allocator<char> >(const char *, const string &);
 } }
+#endif
