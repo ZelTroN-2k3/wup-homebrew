@@ -1,0 +1,2 @@
+#pragma once
+#define SDL_CONTROLLER_BUTTON_MAX 21
