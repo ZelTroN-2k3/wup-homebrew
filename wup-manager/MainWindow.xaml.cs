@@ -267,6 +267,8 @@ public partial class MainWindow : Window
         ConnectBtn.ToolTip = Loc.T("tip_connect");
         OpenWebBtn.Content = Loc.T("btn_open_web");
         OpenWebBtn.ToolTip = Loc.T("tip_open_web");
+        LaunchStreamBtn.Content = Loc.T("btn_pc_stream");
+        LaunchStreamBtn.ToolTip = Loc.T("tip_pc_stream");
         HelpBtnTxt.Text = Loc.T("btn_help");
         InfoBtnTxt.Text = Loc.T("btn_info");
         ConfigBtnTxt.Text = Loc.T("btn_config");
@@ -556,6 +558,33 @@ public partial class MainWindow : Window
             Log($"Web UI -> {url}");
         }
         catch (Exception ex) { Log($"Web UI error: {ex.Message}"); }
+    }
+
+    private void LaunchStreamBtn_Click(object sender, RoutedEventArgs e)
+    {
+        string[] candidates =
+        {
+            Path.Combine(AppContext.BaseDirectory, "WUP PC Stream.exe"),
+            Path.Combine(_workspaceRoot, "WUP PC Stream.exe"),
+            Path.Combine(_workspaceRoot, "wup-pc-stream", "publish_sf", "WUP PC Stream.exe")
+        };
+        var exe = candidates.FirstOrDefault(File.Exists);
+        if (exe == null)
+        {
+            MessageBox.Show("WUP PC Stream.exe introuvable.\nCompilez wup-pc-stream/build.bat ou placez WUP PC Stream.exe à côté de WUP Manager.exe.",
+                "WUP Manager", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        try
+        {
+            Process.Start(new ProcessStartInfo(exe)
+            {
+                WorkingDirectory = Path.GetDirectoryName(exe) ?? _workspaceRoot,
+                UseShellExecute = true
+            });
+            Log($"WUP PC Stream -> {exe}");
+        }
+        catch (Exception ex) { Log($"PC Stream error: {ex.Message}"); }
     }
 
     private async void GenReleaseBtn_Click(object sender, RoutedEventArgs e)

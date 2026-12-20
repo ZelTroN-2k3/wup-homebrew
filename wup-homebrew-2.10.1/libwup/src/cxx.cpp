@@ -54,7 +54,11 @@ extern "C" void __cxa_pure_virtual() { wup_log("c++: pure virtual call\n"); std:
 
 #if __has_include(<string>)
 namespace std { inline namespace __1 {
+#if _LIBCPP_VERSION >= 200000
 [[noreturn]] void __libcpp_verbose_abort(const char *fmt, ...) noexcept {
+#else
+[[noreturn]] void __libcpp_verbose_abort(const char *fmt, ...) {
+#endif
     char b[160]; va_list a; va_start(a, fmt); vsnprintf(b, sizeof b, fmt, a); va_end(a);
     wup_log("c++: "); wup_log(b); wup_log("\n");
     abort();

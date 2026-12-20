@@ -10,10 +10,10 @@
 #define OVERRIDES_MAX 64
 
 static const folder_info_t k_folders[FOLDERS_COUNT] = {
-    { "Games",      0x2563eb, LV_SYMBOL_PLAY      },
-    { "Mini-games", 0x8b5cf6, LV_SYMBOL_SHUFFLE   },
+    { "Games",      0x2563eb, WUP_SYMBOL_GAMEPAD  },
+    { "Mini-games", 0x8b5cf6, WUP_SYMBOL_PUZZLE   },
     { "Shareware",  0xf97316, LV_SYMBOL_CHARGE    },
-    { "Softwares",  0x6366f1, LV_SYMBOL_LIST      },
+    { "Softwares",  0x6366f1, WUP_SYMBOL_CUBE     },
     { "Utilities",  0x06b6d4, WUP_SYMBOL_CLOCK    },
     { "System",     0xef4444, WUP_SYMBOL_CHIP     },
     { "Dev-Tools",  0xeab308, WUP_SYMBOL_TERMINAL },
@@ -158,9 +158,12 @@ static const known_t k_known[] = {
     { "sudoku",         FOLDER_MINIGAMES },
     { "tetris",         FOLDER_MINIGAMES },
     { "tilt_maze",      FOLDER_MINIGAMES }, { "tiltmaze",     FOLDER_MINIGAMES },
-    /* Shareware (4) */
+    /* Shareware (7) */
     { "keen",           FOLDER_SHAREWARE },
     { "doom",           FOLDER_SHAREWARE },
+    { "heretic",        FOLDER_SHAREWARE },
+    { "blake",          FOLDER_SHAREWARE }, { "bstone",       FOLDER_SHAREWARE },
+    { "raptor",         FOLDER_SHAREWARE },
     { "jazz",           FOLDER_SHAREWARE },
     { "wolf",           FOLDER_SHAREWARE },
     /* Freeware (3) */
@@ -170,10 +173,13 @@ static const known_t k_known[] = {
     /* Multimedia (2) */
     { "piano",          FOLDER_MULTIMEDIA }, { "synth",       FOLDER_MULTIMEDIA },
     { "sketchpad",      FOLDER_MULTIMEDIA }, { "paint",       FOLDER_MULTIMEDIA },
-    /* Utilities (2) */
+    /* Utilities (4) */
+    { "pc_stream",      FOLDER_UTILITIES }, { "pcstream",     FOLDER_UTILITIES },
+    { "moonlight",      FOLDER_UTILITIES },
     { "horloge",        FOLDER_UTILITIES }, { "deskclock",    FOLDER_UTILITIES }, { "clock", FOLDER_UTILITIES },
     { "heliotrack",     FOLDER_UTILITIES },
-    /* Softwares (1) */
+    /* Softwares (2) */
+    { "retroarch",      FOLDER_SOFTWARES },
     { "calc_pro",       FOLDER_SOFTWARES }, { "calcpro",      FOLDER_SOFTWARES },
     /* System (1) */
     { "system_monitor", FOLDER_SYSTEM    }, { "sysmon",       FOLDER_SYSTEM    },

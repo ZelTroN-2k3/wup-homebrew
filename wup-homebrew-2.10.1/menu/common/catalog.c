@@ -124,12 +124,8 @@ int catalog_repos(void) {
     loaded = 1; nrepos = 0;
     char t[REPO_MAX * 162]; int n = fs_read(REPOS_FILE, 0, t, sizeof t - 1);
     if (n < 0) {
-        const char *up = CATALOG_URL_UPSTREAM;
         snprintf(repos[0], sizeof repos[0], "%s", CATALOG_URL); tidy(repos[0]); name_of(0); nrepos = 1;
-        if (up[0] && strcmp(CATALOG_URL, up) && nrepos < REPO_MAX) {
-            snprintf(repos[nrepos], sizeof repos[0], "%s", up); tidy(repos[nrepos]); name_of(nrepos); nrepos++;
-        }
-    }   /* (a new pad: custom store + upstream store) */
+    }   /* (a new pad: custom store only; Moonlight & RetroArch are now hosted directly in CATALOG_URL) */
     else if (n > 0) {
         t[n] = 0;
         for (char *l = strtok(t, "\n"); l && nrepos < REPO_MAX; l = strtok(0, "\n")) {

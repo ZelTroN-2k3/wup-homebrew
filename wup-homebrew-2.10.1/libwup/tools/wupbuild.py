@@ -81,6 +81,7 @@ def build(srcs, name, out, incs=(), defs=(), thumb=False, net=False, thumb_srcs=
     cxx = any(x.endswith(('.cpp', '.cc')) for x in srcs)
     if (cxx or dl) and not shared: lib += [os.path.join(paths.SRC, 'cxx.cpp')]   # (a library's C++ runtime: its app's)     # (C++: the runtime's pieces, src/cxx.cpp)
     libcxx = os.path.normpath(os.path.join(res, '..', '..', '..', 'include', 'c++', 'v1'))   # (the compiler's own headers)
+    if not os.path.isdir(libcxx): libcxx = os.path.join(paths.THIRD, 'llvm', 'libcxx', 'include')
     cxxflags = ['-std=c++17', '-fno-exceptions', '-fno-rtti', '-fno-threadsafe-statics', '-nostdinc++',
                 '-isystem', os.path.join(paths.CONFIG, 'c++'), '-isystem', libcxx]
     bdir = paths.out('apps', name.replace(' ', '_').lower())

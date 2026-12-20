@@ -20,6 +20,9 @@
 #define WUP_SYMBOL_CHIP      "\xEF\x8B\x9B"     /* f2db a microchip */
 #define WUP_SYMBOL_DRIVE     "\xEF\x82\xA0"     /* f0a0 a drive */
 #define WUP_SYMBOL_GLOBE     "\xEF\x82\xAC"     /* f0ac a globe (a web address) */
+#define WUP_SYMBOL_GAMEPAD   "\xEF\x84\x9B"     /* f11b a gamepad */
+#define WUP_SYMBOL_PUZZLE    "\xEF\x84\xAE"     /* f12e a puzzle piece */
+#define WUP_SYMBOL_CUBE      "\xEF\x86\xB2"     /* f1b2 a cube (software) */
 
 lv_display_t *wup_lvgl_init(void);
 /* an app's icon (an image, WUP_ICON square) with the menu's rounded corners (WUP_ICON_RADIUS): drawn through a rounded,

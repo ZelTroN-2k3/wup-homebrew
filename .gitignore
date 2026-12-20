@@ -17,6 +17,8 @@ wup-homebrew-2.10.1/emulator/apps_fs/
 
 # --- ROMs & contenus commerciaux (droit d'auteur) ---
 App-Wup/*.zip
+App-Wup/Roms/
+App-Wup/Liste_*.txt
 *.nes
 *.gb
 *.gbc
@@ -36,6 +38,8 @@ App-Wup/*.zip
 *.pem
 wifi_profiles*
 settings.json
+wup_pc_stream.ini
+wup_pc_stream.json
 
 # --- Builds & artefacts générés (recompilables) ---
 wup-homebrew-2.10.1/build-vs2022/
@@ -44,6 +48,9 @@ wup-manager/bin/
 wup-manager/obj/
 wup-manager/publish/
 wup-manager/publish_*/
+wup-pc-stream/bin/
+wup-pc-stream/obj/
+wup-pc-stream/publish_*/
 dist-web/
 releases/
 build/

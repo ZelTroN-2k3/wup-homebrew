@@ -1,4 +1,19 @@
 {
+  "2.10.11": {
+    "title": "Icônes des 9 dossiers complètes (App Store & Accueil Dossiers)",
+    "date": "2026-12-20",
+    "notes": "- Ajout des glyphes Font Awesome manquants dans les polices LVGL (inter_16/20/24/32) pour les 4 dossiers qui affichaient un carré vide : Games (manette), Mini-games (puzzle), Softwares (cube) et Multimedia (note de musique)\n- Tous les 9 dossiers de l'App Store (+ Store) et du mode Dossiers de l'accueil affichent désormais leur icône dédiée\n- Classement automatique par défaut étendu aux nouvelles apps (PC Stream, Moonlight, RetroArch, Heretic, Blake Stone, Raptor)"
+  },
+  "2.10.10": {
+    "title": "+ Store unifié (Moonlight & RetroArch intégrés, sans doublon DOOM)",
+    "date": "2026-12-20",
+    "notes": "- Dépôt + Store par défaut unifié sur https://freelance-addons.net/wup/store uniquement (suppression du dépôt amont ravensclawx.github.io par défaut pour éviter le doublon DOOM)\n- Moonlight (Utilities) et RetroArch 1.19.1 + cœurs Gambatte & QuickNES (Softwares) désormais compilés depuis les sources et hébergés directement dans votre Store personnel (36 apps)\n- Ajout/suppression libre d'autres dépôts toujours disponible via Y dans + Store"
+  },
+  "2.10.9": {
+    "title": "Homebrew Menu allégé (-96 Ko) & Raccourci [-] vers PC Stream Pro",
+    "date": "2026-12-20",
+    "notes": "- Suppression du Streamer interne (stream.wup) du firmware : +100 Ko de RAM libre (heap porté à 501 Ko) et image Homebrew Menu allégée à 458 Ko (flash Wi-Fi encore plus rapide)\n- Le raccourci [-] (Stream) du Homebrew Menu lance désormais directement l'application dédiée PC Stream (pc_stream.wup) avec son écran animé GamePad <-> PC\n- Si PC Stream n'est pas encore installé, un message propose de l'installer directement depuis le + Store (dossier Utilities)"
+  },
   "2.10.8": {
     "title": "9 Dossiers Homebrew Menu & + Store + Interfaces Web Pro",
     "date": "2026-12-19",

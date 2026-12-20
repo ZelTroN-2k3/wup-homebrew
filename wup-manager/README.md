@@ -10,6 +10,7 @@ Utilitaire Windows natif (**.NET 8 WPF**, exécutable autonome en fichier unique
 - **IP du GamePad** mémorisée + bouton **Détecter** (découverte UDP `wupboot` + scan rapide du réseau local).
 - **Connecter / Déconnecter** : maintient une session TCP/Wi-Fi active qui allume l'icône `>_` dans la barre supérieure du GamePad (même avec le *Mode développeur* désactivé).
 - **🌐 Interface Web (`http://IP/`)** : ouvre directement l'interface Web embarquée du GamePad dans votre navigateur en 1 clic.
+- **📡 PC Stream** : lance directement **`WUP PC Stream.exe`** (streaming écran PC / jeux web 60 FPS DXGI + audio WASAPI vers le GamePad).
 - **Voyants en temps réel** : état du GamePad (*Connecté / En ligne / Hors ligne*) et du port de mise à jour (`28802`).
 - **? Aide** : guide complet pas à pas (mise à jour Wi-Fi, lien actif, Netloader, FTP, UART, raccourcis GamePad).
 - **ℹ Info** : informations de l'application, détails du firmware lus depuis `menu/app/app.cfg` (nom, version, auteur, licence, matériel), taille/date des binaires locaux et détection des outils PC (`Python 3`, `LLVM/clang`, `wup-emu.exe`, backup 32 Mo).

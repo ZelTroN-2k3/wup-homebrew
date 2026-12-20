@@ -31,6 +31,11 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 WUP_ROOT = os.path.join(ROOT, "wup-homebrew-2.10.1")
 MENU_TOOLS = os.path.join(WUP_ROOT, "menu", "tools")
 APPS_SRC = os.path.join(WUP_ROOT, "apps")
+WEBSITE_SRC = os.path.join(WUP_ROOT, "website")
+EXTRA_APP_DIRS = [
+    os.path.join(WUP_ROOT, "wup-moonlight"),
+    os.path.join(WUP_ROOT, "wup-retroarch"),
+]
 APP_WUP_DIR = os.path.join(ROOT, "App-Wup")
 LIBWUP_APPS_DIR = os.path.join(WUP_ROOT, "libwup", "build", "apps")
 RELEASES_ARCHIVE = os.path.join(ROOT, "releases")
@@ -226,11 +231,15 @@ def build_store(out_dir: str, author_default: str) -> list:
     os.makedirs(pkgs_dir, exist_ok=True)
 
     packages = []
-    if not os.path.isdir(APPS_SRC):
-        return packages
+    app_dirs = []
+    if os.path.isdir(APPS_SRC):
+        for folder in sorted(os.listdir(APPS_SRC)):
+            app_dirs.append((folder, os.path.join(APPS_SRC, folder)))
+    for extra in EXTRA_APP_DIRS:
+        if os.path.isdir(extra):
+            app_dirs.append((os.path.basename(extra), extra))
 
-    for folder in sorted(os.listdir(APPS_SRC)):
-        adir = os.path.join(APPS_SRC, folder)
+    for folder, adir in app_dirs:
         cfg_path = os.path.join(adir, "app.cfg")
         if not os.path.isdir(adir) or not os.path.isfile(cfg_path):
             continue
@@ -597,8 +606,14 @@ applyFilter();
 </body>
 </html>
 """
-    with open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8") as f:
+    with open(os.path.join(out_dir, "portal.html"), "w", encoding="utf-8") as f:
         f.write(page)
+
+    # Intègre automatiquement le site vitrine complet multilingue (6 pages FR/EN/IT/CN/RU + captures 854x480)
+    if os.path.isdir(WEBSITE_SRC):
+        shutil.copytree(WEBSITE_SRC, out_dir, dirs_exist_ok=True)
+    else:
+        shutil.copy2(os.path.join(out_dir, "portal.html"), os.path.join(out_dir, "index.html"))
 
 
 def main():

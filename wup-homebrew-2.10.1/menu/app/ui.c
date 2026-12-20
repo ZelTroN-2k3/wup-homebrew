@@ -2106,60 +2106,32 @@ static void reset_screen(lv_obj_t *scr) {
     note(l, TR("Apps, their data, Wi-Fi and all settings are erased. wup-homebrew itself stays.", "Les apps, données, Wi-Fi et réglages sont effacés. wup-homebrew reste installé."));
 }
 
-/* ---- the Streamer: waits here for a computer's program (libwupstream) to connect, then starts the Streamer the menu
-   carries (menu_stream), which has the GamePad to itself; it ends back here (WUP_HO_STREAMER), HOME at home. The waiting
-   is the Streamer's own (stream/main.c: the protocol): it says it is here once a second, and takes the first hello. */
-static lv_obj_t *str_title, *str_sub, *str_spin;
-static int str_sock = -1, str_state;               /* what is shown: 0 nothing yet, 1 no Wi-Fi, 2 joining, 3 ready */
-static void str_close(void) { if (str_sock >= 0) close(str_sock); str_sock = -1; str_title = 0; str_state = 0; }
-static void str_show(int state, int spin, const char *title, const char *sub) {
-    if (state == str_state) return;
-    str_state = state;
-    if (spin) lv_obj_remove_flag(str_spin, LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(str_spin, LV_OBJ_FLAG_HIDDEN);
-    lv_label_set_text(str_title, title); lv_label_set_text(str_sub, sub);
-    if (sub[0]) lv_obj_remove_flag(str_sub, LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(str_sub, LV_OBJ_FLAG_HIDDEN);
-}
-static void streamer_step(void);
-static void streamer_screen(lv_obj_t *scr) {
-    str_title = busy(page(scr, "Stream", TR("B Back", "B Retour")), "", "", &str_sub, &str_spin);
-    str_state = 0;
-    streamer_step();
-}
-static void streamer_step(void) {
-    static uint32_t beacon;
-    if (!str_title) return;
-#ifdef MENU_PREVIEW
-    strcpy(M.ip, "192.168.4.104");
-    str_show(3, 1, TR("Ready to Connect", "Prêt à se connecter"), TR("Open a stream app on your computer.", "Ouvrez une appli Stream sur votre PC.")); return;
-#endif
-    if (!M.ip[0]) {
-        if (str_sock >= 0) { close(str_sock); str_sock = -1; }
-        if (M.cfg.wifi_saved) str_show(2, 1, TR("Joining Wi-Fi\xE2\x80\xA6", "Connexion Wi-Fi\xE2\x80\xA6"), ""); else str_show(1, 0, TR("Wi-Fi Not Connected", "Wi-Fi non connecté"), TR("Join a network in Settings.", "Rejoignez un réseau dans Réglages."));
+/* ---- PC Stream shortcut (-): launches the dedicated PC Stream .wup app directly (saving 96 KB inside the menu),
+   or invites the user to install it from + Store if not installed yet. */
+static void store_open(void);
+static void stream_open(void) {
+    static const char *const CANDS[] = { "/apps/pc_stream/pc_stream.wup", "/apps/pc_stream.wup" };
+    const char *found = NULL;
+    for (int i = 0; i < apps_count; i++) {
+        if (strstr(apps_list[i].path, "pc_stream.wup") || strcmp(apps_list[i].name, "PC Stream") == 0) {
+            found = apps_list[i].path;
+            break;
+        }
+    }
+    if (!found) {
+        for (int i = 0; i < 2; i++) {
+            if (fs_filesize(CANDS[i]) > 0) { found = CANDS[i]; break; }
+        }
+    }
+    if (!found) {
+        wup_alert(TR("PC Stream Not Installed", "PC Stream non installé"),
+                  TR("Install the dedicated PC Stream app from + Store (Utilities) or via WUP Manager.exe.",
+                     "Installez l'application dédiée PC Stream depuis le + Store (dossier Utilities) ou WUP Manager.exe."),
+                  TR("Open + Store", "Ouvrir + Store"), TR("Cancel", "Fermer"), store_open, 0);
         return;
     }
-    if (str_sock < 0) {
-        int one = 1;
-        struct sockaddr_in me = { .sin_family = AF_INET, .sin_port = htons(50000), .sin_addr.s_addr = INADDR_ANY };
-        str_sock = socket(AF_INET, SOCK_DGRAM, 0);
-        if (str_sock < 0) return;
-        setsockopt(str_sock, SOL_SOCKET, SO_BROADCAST, &one, sizeof one);
-        if (bind(str_sock, (struct sockaddr *)&me, sizeof me)) { close(str_sock); str_sock = -1; return; }
-        beacon = 0;
-        str_show(3, 1, TR("Ready to Connect", "Prêt à se connecter"), TR("Open a stream app on your computer.", "Ouvrez une appli Stream sur votre PC."));
-    }
-    if (!beacon || lv_tick_elaps(beacon) >= 1000) {
-        struct sockaddr_in to = { .sin_family = AF_INET, .sin_port = htons(50001), .sin_addr.s_addr = 0xffffffffu };
-        sendto(str_sock, "B\3\0", 4, 0, (struct sockaddr *)&to, sizeof to);
-        beacon = lv_tick_get(); if (!beacon) beacon = 1;
-    }
-    unsigned char h[64]; int n;
-    while ((n = (int)recv(str_sock, h, sizeof h, MSG_DONTWAIT)) > 0) {
-        if (n < 32 || h[0] != 'H' || h[1] != 3) continue;
-        close(str_sock); str_sock = -1;                /* (the port is the Streamer's now) */
-        const char *err = menu_stream();
-        if (err) { str_close(); pop(); wup_alert(TR("Stream Can't Be Opened", "Impossible d'ouvrir Stream"), err, "OK", NULL, NULL, 0); }
-        return;
-    }
+    const char *err = menu_start(found);
+    if (err) wup_alert(TR("PC Stream Can't Be Opened", "Impossible d'ouvrir PC Stream"), err, "OK", NULL, NULL, 0);
 }
 
 /* ---- the Netloader: an app sent from a computer (tools/wuplink.py). One thing in the middle of the screen: a
@@ -3239,7 +3211,7 @@ void ui_start(int selected, unsigned flags) {
     screen_asleep = screen_dimmed = 0;
     apply_theme();
     stack[0] = home_screen; depth = 0;
-    if (flags & WUP_HO_STREAMER) { stack[1] = streamer_screen; focus_at[1] = 0; depth = 1; }   /* (it ended: ready for the next) */
+    (void)flags;
     sound_init(); lv_group_set_focus_cb(lv_group_get_default(), on_group_focus);
     wup_alert_sound = sound_note;
     show();
@@ -3274,7 +3246,7 @@ void ui_step(void) {
         last_input_ms = lv_tick_get();
         if (screen_dimmed) { screen_dimmed = 0; hw_backlight(M.cfg.brightness * 10); }
     } else if (M.cfg.sleep_min && !ui_busy() && stack[depth] != diag_screen && stack[depth] != erasing_screen &&
-               stack[depth] != netloader_screen && stack[depth] != streamer_screen && stack[depth] != pc_upd_screen &&
+               stack[depth] != netloader_screen && stack[depth] != pc_upd_screen &&
                stack[depth] != pc_wait_screen && stack[depth] != nfc_screen) {
         uint32_t lim = sleep_ms[M.cfg.sleep_min & 3];
         uint32_t idle = lv_tick_elaps(last_input_ms);
@@ -3350,13 +3322,12 @@ void ui_step(void) {
     if (pressed & WUP_B) {
         if (stack[depth] == files_screen && fe_up()) return;
         if (stack[depth] == netloader_screen) { wuplink_close(); nl_title = 0; }
-        if (stack[depth] == streamer_screen) str_close();
         pop();
     } else if ((!depth || stack[depth] == home_folder_screen) && (pressed & (WUP_HOME | WUP_ZL))) push(quick_screen);
     else if (stack[depth] == quick_screen && (pressed & (WUP_HOME | WUP_ZL))) pop();
     else if (!depth && (pressed & WUP_X)) push(settings_screen);
     else if (!depth && (pressed & WUP_Y)) push(netloader_screen);
-    else if (!depth && (pressed & WUP_MINUS)) push(streamer_screen);
+    else if (!depth && (pressed & WUP_MINUS)) stream_open();
     else if (!depth && (pressed & WUP_PLUS)) store_open();
     else if (!depth && (pressed & WUP_ZR)) {
         cycle_home_layout();
@@ -3416,7 +3387,6 @@ void ui_step(void) {
     else if (stack[depth] == files_screen && (pressed & WUP_X)) fe_delete_focused();
     else if (stack[depth] == wifi_profiles_screen && (pressed & WUP_X)) prof_ask_delete(focused_index());
     if (stack[depth] == netloader_screen) netloader_step();
-    if (stack[depth] == streamer_screen) streamer_step();
     if (++ticks % 100 == 0) {
         sys_power(&M.power); status_text();
     }

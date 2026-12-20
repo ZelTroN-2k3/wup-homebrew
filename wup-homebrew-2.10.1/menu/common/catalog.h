@@ -12,9 +12,6 @@
 #ifndef CATALOG_URL
 #define CATALOG_URL "https://freelance-addons.net/wup/store"
 #endif
-#ifndef CATALOG_URL_UPSTREAM
-#define CATALOG_URL_UPSTREAM "https://ravensclawx.github.io/wup-homebrew-apps/v2"
-#endif
 
 typedef struct {
     char name[40], title[48], author[40], version[16], category[16], description[160];

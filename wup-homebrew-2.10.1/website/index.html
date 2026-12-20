@@ -1,27 +1,157 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Homebrew Menu for the Wii U GamePad</title>
-<meta name="description" content="Free homebrew for the Wii U GamePad: apps, an App Store and a TV remote, beside Nintendo's own firmware.">
-<meta property="og:title" content="Homebrew Menu for the Wii U GamePad"><meta property="og:description" content="Free homebrew for the Wii U GamePad: apps, an App Store and a TV remote, beside Nintendo's own firmware."><meta property="og:image" content="https://ravensclawx.github.io/wup-homebrew/img/remote-light.png">
+<title>wup-homebrew — Wii U GamePad Pro (Store 36 apps, PC Stream &amp; WUP Manager)</title>
+<meta name="description" content="Écosystème complet pour Wii U GamePad : Homebrew Menu 9 dossiers, + Store 36 apps, PC Stream 60 FPS, WUP PC Stream Pro et WUP Manager Windows.">
+<meta property="og:title" content="wup-homebrew — Wii U GamePad Pro">
+<meta property="og:description" content="Homebrew Menu v2.10.11 (9 dossiers), + Store 36 apps, PC Stream Pro 60 FPS, WUP PC Stream.exe et WUP Manager.exe.">
+<meta property="og:image" content="img/home-folders.png">
 <link rel="icon" href="logo.svg">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<a class="skip" href="#main">Skip to the page</a>
-<header><div class="wrap"><a class="name" href="index.html"><img src="logo.svg" alt="">Homebrew Menu</a><nav aria-label="Pages"><a href="index.html" aria-current=page>Home</a><a href="install.html">Install</a><a href="apps.html">Apps</a><a href="stream.html">Stream</a><a href="help.html">Help</a><a href="developers.html">Developers</a></nav></div></header>
+<a class="skip" href="#main">Aller au contenu</a>
+<header>
+  <div class="wrap">
+    <a class="name" href="index.html"><img src="logo.svg" alt=""><span data-i18n="brand">wup-homebrew</span><span class="ver-pill" data-version>v2.10.11</span></a>
+    <nav aria-label="Navigation">
+      <a href="index.html" aria-current="page" data-i18n="nav_home">Accueil</a>
+      <a href="install.html" data-i18n="nav_install">Installer</a>
+      <a href="apps.html" data-i18n="nav_apps">Apps &amp; Store</a>
+      <a href="stream.html" data-i18n="nav_stream">PC Stream</a>
+      <a href="help.html" data-i18n="nav_help">Aide</a>
+      <a href="developers.html" data-i18n="nav_dev">Développeurs</a>
+    </nav>
+    <div class="hdr-tools">
+      <div class="lang-bar" role="group" aria-label="Langue">
+        <button type="button" class="lang-btn active" data-lang="fr">FR</button>
+        <button type="button" class="lang-btn" data-lang="en">EN</button>
+        <button type="button" class="lang-btn" data-lang="it">IT</button>
+        <button type="button" class="lang-btn" data-lang="zh">中文</button>
+        <button type="button" class="lang-btn" data-lang="ru">RU</button>
+      </div>
+      <button type="button" id="themeBtn" class="theme-btn" aria-label="Thème">🌙</button>
+    </div>
+  </div>
+</header>
+
 <main class="wrap" id="main">
-<div class="hero"><div><h1>Apps for your Wii U GamePad</h1><p>Use Homebrew Menu to download apps, play games and control your TV with the Wii U GamePad. Nintendo's software is still there when you want it.</p>
-<div class="row"><a class="button" href="https://github.com/ravensclawx/wup-homebrew/releases/latest">Download<span data-version></span></a><a class="button plain" href="install.html">How to install</a></div><p class="small">Free. You need a Wii U with Aroma or Tiramisu to install it.</p></div>
-<div><picture><source srcset="img/home-dark.png" media="(prefers-color-scheme:dark)"><img class="screen" src="img/home-light.png" width="854" height="480" alt="The Homebrew Menu home screen, ready for its first app"></picture></div></div>
-<section class="split"><div class="pic"><picture><source srcset="img/remote-dark.png" media="(prefers-color-scheme:dark)"><img class="screen" src="img/remote-light.png" width="854" height="480" alt="The TV Remote: power, input, arrows, volume and channel" loading=lazy></picture></div><div><h2>TV Remote</h2><p>On the home screen, press the TV button to use the GamePad as a remote for your TV. You don't need to turn on the Wii U.</p><p>You can choose Hisense, Insignia, LG, Roku, Samsung, Sony, TCL, Toshiba or Vizio. Or teach the GamePad the buttons of your own remote.</p></div></section>
-<section class="split"><div><h2>Stream</h2><p>Use the GamePad as the screen and controller for apps on your computer, such as Cemu, melonDS and Azahar. Press <span class="k">−</span> to start.</p><p><a href="stream.html">How to use Stream</a></p></div><div class="pic"><picture><source srcset="img/stream-dark.png" media="(prefers-color-scheme:dark)"><img class="screen" src="img/stream-light.png" width="854" height="480" alt="Stream, ready to connect" loading=lazy></picture></div></section>
-<section><h2>App Store</h2><p>Press <span class="k">+</span> in the menu. You can also add other repositories.</p><div class="tiles" data-apps><noscript><p>The app list is in the App Store on your GamePad.</p></noscript></div></section>
-<section class="split"><div><h2>Homebrew Menu or Nintendo's software</h2><p>To open Homebrew Menu, hold <span class="k">A</span> while you turn on the GamePad. To use Nintendo's software, turn on the GamePad as usual. If Autoboot is on, Homebrew Menu opens every time.</p><p>You don't have to open the GamePad to install it, and you can remove it at any time.</p><p><a href="install.html#remove">How to remove it</a></p></div><div class="pic"><picture><source srcset="img/settings-dark.png" media="(prefers-color-scheme:dark)"><img class="screen" src="img/settings-light.png" width="854" height="480" alt="Settings: network, appearance, sound effects, brightness and system" loading=lazy></picture></div></section>
-<section><h2>Features</h2><ul class="list"><li><b>Software Update</b><span>New versions install over Wi-Fi, from Settings.</span></li><li><b>amiibo</b><span>Use them in Cemu and Azahar with Stream.</span></li><li><b>File Sharing</b><span>Copy apps and files from a computer over FTP.</span></li><li><b>libwup</b><span>The kit for writing your own apps in C. <a href="developers.html">Start here</a></span></li></ul></section></main>
-<footer><div class="wrap"><a href="https://github.com/ravensclawx/wup-homebrew">wup-homebrew on GitHub</a><p>Free software, GPL-3.0-or-later. Unofficial: not made or endorsed by Nintendo. Wii U is a trademark of Nintendo.</p></div></footer>
+  <div class="hero">
+    <div>
+      <div class="eyebrow" data-i18n="eyebrow">Édition FR Pro • 9 Dossiers • 36 Apps • PC Stream 60 FPS</div>
+      <h1 data-i18n="hero_h1">Un écosystème complet pour votre Wii U GamePad</h1>
+      <p data-i18n="hero_p">Installez des jeux et utilitaires depuis le + Store (9 dossiers, 36 apps), diffusez votre PC en H.264 60 FPS avec PC Stream &amp; WUP PC Stream Pro, et gérez le GamePad en Wi-Fi avec WUP Manager. Le firmware Nintendo reste intact.</p>
+      <div class="row">
+        <a class="button" data-latest-dl href="https://freelance-addons.net/wup/wup-homebrew-update.zip"><span data-i18n="btn_dl">Télécharger la Release</span><span data-version> v2.10.11</span></a>
+        <a class="button plain" href="apps.html" data-i18n="btn_store">Explorer les 36 apps</a>
+        <a class="button plain" href="install.html" data-i18n="btn_install">Guide d'installation</a>
+      </div>
+      <p class="small" data-i18n="hero_note">Gratuit et Open-Source (GPL-3.0). Nécessite une Wii U sous Aroma ou Tiramisu pour l'installation initiale.</p>
+    </div>
+    <div>
+      <img class="screen" src="img/home-folders.png" width="854" height="480" alt="Homebrew Menu v2.10.11 — Vue 9 Dossiers">
+      <p class="screen-caption" data-i18n="cap_folders">Homebrew Menu v2.10.11 — Vue 9 Dossiers avec icônes dédiées</p>
+    </div>
+  </div>
+
+  <section>
+    <h2 data-i18n="sec_pc_h2">Outils PC Windows Pro</h2>
+    <p data-i18n="sec_pc_p">Deux applications Windows .NET 8 WPF conçues sur mesure pour piloter, mettre à jour et diffuser vers le Wii U GamePad sans aucun câble.</p>
+    <div class="cards3">
+      <div class="card">
+        <span class="card-badge" data-i18n="wm_badge">Windows • .NET 8 WPF • 5 Langues</span>
+        <h3 data-i18n="wm_title">WUP Manager.exe</h3>
+        <p class="small" data-i18n="wm_desc">Flash Wi-Fi ultra-rapide (~19 s via fcrc), glisser-déposer .wup (Netloader), explorateur FTP intégré, recompilation 1 clic, générateur Release + Store, bouton Console Web, raccourci PC Stream, émulateur wup-emu et outils câble UART.</p>
+      </div>
+      <div class="card">
+        <span class="card-badge" data-i18n="wps_badge">Windows • DXGI GPU + x264 AVX2</span>
+        <h3 data-i18n="wps_title">WUP PC Stream.exe Pro</h3>
+        <p class="small" data-i18n="wps_desc">Diffusez votre écran PC ou vos jeux Web (Laragon, Brave, Chrome) en H.264 matériel 60 FPS + audio WASAPI 48 kHz, avec retour tactile/souris, 4 profils clavier, aperçu en direct, vibreur et curseur luminosité.</p>
+      </div>
+      <div class="card">
+        <span class="card-badge" data-i18n="pcs_badge">GamePad • .wup dédié • Raccourci [-]</span>
+        <h3 data-i18n="pcs_title">PC Stream Pro (GamePad)</h3>
+        <p class="small" data-i18n="pcs_desc">Lancé directement par le bouton [-] du Homebrew Menu : écran animé GamePad ↔ PC, IP &amp; Wi-Fi dBm, 3 thèmes (Sombre Pro / Clair / OLED), menu HOME tactile FR avec stats FPS en direct et éco-veille 2 min.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2 data-i18n="sec_gal_h2">Captures réelles du GamePad (854×480)</h2>
+    <p data-i18n="sec_gal_p">Toutes ces captures proviennent directement du firmware Homebrew Menu v2.10.11 et de vos applications compilées.</p>
+    <div class="gallery">
+      <figure class="shot"><img src="img/home-grid.png" width="854" height="480" loading="lazy" alt="Accueil Grille"><figcaption><strong data-i18n="gal_home">Accueil Grille</strong><span data-i18n="gal_home_s">v2.10.11 FR</span></figcaption></figure>
+      <figure class="shot"><img src="img/pcstream-dark.png" width="854" height="480" loading="lazy" alt="PC Stream Pro"><figcaption><strong data-i18n="gal_pcstream">PC Stream Pro</strong><span data-i18n="gal_pcstream_s">GamePad ↔ PC 60 FPS</span></figcaption></figure>
+      <figure class="shot"><img src="img/app-heliotrack.png" width="854" height="480" loading="lazy" alt="HelioTrack S3"><figcaption><strong data-i18n="gal_helio">HelioTrack S3</strong><span data-i18n="gal_helio_s">SCADA ESP32-S3</span></figcaption></figure>
+      <figure class="shot"><img src="img/app-calcpro.png" width="854" height="480" loading="lazy" alt="Calc Pro"><figcaption><strong data-i18n="gal_calc">Calc Pro</strong><span data-i18n="gal_calc_s">Sci / Prog / Elec</span></figcaption></figure>
+      <figure class="shot"><img src="img/app-sysmon.png" width="854" height="480" loading="lazy" alt="System Monitor"><figcaption><strong data-i18n="gal_sysmon">System Monitor</strong><span data-i18n="gal_sysmon_s">Batterie &amp; Capteurs</span></figcaption></figure>
+      <figure class="shot"><img src="img/app-piano.png" width="854" height="480" loading="lazy" alt="Piano &amp; Synthé"><figcaption><strong data-i18n="gal_piano">Piano &amp; Synthé</strong><span data-i18n="gal_piano_s">48 kHz Tactile</span></figcaption></figure>
+      <figure class="shot"><img src="img/app-micropolis.png" width="854" height="480" loading="lazy" alt="Micropolis"><figcaption><strong data-i18n="gal_micro">Micropolis</strong><span data-i18n="gal_micro_s">SimCity Classic</span></figcaption></figure>
+      <figure class="shot"><img src="img/app-clock.png" width="854" height="480" loading="lazy" alt="Horloge de bureau"><figcaption><strong data-i18n="gal_clock">Horloge Bureau</strong><span data-i18n="gal_clock_s">Station &amp; Météo</span></figcaption></figure>
+      <figure class="shot"><img src="img/remote-fr.png" width="854" height="480" loading="lazy" alt="Télécommande TV"><figcaption><strong data-i18n="gal_remote">Télécommande TV</strong><span data-i18n="gal_remote_s">IR Universel</span></figcaption></figure>
+    </div>
+  </section>
+
+  <section class="split">
+    <div>
+      <h2 data-i18n="sec_stream_h2">PC Stream &amp; Émulateurs PC</h2>
+      <p data-i18n="sec_stream_p">Appuyez sur [-] dans le Homebrew Menu pour lancer votre app dédiée PC Stream. 100 % compatible WUP PC Stream.exe, Cemu, melonDS, Azahar et Moonlight.</p>
+      <p><a href="stream.html" data-i18n="sec_stream_link">Tout savoir sur PC Stream &amp; WUP PC Stream.exe →</a></p>
+    </div>
+    <div class="pic"><img class="screen" src="img/pcstream-dark.png" width="854" height="480" loading="lazy" alt="PC Stream Pro sur Wii U GamePad"></div>
+  </section>
+
+  <section class="split">
+    <div class="pic"><img class="screen" src="img/remote-fr.png" width="854" height="480" loading="lazy" alt="Télécommande TV IR"></div>
+    <div>
+      <h2 data-i18n="sec_remote_h2">Télécommande TV infrarouge</h2>
+      <p data-i18n="sec_remote_p">Appuyez sur TV pour piloter votre téléviseur (Samsung, LG, Sony, Philips, Panasonic, Hisense, TCL…) sans allumer la Wii U, ou apprenez les codes de n'importe quelle télécommande.</p>
+    </div>
+  </section>
+
+  <section class="split">
+    <div>
+      <h2 data-i18n="sec_settings_h2">Dual-Boot propre &amp; Console Web</h2>
+      <p data-i18n="sec_settings_p">Maintenez A au démarrage pour Homebrew Menu, ou allumez normalement pour Nintendo (Autoboot réglable). Gérez aussi vos apps depuis un navigateur PC/mobile sur http://&lt;IP&gt;.</p>
+    </div>
+    <div class="pic"><img class="screen" src="img/settings-fr.png" width="854" height="480" loading="lazy" alt="Réglages Homebrew Menu FR"></div>
+  </section>
+
+  <section>
+    <h2 data-i18n="sec_store_h2">Catalogue + Store en direct</h2>
+    <p data-i18n="sec_store_p">Synchronisé en temps réel avec https://freelance-addons.net/wup/store — appuyez sur [+] sur le GamePad pour installer en Wi-Fi.</p>
+    <div class="store-bar">
+      <span class="store-url">https://freelance-addons.net/wup/store</span>
+      <button type="button" class="button plain" data-copy-store data-i18n="copy_btn">Copier l'URL du Store</button>
+      <a class="button" href="apps.html" style="margin-left:auto" data-i18n="btn_store">Explorer les 36 apps</a>
+    </div>
+    <div class="folders-grid" data-folders></div>
+    <div class="tiles" data-apps data-limit="9"><noscript><p class="small">Le catalogue complet est accessible depuis + Store sur le GamePad.</p></noscript></div>
+  </section>
+
+  <section>
+    <h2 data-i18n="sec_rel_h2">Mises à jour OTA (Releases)</h2>
+    <p data-i18n="sec_rel_p">Chargées en direct depuis https://freelance-addons.net/wup/releases.json et installables directement en Wi-Fi depuis Réglages → Système → Mise à jour logicielle.</p>
+    <div class="rel-list" data-releases data-limit="3"></div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="f-row">
+      <strong>wup-homebrew • freelance-addons.net/wup</strong>
+      <div>
+        <a href="https://freelance-addons.net/wup/store/repo.json">repo.json</a> ·
+        <a href="https://freelance-addons.net/wup/releases.json">releases.json</a> ·
+        <a href="https://github.com/ravensclawx/wup-homebrew">Upstream GitHub</a>
+      </div>
+    </div>
+    <p data-i18n="footer_note">Logiciel libre GPL-3.0-or-later • Édition personnalisée FR par ZelTroN-2k3 • Projet non officiel, non affilié à Nintendo.</p>
+  </div>
+</footer>
+<script src="i18n.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

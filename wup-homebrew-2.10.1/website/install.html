@@ -1,25 +1,96 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Install Homebrew Menu</title>
-<meta name="description" content="How to install Homebrew Menu on a Wii U GamePad from the Wii U, update it, and go back to Nintendo's firmware.">
-<meta property="og:title" content="Install Homebrew Menu"><meta property="og:description" content="How to install Homebrew Menu on a Wii U GamePad from the Wii U, update it, and go back to Nintendo's firmware."><meta property="og:image" content="https://ravensclawx.github.io/wup-homebrew/img/remote-light.png">
+<title>Installer &amp; Mettre à jour — wup-homebrew</title>
+<meta name="description" content="Guide d'installation Wii U, mise à jour OTA Wi-Fi, WUP Manager.exe et console Web locale pour wup-homebrew.">
 <link rel="icon" href="logo.svg">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<a class="skip" href="#main">Skip to the page</a>
-<header><div class="wrap"><a class="name" href="index.html"><img src="logo.svg" alt="">Homebrew Menu</a><nav aria-label="Pages"><a href="index.html">Home</a><a href="install.html" aria-current=page>Install</a><a href="apps.html">Apps</a><a href="stream.html">Stream</a><a href="help.html">Help</a><a href="developers.html">Developers</a></nav></div></header>
-<main class="wrap doc" id="main"><h1>Install</h1><p>It takes a couple of minutes and you don't have to open the GamePad.</p>
-<div class="note"><p><b>This changes your GamePad's firmware.</b> It comes without any warranty and you use it at your own risk. Keep the GamePad charging and close to the console, and don't turn either one off while it works.</p></div>
-<h2>What you need</h2><ul class="list"><li><b>Wii U</b><span>Running <a href="https://aroma.foryour.cafe/">Aroma</a> or Tiramisu.</span></li><li><b>GamePad</b><span>With Nintendo's last GamePad firmware, which consoles on system 5.5.x have. The installer checks it before changing anything.</span></li><li><b>SD card</b><span>The one your Wii U already uses for homebrew.</span></li></ul>
-<h2>Steps</h2><ol class="steps"><li><div><h3>Had version 1? Remove it first</h3><p>Open the version 1 installer and choose Remove. New to this? Skip this step.</p></div></li><li><div><h3>Copy the installer to the SD card</h3><p><a href="https://github.com/ravensclawx/wup-homebrew/releases/latest">Download <code>homebrew_menu_installer.wuhb</code></a> and put it in <code>sd:/wiiu/apps/</code>.</p></div></li><li><div><h3>Open it from the Wii U Menu</h3><p>Choose <b>Install</b>, then press <span class="k">A</span>. Wait until it says Installed.</p></div></li><li><div><h3>Start Homebrew Menu</h3><p>Turn the GamePad off, then on while holding <span class="k">A</span>. The first start takes a few seconds longer.</p></div></li></ol>
-<h2>If the update fails</h2><p>The GamePad writes the new firmware to its other firmware bank and switches only when it's complete, so a failed update is designed to leave the GamePad as it was.</p>
-<h2 id="update">Updating</h2><p>In Homebrew Menu, open Settings, then System, then Software Update.</p>
-<h2 id="remove">Going back to Nintendo's firmware</h2><p>Open the installer on the Wii U and choose <b>Remove</b>. Your apps and settings stay in storage that Nintendo's firmware doesn't read, and come back if you install again.</p></main>
-<footer><div class="wrap"><a href="https://github.com/ravensclawx/wup-homebrew">wup-homebrew on GitHub</a><p>Free software, GPL-3.0-or-later. Unofficial: not made or endorsed by Nintendo. Wii U is a trademark of Nintendo.</p></div></footer>
+<a class="skip" href="#main">Aller au contenu</a>
+<header>
+  <div class="wrap">
+    <a class="name" href="index.html"><img src="logo.svg" alt=""><span data-i18n="brand">wup-homebrew</span><span class="ver-pill" data-version>v2.10.11</span></a>
+    <nav aria-label="Navigation">
+      <a href="index.html" data-i18n="nav_home">Accueil</a>
+      <a href="install.html" aria-current="page" data-i18n="nav_install">Installer</a>
+      <a href="apps.html" data-i18n="nav_apps">Apps &amp; Store</a>
+      <a href="stream.html" data-i18n="nav_stream">PC Stream</a>
+      <a href="help.html" data-i18n="nav_help">Aide</a>
+      <a href="developers.html" data-i18n="nav_dev">Développeurs</a>
+    </nav>
+    <div class="hdr-tools">
+      <div class="lang-bar">
+        <button type="button" class="lang-btn active" data-lang="fr">FR</button>
+        <button type="button" class="lang-btn" data-lang="en">EN</button>
+        <button type="button" class="lang-btn" data-lang="it">IT</button>
+        <button type="button" class="lang-btn" data-lang="zh">中文</button>
+        <button type="button" class="lang-btn" data-lang="ru">RU</button>
+      </div>
+      <button type="button" id="themeBtn" class="theme-btn" aria-label="Thème">🌙</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap doc" id="main">
+  <h1 data-i18n="inst_h1">Installation &amp; Mises à jour</h1>
+  <p data-i18n="inst_lead">Quelques minutes suffisent sans ouvrir le GamePad — puis toutes les mises à jour se font en Wi-Fi (OTA ou WUP Manager.exe).</p>
+  <div class="note"><p data-i18n-html="inst_warn"><b>Modification du firmware GamePad :</b> fourni sans garantie. Gardez le GamePad sur secteur et proche de la console pendant l'installation.</p></div>
+
+  <h2 data-i18n="inst_req_h2">Prérequis</h2>
+  <ul class="list">
+    <li><b>Wii U</b><span>Équipée d'<a href="https://aroma.foryour.cafe/">Aroma</a> ou Tiramisu (système 5.5.x).</span></li>
+    <li><b>Wii U GamePad</b><span>Firmware officiel Nintendo à jour (vérifié automatiquement par l'installeur).</span></li>
+    <li><b>Carte SD + Wi-Fi 5 GHz</b><span>Carte SD de la Wii U pour l'installation initiale ; réseau Wi-Fi 5 GHz pour OTA, <code>+ Store</code>, <code>WUP Manager.exe</code> et <code>PC Stream</code>.</span></li>
+  </ul>
+
+  <h2 data-i18n="inst_steps_h2">Étapes d'installation initiale (Wii U)</h2>
+  <ol class="steps">
+    <li><div><h3>Copier l'installeur sur la carte SD</h3><p>Placez <code>homebrew_menu_installer.wuhb</code> dans <code>sd:/wiiu/apps/</code> (si vous aviez une ancienne v1, supprimez-la d'abord via son installeur).</p></div></li>
+    <li><div><h3>Lancer depuis le menu Wii U</h3><p>Choisissez <b>Install</b> puis appuyez sur <span class="k">A</span>. Le firmware s'écrit sur la banque secondaire et ne bascule qu'une fois vérifié.</p></div></li>
+    <li><div><h3>Démarrer Homebrew Menu</h3><p>Éteignez le GamePad puis rallumez-le en maintenant <span class="k">A</span>. Configurez votre Wi-Fi 5 GHz dans <b>Réglages → Réseau</b>.</p></div></li>
+  </ol>
+
+  <h2 id="update" data-i18n="inst_wm_h2">Mise à jour Wi-Fi rapide avec WUP Manager.exe &amp; OTA</h2>
+  <div class="cards2">
+    <div class="card">
+      <span class="card-badge">OTA • Sans PC</span>
+      <h3>Mise à jour logicielle (GamePad)</h3>
+      <p class="small">Ouvrez <b>Réglages → Système → Mise à jour logicielle</b> : le GamePad lit <code>https://freelance-addons.net/wup/releases.json</code>, affiche l'historique complet des versions et installe (ou revient en arrière) en Wi-Fi.</p>
+    </div>
+    <div class="card">
+      <span class="card-badge">Windows • ~19 s via fcrc</span>
+      <h3>WUP Manager.exe (Pro)</h3>
+      <p class="small">Sur le GamePad : <b>Réglages → Système → Recevoir une mise à jour PC</b>. Dans <code>WUP Manager.exe</code> : cliquez sur <b>Flasher le GamePad (Wi-Fi)</b>. La commande <code>fcrc</code> ne transmet que les blocs modifiés (~19 s), avec barre synchronisée PC + GamePad et extinction auto en 3 s.</p>
+    </div>
+  </div>
+
+  <h2 data-i18n="inst_web_h2">Console Web locale (http://&lt;IP&gt;) &amp; FTP</h2>
+  <ul class="list">
+    <li><b>Console Web HTTP</b><span>Ouvrez <code>http://&lt;IP-du-GamePad&gt;</code> depuis n'importe quel navigateur PC ou smartphone (ou via le bouton <b>Interface Web</b> de <code>WUP Manager.exe</code>) : installez plusieurs <code>.wup</code> par glisser-déposer, changez de dossier en 1 clic et parcourez la Flash.</span></li>
+    <li><b>Explorateur FTP &amp; Netloader</b><span>Glissez-déposez vos <code>.wup</code> directement dans <code>WUP Manager.exe</code> (Netloader) ou copiez vos ROMs/WADs dans <code>/apps/</code> via son onglet FTP intégré.</span></li>
+    <li><b>Outils câble UART</b><span>En secours matériel, <code>WUP Manager.exe</code> intègre aussi <i>Info Flash</i>, <i>Sauvegarde 32 Mo</i> et <i>Flasher CFW</i> via adaptateur UART.</span></li>
+  </ul>
+
+  <h2 id="releases" data-i18n="sec_rel_h2">Mises à jour OTA (Releases)</h2>
+  <div class="rel-list" data-releases></div>
+
+  <h2 id="remove" data-i18n="inst_rem_h2">Revenir au firmware Nintendo</h2>
+  <p>Pour démarrer normalement sur le firmware Nintendo, allumez le GamePad sans maintenir <span class="k">A</span> (si <b>Autoboot</b> est activé, désactivez-le dans <b>Réglages → Système</b>). Pour désinstaller totalement, relancez l'installeur sur la Wii U et choisissez <b>Remove</b> : vos apps et réglages restent conservés dans la partition séparée.</p>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="f-row">
+      <strong>wup-homebrew • freelance-addons.net/wup</strong>
+      <div><a href="https://freelance-addons.net/wup/releases.json">releases.json</a> · <a href="https://freelance-addons.net/wup/store/repo.json">repo.json</a></div>
+    </div>
+    <p data-i18n="footer_note">Logiciel libre GPL-3.0-or-later • Édition personnalisée FR par ZelTroN-2k3 • Projet non officiel, non affilié à Nintendo.</p>
+  </div>
+</footer>
+<script src="i18n.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -343,14 +343,6 @@ static const char *busy_now(void) {
                                                        Wi-Fi is the menu's own: leaving would cut it off, half written) */
     return 0;
 }
-extern const unsigned char stream_wup[]; extern const uint32_t stream_wup_size;   /* (tools/mkstream.py) */
-const char *menu_stream(void) {
-    const char *why = busy_now();
-    if (why) return why;
-    if (wup_exec_mem(stream_wup, stream_wup_size, 0)) return TR("It may be damaged.", "Le fichier est peut-être endommagé.");
-    handoff();
-    return 0;
-}
 const char *menu_start(const char *path) {
     const char *why = busy_now();
     if (why) return why;

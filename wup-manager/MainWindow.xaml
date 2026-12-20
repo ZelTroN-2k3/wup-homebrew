@@ -96,7 +96,8 @@
                         <TextBox x:Name="IpBox" Width="150" Text="192.168.1.7" Margin="0,0,8,0"/>
                         <Button x:Name="DetectBtn" Content="Détecter" Style="{StaticResource ModernBtn}" Click="DetectBtn_Click" Margin="0,0,8,0"/>
                         <Button x:Name="ConnectBtn" Content="Connecter" Style="{StaticResource PrimaryBtn}" Click="ConnectBtn_Click" Margin="0,0,8,0"/>
-                        <Button x:Name="OpenWebBtn" Content="🌐 Interface Web" Style="{StaticResource ModernBtn}" Click="OpenWebBtn_Click"/>
+                        <Button x:Name="OpenWebBtn" Content="🌐 Interface Web" Style="{StaticResource ModernBtn}" Click="OpenWebBtn_Click" Margin="0,0,8,0"/>
+                        <Button x:Name="LaunchStreamBtn" Content="📡 PC Stream" Style="{StaticResource ModernBtn}" Click="LaunchStreamBtn_Click"/>
                     </StackPanel>
                 </Border>
             </Grid>
