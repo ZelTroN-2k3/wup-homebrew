@@ -65,7 +65,7 @@ short GdestX = 0, GdestY = 0, GorgX = 0, GorgY = 0;
 short GodControl = -1, CopControl = -1;
 
 /* ---------------- UI feedback state ---------------- */
-char mp_ticker_msg[128] = "Bienvenue dans Micropolis ! Touchez la carte au stylet pour construire.";
+char mp_ticker_msg[128] = "Bienvenue dans Micropolis Pro ! Touchez la carte au stylet pour construire.";
 uint32_t mp_ticker_time_ms = 0;
 char mp_query_line1[96] = "";
 char mp_query_line2[96] = "";
@@ -75,9 +75,104 @@ int  mp_autogoto_pending = 0;
 int  mp_autogoto_tx = 0, mp_autogoto_ty = 0;
 int  mp_shake_frames = 0;
 int  mp_scenario_result = 0;
-char mp_city_name[32] = "Nouvelle Ville";
+char mp_city_name[32] = "Azurville";
+int  mp_loan_count = 0;
 
-static const char *SAVE_DIR = "/save/micropolis";
+mp_prefs_t mp_prefs = {
+    .theme_light  = 0,
+    .pal_modern   = 1,
+    .time_mode    = 0,
+    .weather_mode = 0,
+    .smooth_2x    = 1,
+    .music_on     = 1,
+    .sfx_on       = 1,
+    .auto_doze    = 1,
+    .auto_save    = 1
+};
+
+static const char *SAVE_DIR  = "/save/micropolis";
+static const char *PREFS_PATH = "/save/micropolis/prefs.cfg";
+
+static const char *const CITY_PRESETS[] = {
+    "Azurville", "Neo-Paris", "Port-Soleil", "Belhorizon",
+    "Val-Emeraude", "Lumiere-sur-Mer", "Mont-Clair", "Metropolia"
+};
+static int city_preset_idx = 0;
+
+const char *mp_next_city_preset(void) {
+    city_preset_idx = (city_preset_idx + 1) % (int)(sizeof(CITY_PRESETS) / sizeof(CITY_PRESETS[0]));
+    return CITY_PRESETS[city_preset_idx];
+}
+
+void mp_prefs_load(void) {
+    if (!wup_fs_ok()) return;
+    char buf[128];
+    int n = fs_read(PREFS_PATH, 0, buf, sizeof buf - 1);
+    if (n <= 0) return;
+    buf[n] = '\0';
+    int v[9];
+    if (sscanf(buf, "%d %d %d %d %d %d %d %d %d",
+               &v[0], &v[1], &v[2], &v[3], &v[4], &v[5], &v[6], &v[7], &v[8]) == 9) {
+        mp_prefs.theme_light  = v[0] ? 1 : 0;
+        mp_prefs.pal_modern   = v[1] ? 1 : 0;
+        mp_prefs.time_mode    = (v[2] >= 0 && v[2] <= 3) ? v[2] : 0;
+        mp_prefs.weather_mode = (v[3] >= 0 && v[3] <= 4) ? v[3] : 0;
+        mp_prefs.smooth_2x    = v[4] ? 1 : 0;
+        mp_prefs.music_on     = v[5] ? 1 : 0;
+        mp_prefs.sfx_on       = v[6] ? 1 : 0;
+        mp_prefs.auto_doze    = v[7] ? 1 : 0;
+        mp_prefs.auto_save    = v[8] ? 1 : 0;
+    }
+    autoBulldoze = (short)mp_prefs.auto_doze;
+    UserSoundOn  = (short)mp_prefs.sfx_on;
+    mp_audio_set_music(mp_prefs.music_on);
+}
+
+void mp_prefs_save(void) {
+    if (!wup_fs_ok()) return;
+    lfs_mkdir(&fs_lfs, "/save");
+    lfs_mkdir(&fs_lfs, SAVE_DIR);
+    char buf[128];
+    int n = snprintf(buf, sizeof buf, "%d %d %d %d %d %d %d %d %d\n",
+                     mp_prefs.theme_light, mp_prefs.pal_modern, mp_prefs.time_mode,
+                     mp_prefs.weather_mode, mp_prefs.smooth_2x, mp_prefs.music_on,
+                     mp_prefs.sfx_on, mp_prefs.auto_doze, mp_prefs.auto_save);
+    if (n > 0) fs_write(PREFS_PATH, buf, (uint32_t)n);
+}
+
+int mp_sim_take_loan(void) {
+    if (mp_loan_count >= MP_MAX_LOANS) {
+        snprintf(mp_ticker_msg, sizeof mp_ticker_msg, "Plafond d emprunts atteint (%d/%d).", mp_loan_count, MP_MAX_LOANS);
+        mp_audio_play("uhuh");
+        return 0;
+    }
+    mp_loan_count++;
+    SetFunds((int)TotalFunds + MP_LOAN_AMOUNT);
+    snprintf(mp_ticker_msg, sizeof mp_ticker_msg,
+             "Emprunt +$%d accorde ! Interets : $%d/an (%d/%d).",
+             MP_LOAN_AMOUNT, mp_loan_count * MP_LOAN_INT, mp_loan_count, MP_MAX_LOANS);
+    mp_audio_play_chime(1);
+    return 1;
+}
+
+int mp_sim_repay_loan(void) {
+    if (mp_loan_count <= 0) {
+        snprintf(mp_ticker_msg, sizeof mp_ticker_msg, "Aucun emprunt en cours a rembourser.");
+        mp_audio_play("uhuh");
+        return 0;
+    }
+    if (TotalFunds < MP_LOAN_AMOUNT) {
+        snprintf(mp_ticker_msg, sizeof mp_ticker_msg, "Fonds insuffisants ($%d requis pour rembourser).", MP_LOAN_AMOUNT);
+        mp_audio_play("uhuh");
+        return 0;
+    }
+    mp_loan_count--;
+    SetFunds((int)TotalFunds - MP_LOAN_AMOUNT);
+    snprintf(mp_ticker_msg, sizeof mp_ticker_msg,
+             "Emprunt de $%d rembourse ! Reste : %d/%d.", MP_LOAN_AMOUNT, mp_loan_count, MP_MAX_LOANS);
+    mp_audio_play_chime(1);
+    return 1;
+}
 
 /* ---------------- French Localization Tables ---------------- */
 static const char *const MONTHS_FR[12] = {
@@ -371,7 +466,8 @@ static void apply_annual_budget(void) {
         FireSpend = PoliceSpend = RoadSpend = 0;
     }
 
-    QUAD cashflow = TaxFund - (FireSpend + PoliceSpend + RoadSpend);
+    QUAD loan_int = (QUAD)(mp_loan_count * MP_LOAN_INT);
+    QUAD cashflow = TaxFund - (FireSpend + PoliceSpend + RoadSpend + loan_int);
     Spend((int)(-cashflow));
     UpdateFundEffects();
 }
@@ -515,8 +611,21 @@ static int load_cty_bytes(const uint8_t *buf, uint32_t sz, int is_scenario) {
         policePercent = (pp >= 0 && pp <= 65536) ? ((float)pp / 65536.0f) : 1.0f;
         firePercent   = (fp >= 0 && fp <= 65536) ? ((float)fp / 65536.0f) : 1.0f;
         roadPercent   = (rp >= 0 && rp <= 65536) ? ((float)rp / 65536.0f) : 1.0f;
+        mp_loan_count = (MiscHis[64] >= 0 && MiscHis[64] <= MP_MAX_LOANS) ? MiscHis[64] : 0;
+        if (MiscHis[65] == 0x4D50) { /* "MP" custom city name signature */
+            char nm[32];
+            for (int i = 0; i < 15; i++) {
+                uint16_t w = (uint16_t)MiscHis[66 + i];
+                nm[2 * i]     = (char)(w >> 8);
+                nm[2 * i + 1] = (char)(w & 0xFFu);
+            }
+            nm[30] = '\0';
+            if (nm[0] >= 32 && nm[0] < 127) setCityName(nm);
+        }
         ScenarioID = 0;
         setSpeed(SimSpeed);
+    } else {
+        mp_loan_count = 0;
     }
 
     InitWillStuff();
@@ -539,6 +648,7 @@ void mp_sim_boot(void) {
 
     initMapArrays();
     RandomlySeedRand();
+    StartingYear = 1900;
     InitFundingLevel();
     CityTax = 7;
     GameLevel = 0;
@@ -551,6 +661,7 @@ void mp_sim_boot(void) {
     if (wup_fs_ok()) {
         lfs_mkdir(&fs_lfs, "/save");
         lfs_mkdir(&fs_lfs, SAVE_DIR);
+        mp_prefs_load();
     }
     mp_sim_new_city(0);
 }
@@ -558,9 +669,10 @@ void mp_sim_boot(void) {
 void mp_sim_new_city(int difficulty) {
     DestroyAllSprites();
     ScenarioID = 0;
+    mp_loan_count = 0;
     mp_scenario_result = 0;
     mp_query_active = 0;
-    setCityName("Nouvelle Ville");
+    setCityName((char *)CITY_PRESETS[city_preset_idx]);
     SetGameLevelFunds((short)difficulty);
     CityTime = 0;
     CityTax = 7;
@@ -572,7 +684,7 @@ void mp_sim_new_city(int difficulty) {
     DoSimInit();
     setSpeed(2);
     snprintf(mp_ticker_msg, sizeof mp_ticker_msg,
-             "Nouvelle ville creee ! Placez centrale, zones R/C/I et routes au stylet.");
+             "%s creee ! Placez centrale, zones R/C/I et routes au stylet.", mp_city_name);
 }
 
 int mp_sim_load_scenario(int snro_id) {
@@ -606,11 +718,12 @@ int mp_sim_load_scenario(int snro_id) {
 }
 
 static void slot_path(int slot, char *out, int sz) {
-    snprintf(out, (size_t)sz, "%s/slot%d.cty", SAVE_DIR, slot);
+    if (slot == 0) snprintf(out, (size_t)sz, "%s/autosave.cty", SAVE_DIR);
+    else           snprintf(out, (size_t)sz, "%s/slot%d.cty", SAVE_DIR, slot);
 }
 
 int mp_sim_save_slot(int slot) {
-    if (!wup_fs_ok() || slot < 1 || slot > 3) return 0;
+    if (!wup_fs_ok() || slot < 0 || slot > MP_SAVE_SLOTS) return 0;
     uint8_t *buf = (uint8_t *)malloc(27120u);
     if (!buf) return 0;
 
@@ -625,6 +738,13 @@ int mp_sim_save_slot(int slot) {
     write_mischis_long(58, (int32_t)(policePercent * 65536.0f));
     write_mischis_long(60, (int32_t)(firePercent * 65536.0f));
     write_mischis_long(62, (int32_t)(roadPercent * 65536.0f));
+    MiscHis[64] = (short)mp_loan_count;
+    MiscHis[65] = 0x4D50; /* "MP" signature for embedded city name */
+    for (int i = 0; i < 15; i++) {
+        uint8_t c0 = (uint8_t)mp_city_name[2 * i];
+        uint8_t c1 = c0 ? (uint8_t)mp_city_name[2 * i + 1] : 0;
+        MiscHis[66 + i] = (short)(((uint16_t)c0 << 8) | c1);
+    }
 
     uint8_t *p = buf;
     pack_be_shorts(ResHis, p, HISTLEN / 2);       p += HISTLEN;
@@ -646,9 +766,13 @@ int mp_sim_save_slot(int slot) {
     }
     free(buf);
     if (ok) {
-        snprintf(mp_ticker_msg, sizeof mp_ticker_msg, "Ville sauvegardee dans l emplacement %d !", slot);
-        mp_audio_play("build");
-    } else {
+        if (slot == 0) {
+            snprintf(mp_ticker_msg, sizeof mp_ticker_msg, "Sauvegarde automatique effectuee (%s).", mp_city_name);
+        } else {
+            snprintf(mp_ticker_msg, sizeof mp_ticker_msg, "%s sauvegardee dans l emplacement %d !", mp_city_name, slot);
+            mp_audio_play_chime(1);
+        }
+    } else if (slot != 0) {
         snprintf(mp_ticker_msg, sizeof mp_ticker_msg, "Echec sauvegarde emplacement %d.", slot);
         mp_audio_play("uhuh");
     }
@@ -656,7 +780,7 @@ int mp_sim_save_slot(int slot) {
 }
 
 int mp_sim_load_slot(int slot) {
-    if (!wup_fs_ok() || slot < 1 || slot > 3) return 0;
+    if (!wup_fs_ok() || slot < 0 || slot > MP_SAVE_SLOTS) return 0;
     char path[64];
     slot_path(slot, path, (int)sizeof path);
     lfs_file_t f;
@@ -670,26 +794,33 @@ int mp_sim_load_slot(int slot) {
     if (n == 27120) {
         DestroyAllSprites();
         char cname[32];
-        snprintf(cname, sizeof cname, "Ville #%d", slot);
+        if (slot == 0) snprintf(cname, sizeof cname, "Auto-Save");
+        else           snprintf(cname, sizeof cname, "Ville #%d", slot);
         setCityName(cname);
         ok = load_cty_bytes(buf, 27120u, 0);
     }
     free(buf);
     if (ok) {
-        snprintf(mp_ticker_msg, sizeof mp_ticker_msg, "Ville #%d chargee !", slot);
-        mp_audio_play("build");
+        snprintf(mp_ticker_msg, sizeof mp_ticker_msg, "%s chargee !", mp_city_name);
+        mp_audio_play_chime(1);
     }
     return ok;
 }
 
+int mp_sim_delete_slot(int slot) {
+    if (!wup_fs_ok() || slot < 0 || slot > MP_SAVE_SLOTS) return 0;
+    char path[64];
+    slot_path(slot, path, (int)sizeof path);
+    return (lfs_remove(&fs_lfs, path) == 0) ? 1 : 0;
+}
+
 int mp_sim_slot_exists(int slot, char *info_out, int info_sz) {
-    if (!wup_fs_ok() || slot < 1 || slot > 3) return 0;
+    if (!wup_fs_ok() || slot < 0 || slot > MP_SAVE_SLOTS) return 0;
     char path[64];
     slot_path(slot, path, (int)sizeof path);
     struct lfs_info st;
     if (lfs_stat(&fs_lfs, path, &st) != 0 || st.size != 27120) return 0;
     if (info_out && info_sz > 0) {
-        /* Peek MiscHis for year & funds */
         lfs_file_t f;
         if (lfs_file_open(&fs_lfs, &f, path, LFS_O_RDONLY) == 0) {
             uint8_t mh[MISCHISTLEN];
@@ -700,7 +831,22 @@ int mp_sim_slot_exists(int slot, char *info_out, int info_sz) {
                 int32_t ct = (int32_t)(((uint32_t)(uint16_t)tmp[8] << 16) | (uint16_t)tmp[9]);
                 int32_t fn = (int32_t)(((uint32_t)(uint16_t)tmp[50] << 16) | (uint16_t)tmp[51]);
                 int yr = 1900 + (int)(ct / 48);
-                snprintf(info_out, (size_t)info_sz, "Annee %d  |  $%ld", yr, (long)fn);
+                int lc = (tmp[64] >= 0 && tmp[64] <= MP_MAX_LOANS) ? tmp[64] : 0;
+                char nm[32] = "";
+                if (tmp[65] == 0x4D50) {
+                    for (int i = 0; i < 15; i++) {
+                        uint16_t w = (uint16_t)tmp[66 + i];
+                        nm[2 * i] = (char)(w >> 8);
+                        nm[2 * i + 1] = (char)(w & 0xFFu);
+                    }
+                    nm[30] = '\0';
+                }
+                if (nm[0] >= 32 && nm[0] < 127) {
+                    if (lc > 0) snprintf(info_out, (size_t)info_sz, "%s | %d | $%ld | %d pret", nm, yr, (long)fn, lc);
+                    else        snprintf(info_out, (size_t)info_sz, "%s | An %d | $%ld", nm, yr, (long)fn);
+                } else {
+                    snprintf(info_out, (size_t)info_sz, "Annee %d  |  $%ld", yr, (long)fn);
+                }
             } else {
                 snprintf(info_out, (size_t)info_sz, "Sauvegarde presente");
             }
