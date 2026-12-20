@@ -51,6 +51,9 @@ wup-manager/publish_*/
 wup-pc-stream/bin/
 wup-pc-stream/obj/
 wup-pc-stream/publish_*/
+wup-pc-monitor/bin/
+wup-pc-monitor/obj/
+wup-pc-monitor/publish_*/
 dist-web/
 releases/
 build/

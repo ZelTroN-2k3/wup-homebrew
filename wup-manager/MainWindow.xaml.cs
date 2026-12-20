@@ -587,6 +587,34 @@ public partial class MainWindow : Window
         catch (Exception ex) { Log($"PC Stream error: {ex.Message}"); }
     }
 
+    private void LaunchMonitorBtn_Click(object sender, RoutedEventArgs e)
+    {
+        string[] candidates =
+        {
+            Path.Combine(AppContext.BaseDirectory, "WUP PC Monitor.exe"),
+            Path.Combine(_workspaceRoot, "WUP PC Monitor.exe"),
+            Path.Combine(_workspaceRoot, "wup-pc-monitor", "publish_sf", "WUP PC Monitor.exe")
+        };
+        var exe = candidates.FirstOrDefault(File.Exists);
+        if (exe == null)
+        {
+            MessageBox.Show("WUP PC Monitor.exe introuvable.\nCompilez wup-pc-monitor/build.bat ou placez WUP PC Monitor.exe à côté de WUP Manager.exe.",
+                "WUP Manager", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        try
+        {
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = exe,
+                WorkingDirectory = Path.GetDirectoryName(exe) ?? _workspaceRoot,
+                UseShellExecute = true
+            });
+            Log($"WUP PC Monitor -> {exe}");
+        }
+        catch (Exception ex) { Log($"PC Monitor error: {ex.Message}"); }
+    }
+
     private async void GenReleaseBtn_Click(object sender, RoutedEventArgs e)
     {
         var script = Path.Combine(_workspaceRoot, "build_store_and_release.py");

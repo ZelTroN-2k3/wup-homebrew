@@ -1,0 +1,142 @@
+<Window x:Class="WupPcMonitor.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="WUP PC Monitor Pro — Performances PC vers Wii U GamePad"
+        Width="720" Height="500" MinWidth="640" MinHeight="460"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource BgMain}"
+        Foreground="{DynamicResource TextPrimary}"
+        Icon="wup_pc_monitor.ico"
+        Closing="Window_Closing"
+        StateChanged="Window_StateChanged">
+
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Grid Grid.Row="0" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <Image Source="wup_pc_monitor.png" Width="40" Height="40" Margin="0,0,12,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock Text="WUP PC Monitor Pro" FontSize="18" FontWeight="Bold"/>
+                <TextBlock x:Name="SubHeaderTxt" Text="Diffusion UDP temps réel (port 28820) vers PC Monitor Pro sur Wii U GamePad"
+                           FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
+            </StackPanel>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                <Border x:Name="StatusPill" CornerRadius="14" Padding="12,5" Background="{DynamicResource BgCardAlt}"
+                        BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" Margin="0,0,8,0">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse x:Name="StatusDot" Width="9" Height="9" Fill="{DynamicResource AccentAmber}" Margin="0,0,7,0"/>
+                        <TextBlock x:Name="StatusTxt" Text="En attente du GamePad..." FontSize="12" FontWeight="SemiBold"/>
+                    </StackPanel>
+                </Border>
+                <Button x:Name="ThemeBtn" Content="☀ Clair" Style="{StaticResource ModernBtn}" Click="ThemeBtn_Click"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- Connection & Options Bar -->
+        <Border Grid.Row="1" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderBrushSubtle}"
+                BorderThickness="1" CornerRadius="10" Padding="12,10" Margin="0,0,0,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="150"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="IP GamePad (optionnel) :" VerticalAlignment="Center" Margin="0,0,8,0"
+                           Foreground="{DynamicResource TextSecondary}" FontSize="12.5"/>
+                <TextBox x:Name="PadIpBox" Grid.Column="1" ToolTip="Laissez vide pour la découverte automatique Wi-Fi (UDP 28820)"
+                         TextChanged="PadIpBox_TextChanged"/>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
+                    <CheckBox x:Name="TrayChk" Content="Réduire près de l'horloge" IsChecked="True" Margin="0,0,14,0"/>
+                    <CheckBox x:Name="StartupChk" Content="Lancer avec Windows" Click="StartupChk_Click"/>
+                </StackPanel>
+                <TextBlock x:Name="PcIpTxt" Grid.Column="3" VerticalAlignment="Center" FontFamily="Consolas"
+                           FontSize="12.5" Foreground="{DynamicResource AccentBlue}" Text="IP PC : ..."/>
+            </Grid>
+        </Border>
+
+        <!-- Live 4-Card Performance Preview -->
+        <UniformGrid Grid.Row="2" Columns="2" Rows="2" Margin="0,0,0,12">
+            <!-- CPU -->
+            <Border Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderBrushSubtle}"
+                    BorderThickness="1" CornerRadius="10" Padding="14,12" Margin="0,0,6,6">
+                <StackPanel>
+                    <Grid>
+                        <TextBlock Text="PROCESSEUR (CPU)" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource AccentBlue}"/>
+                        <TextBlock x:Name="CpuPctTxt" Text="0 %" FontSize="22" FontWeight="Bold" HorizontalAlignment="Right"
+                                   Foreground="{DynamicResource AccentBlue}"/>
+                    </Grid>
+                    <TextBlock x:Name="CpuNameTxt" Text="..." FontSize="12" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis" Margin="0,2,0,8"/>
+                    <ProgressBar x:Name="CpuBar" Height="8" Minimum="0" Maximum="100" Foreground="{DynamicResource AccentBlue}" Background="{DynamicResource BgCardAlt}" BorderThickness="0"/>
+                    <TextBlock x:Name="CpuMetaTxt" Text="Cœurs : - | Fréq : - | Processus : -" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" Margin="0,8,0,0"/>
+                </StackPanel>
+            </Border>
+
+            <!-- RAM -->
+            <Border Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderBrushSubtle}"
+                    BorderThickness="1" CornerRadius="10" Padding="14,12" Margin="6,0,0,6">
+                <StackPanel>
+                    <Grid>
+                        <TextBlock Text="MÉMOIRE (RAM)" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource AccentPurple}"/>
+                        <TextBlock x:Name="RamPctTxt" Text="0 %" FontSize="22" FontWeight="Bold" HorizontalAlignment="Right"
+                                   Foreground="{DynamicResource AccentPurple}"/>
+                    </Grid>
+                    <TextBlock x:Name="RamDetailTxt" Text="0,0 / 0,0 Go" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,8"/>
+                    <ProgressBar x:Name="RamBar" Height="8" Minimum="0" Maximum="100" Foreground="{DynamicResource AccentPurple}" Background="{DynamicResource BgCardAlt}" BorderThickness="0"/>
+                    <TextBlock x:Name="RamMetaTxt" Text="Disponible : - Go | Validée : - Go" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" Margin="0,8,0,0"/>
+                </StackPanel>
+            </Border>
+
+            <!-- GPU -->
+            <Border Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderBrushSubtle}"
+                    BorderThickness="1" CornerRadius="10" Padding="14,12" Margin="0,6,6,0">
+                <StackPanel>
+                    <Grid>
+                        <TextBlock Text="CARTE GRAPHIQUE (GPU)" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource AccentGreen}"/>
+                        <TextBlock x:Name="GpuPctTxt" Text="0 %" FontSize="22" FontWeight="Bold" HorizontalAlignment="Right"
+                                   Foreground="{DynamicResource AccentGreen}"/>
+                    </Grid>
+                    <TextBlock x:Name="GpuNameTxt" Text="..." FontSize="12" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis" Margin="0,2,0,8"/>
+                    <ProgressBar x:Name="GpuBar" Height="8" Minimum="0" Maximum="100" Foreground="{DynamicResource AccentGreen}" Background="{DynamicResource BgCardAlt}" BorderThickness="0"/>
+                    <TextBlock x:Name="GpuMetaTxt" Text="VRAM : - | Temp : - | Ventilo : -" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" Margin="0,8,0,0"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Disk & Network -->
+            <Border Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderBrushSubtle}"
+                    BorderThickness="1" CornerRadius="10" Padding="14,12" Margin="6,6,0,0">
+                <StackPanel>
+                    <Grid>
+                        <TextBlock Text="DISQUES &amp; RÉSEAU" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource AccentAmber}"/>
+                        <TextBlock x:Name="DiskPctTxt" Text="0 %" FontSize="22" FontWeight="Bold" HorizontalAlignment="Right"
+                                   Foreground="{DynamicResource AccentAmber}"/>
+                    </Grid>
+                    <TextBlock x:Name="DiskRwTxt" Text="Lect : 0 Mo/s | Écr : 0 Mo/s" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,8"/>
+                    <ProgressBar x:Name="DiskBar" Height="8" Minimum="0" Maximum="100" Foreground="{DynamicResource AccentAmber}" Background="{DynamicResource BgCardAlt}" BorderThickness="0"/>
+                    <TextBlock x:Name="NetMetaTxt" Text="Réseau : ↓ 0 Ko/s | ↑ 0 Ko/s" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" Margin="0,8,0,0"/>
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+
+        <!-- Footer -->
+        <Grid Grid.Row="3">
+            <TextBlock x:Name="FooterTxt" VerticalAlignment="Center" FontSize="11.5" Foreground="{DynamicResource TextSecondary}"
+                       Text="Ouvrez 'PC Monitor Pro' sur votre Wii U GamePad pour afficher le tableau de bord en direct."/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Réduire (Horloge)" Style="{StaticResource ModernBtn}" Click="HideTrayBtn_Click" Margin="0,0,8,0"/>
+                <Button Content="Quitter" Style="{StaticResource PrimaryBtn}" Click="QuitBtn_Click"/>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>
