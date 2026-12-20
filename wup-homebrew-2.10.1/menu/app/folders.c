@@ -173,8 +173,9 @@ static const known_t k_known[] = {
     /* Multimedia (2) */
     { "piano",          FOLDER_MULTIMEDIA }, { "synth",       FOLDER_MULTIMEDIA },
     { "sketchpad",      FOLDER_MULTIMEDIA }, { "paint",       FOLDER_MULTIMEDIA },
-    /* Utilities (4) */
+    /* Utilities (5) */
     { "pc_stream",      FOLDER_UTILITIES }, { "pcstream",     FOLDER_UTILITIES },
+    { "tv_remote",      FOLDER_UTILITIES }, { "tvremote",     FOLDER_UTILITIES },
     { "moonlight",      FOLDER_UTILITIES },
     { "horloge",        FOLDER_UTILITIES }, { "deskclock",    FOLDER_UTILITIES }, { "clock", FOLDER_UTILITIES },
     { "heliotrack",     FOLDER_UTILITIES },

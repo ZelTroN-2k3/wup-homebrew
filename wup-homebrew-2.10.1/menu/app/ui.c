@@ -162,7 +162,7 @@ static void show(void) {                           /* build stack[depth] again a
     if (nfc_opened && stack[depth] != nfc_screen) nfc_leave();
     { int need = stack[depth] == kb_screen || stack[depth] == diag_screen || stack[depth] == pc_upd_screen || stack[depth] == nfc_screen || stack[depth] == quick_screen;
       int want_dbg = 0;
-      for (int k = 0; k <= depth; k++) { need |= remote_owns(stack[k]); want_dbg |= (stack[k] == pc_wait_screen); }
+      for (int k = 0; k <= depth; k++) { want_dbg |= (stack[k] == pc_wait_screen); }
       menu_dbg_temp(want_dbg);
       wup_lvgl_touch_enable(touch_active() || need); }
     stack[depth](scr);
@@ -2134,6 +2134,33 @@ static void stream_open(void) {
     if (err) wup_alert(TR("PC Stream Can't Be Opened", "Impossible d'ouvrir PC Stream"), err, "OK", NULL, NULL, 0);
 }
 
+/* ---- TV Remote Pro shortcut (TV): launches the dedicated TV Remote Pro .wup app directly (saving ~25 KB inside the menu),
+   or invites the user to install it from + Store if not installed yet. */
+static void remote_open(void) {
+    static const char *const CANDS[] = { "/apps/tv_remote_pro/tv_remote_pro.wup", "/apps/tv_remote_pro.wup" };
+    const char *found = NULL;
+    for (int i = 0; i < apps_count; i++) {
+        if (strstr(apps_list[i].path, "tv_remote_pro.wup") || strcmp(apps_list[i].name, "TV Remote Pro") == 0) {
+            found = apps_list[i].path;
+            break;
+        }
+    }
+    if (!found) {
+        for (int i = 0; i < 2; i++) {
+            if (fs_filesize(CANDS[i]) > 0) { found = CANDS[i]; break; }
+        }
+    }
+    if (!found) {
+        wup_alert(TR("TV Remote Pro Not Installed", "TV Remote Pro non installé"),
+                  TR("Install the dedicated TV Remote Pro app from + Store (Utilities) or via WUP Manager.exe.",
+                     "Installez l'application dédiée TV Remote Pro depuis le + Store (dossier Utilities) ou WUP Manager.exe."),
+                  TR("Open + Store", "Ouvrir + Store"), TR("Cancel", "Fermer"), store_open, 0);
+        return;
+    }
+    const char *err = menu_start(found);
+    if (err) wup_alert(TR("TV Remote Pro Can't Be Opened", "Impossible d'ouvrir TV Remote Pro"), err, "OK", NULL, NULL, 0);
+}
+
 /* ---- the Netloader: an app sent from a computer (tools/wuplink.py). One thing in the middle of the screen: a
    symbol, a line saying what is happening, a smaller one below it, and the bar while an app arrives. */
 static lv_obj_t *nl_icon, *nl_title, *nl_sub, *nl_bar;
@@ -3293,11 +3320,7 @@ void ui_step(void) {
         wup_alert_step(pressed);
         return;
     }
-    if (remote_owns(stack[depth])) {               /* the TV remote: touch only; TV closes it, B goes back */
-        if (pressed & WUP_TV) { ui_home(); return; }
-        pressed &= WUP_B;
-    }
-    if (!depth && (pressed & WUP_TV)) { push(remote_screen); return; }
+    if (!depth && (pressed & WUP_TV)) { remote_open(); return; }
     if (pressed & WUP_A) { sound_click(); ui_haptic(); }
     {                                              /* the keyboard: a click for each key the selection moves to (held: each repeat) */
         static uint32_t kb_sel; static int on_kb;

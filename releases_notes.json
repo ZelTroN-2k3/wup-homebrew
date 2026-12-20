@@ -1,4 +1,9 @@
 {
+  "2.10.12": {
+    "title": "Homebrew Menu allégé (447 Ko, heap 530 Ko) & Raccourci [TV] vers TV Remote Pro",
+    "date": "2026-12-20",
+    "notes": "- Retrait de l'ancienne Télécommande TV embarquée du firmware (+29 Ko de RAM libre -> heap porté à 530 Ko, image Homebrew Menu allégée à 447 Ko)\n- Le bouton physique [TV] à l'accueil lance désormais directement la nouvelle application dédiée TV Remote Pro (tv_remote_pro.wup, disponible dans + Store > Utilities)\n- TV Remote Pro : pilotage complet par boutons physiques du GamePad (Croix/Stick, A, B, L/R Volume, ZL/ZR Chaînes, X Muet, Y Source), pavé numérique 123, touches Multimédia & 4 boutons couleur Rouge/Vert/Jaune/Bleu, 6 macros multi-appareils éditables, Scanner universel Power (TV-B-Gone), 29 appareils préprogrammés (Europe/Monde, Box, Barres de son, 7 protocoles IR) et 12 télécommandes personnalisées par apprentissage IR (import auto /config/learned0..7)"
+  },
   "2.10.11": {
     "title": "Icônes des 9 dossiers complètes (App Store & Accueil Dossiers)",
     "date": "2026-12-20",
