@@ -89,6 +89,8 @@
   const ICO_CHEV = '<svg class="lang-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
   const ICO_SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.2M12 19.8V22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2 12h2.2M19.8 12H22M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg>';
   const ICO_MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg>';
+  const ICO_MENU = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+  const ICO_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 
   document.querySelectorAll('header nav a[data-i18n]').forEach(a => {
     const k = a.getAttribute('data-i18n');
@@ -98,6 +100,46 @@
     a.removeAttribute('data-i18n');
     a.innerHTML = `${ico}<span data-i18n="${k}">${txt}</span>`;
   });
+
+  /* Mobile collapsible navigation drawer (<= 768px) */
+  const hdrEl = document.querySelector('header');
+  const navEl = document.querySelector('header nav');
+  const hdrTools = document.querySelector('header .hdr-tools');
+  let navToggle = null;
+  const setNavOpen = open => {
+    if (!hdrEl || !navToggle) return;
+    hdrEl.classList.toggle('nav-open', open);
+    navToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    navToggle.innerHTML = open ? ICO_X : ICO_MENU;
+  };
+  if (hdrEl && navEl && hdrTools) {
+    navToggle = document.createElement('button');
+    navToggle.type = 'button';
+    navToggle.className = 'nav-toggle';
+    navToggle.setAttribute('aria-label', 'Menu');
+    navToggle.setAttribute('aria-expanded', 'false');
+    navToggle.innerHTML = ICO_MENU;
+    hdrTools.appendChild(navToggle);
+    navToggle.addEventListener('click', e => {
+      e.stopPropagation();
+      const willOpen = !hdrEl.classList.contains('nav-open');
+      if (willOpen && langDrop && langDrop.classList.contains('open')) {
+        langDrop.classList.remove('open');
+        if (langTrigger) langTrigger.setAttribute('aria-expanded', 'false');
+      }
+      setNavOpen(willOpen);
+    });
+    navEl.querySelectorAll('a').forEach(a => a.addEventListener('click', () => setNavOpen(false)));
+    document.addEventListener('click', e => {
+      if (hdrEl.classList.contains('nav-open') && !hdrEl.contains(e.target)) setNavOpen(false);
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && hdrEl.classList.contains('nav-open')) setNavOpen(false);
+    });
+    window.addEventListener('resize', () => {
+      if (window.innerWidth > 768 && hdrEl.classList.contains('nav-open')) setNavOpen(false);
+    });
+  }
 
   /* Transform .lang-bar into a compact accordion dropdown button on the right of the topbar */
   let langDrop = null, langTrigger = null;
@@ -131,6 +173,7 @@
     };
     langTrigger.addEventListener('click', e => {
       e.stopPropagation();
+      if (!langDrop.classList.contains('open')) setNavOpen(false);
       setDropOpen(!langDrop.classList.contains('open'));
     });
     document.addEventListener('click', e => {
