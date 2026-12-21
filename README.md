@@ -27,7 +27,7 @@
   <a href="#-aperçu-du-homebrew-menu">📸 Captures GamePad</a> •
   <a href="#-outils-pc-windows-pro">🖥 Outils PC Pro</a> •
   <a href="#-catalogue--store-40-applications--9-dossiers">🎮 40 Apps &amp; Store</a> •
-  <a href="#-installation-matérielle-uart-sans-console-wii-u">🔧 Montage UART</a> •
+  <a href="#-installation-2-méthodes-au-choix">🔧 Installation (2 méthodes)</a> •
   <a href="#-démarrage-rapide">🚀 Démarrage rapide</a>
 </p>
 
@@ -192,7 +192,57 @@ Préconfiguré sur **`https://freelance-addons.net/wup/store`** — appuyez simp
 
 ---
 
-## 🔧 Installation matérielle UART (sans console Wii U)
+## 🔧 Installation (2 méthodes au choix)
+
+Deux façons d'installer **wup-homebrew** en dual-boot sécurisé sur votre Wii U GamePad — puis toutes les mises à jour suivantes se font **100 % en Wi-Fi** (OTA ou `WUP Manager.exe`).
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3 align="center">Méthode 1 • Avec console Wii U</h3>
+      <p align="center"><sub>Aroma / Tiramisu 5.5.x • Carte SD • Sans soudure (~2 min)</sub></p>
+      <p align="center"><img src="wup-homebrew-2.10.1/website/img/method1-wiiu.svg" alt="Méthode 1 — Carte SD + Console Wii U communiquant avec le GamePad"></p>
+      <p><b>Installation logicielle rapide :</b> copiez <code>homebrew_menu_installer.wuhb</code> dans <code>sd:/wiiu/apps/</code>, lancez <b>Install</b> depuis la Wii U, puis allumez le GamePad en maintenant <b>A</b>.</p>
+      <p align="center"><a href="https://freelance-addons.net/wup/install.html#method-wiiu"><b>Guide complet Méthode 1 →</b></a></p>
+    </td>
+    <td width="50%" valign="top">
+      <h3 align="center">Méthode 2 • Sans console Wii U (Matériel)</h3>
+      <p align="center"><sub>CH340G 2,8 V • Pont 1 kΩ / 3,3 kΩ • Dump Flash 32 Mio</sub></p>
+      <p align="center"><img src="wup-homebrew-2.10.1/website/img/method2-no-wiiu.svg" alt="Méthode 2 — Sans console Wii U ni carte SD, flash direct UART"></p>
+      <p><b>Installation matérielle autonome :</b> démontage, soudures plates sur les 5 pads UART, adaptation <b>2,8 V</b> (<code>2,753 V</code> mesurés), sauvegarde intégrale <b>32 Mio</b> + EEPROM et flash CFW vérifié.</p>
+      <p align="center"><a href="https://freelance-addons.net/wup/install.html#uart-mod"><b>Guide matériel complet Méthode 2 →</b></a></p>
+    </td>
+  </tr>
+</table>
+
+### Méthode 1 — Installation logicielle via console Wii U (Aroma / Tiramisu)
+
+<p align="center">
+  <img src="wup-homebrew-2.10.1/website/img/wiiu-install-flow.svg" alt="Schéma d'installation initiale via console Wii U (Aroma / Tiramisu)" width="100%">
+</p>
+
+1. **Copier l'installeur sur la carte SD** : placez `homebrew_menu_installer.wuhb` dans `sd:/wiiu/apps/` *(supprimez d'abord une ancienne v1 si elle était installée)*.
+2. **Lancer depuis la Wii U** : choisissez **Install** puis appuyez sur **`A`** (le firmware s'écrit sur la banque secondaire et ne bascule qu'après vérification CRC-32 complète).
+3. **Premier démarrage** : éteignez le GamePad, rallumez-le en maintenant **`A`** pour lancer le **Boot-Screen & Homebrew Menu**, puis configurez votre **Wi-Fi 5 GHz** dans *Réglages › Réseau*.
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="wup-homebrew-2.10.1/website/img/install-step1-sd.svg" alt="Étape 1 — Carte SD Wii U"><br>
+      <sub><b>1. Carte SD</b> • <code>sd:/wiiu/apps/</code></sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="wup-homebrew-2.10.1/website/img/install-step2-installer.svg" alt="Étape 2 — Installeur Wii U"><br>
+      <sub><b>2. Installeur Wii U</b> • <code>Install + [A]</code></sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="wup-homebrew-2.10.1/website/img/install-step3-boot-a.webp" alt="Étape 3 — Maintenir A au démarrage"><br>
+      <sub><b>3. Maintenir [A]</b> • Boot-Screen &amp; Wi-Fi</sub>
+    </td>
+  </tr>
+</table>
+
+### Méthode 2 — Installation matérielle UART (sans console Wii U)
 
 Installation réalisée directement sur un Wii U GamePad autonome (WUP-010) sans console Wii U : démontage, soudures plates sur les 5 pads UART (`P14` / `TP128`), adaptation logique **2,8 V** via pont diviseur **`1 kΩ / 3,3 kΩ`** (`3,653 V → 2,753 V` mesurés, test loopback 16 Ko `0` erreur), sauvegarde intégrale Flash **32 Mio** + EEPROM UIC, puis flash dual-boot vérifié par CRC-32.
 
