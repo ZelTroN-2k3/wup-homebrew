@@ -79,8 +79,11 @@ h3{font-size:18px;font-weight:600;margin:0 0 6px}
 p{margin:0 0 15px;max-width:66ch}
 .small{font-size:14px;color:var(--sub)}
 
-.hero{display:grid;grid-template-columns:.92fr 1.28fr;gap:38px;align-items:center;padding:48px 0 56px}
-.hero p{font-size:18px;color:var(--sub)}
+.hero{display:grid;grid-template-columns:.95fr 1.25fr;column-gap:40px;row-gap:26px;align-items:center;padding:42px 0 54px}
+.hero-top{grid-column:1 / -1}
+.hero-top h1{font-size:clamp(26px,3.3vw,40px);line-height:1.14;margin:0;max-width:none;text-wrap:pretty}
+.hero-copy p{font-size:17.5px;color:var(--sub)}
+.hero-copy .small{font-size:14px}
 
 /* Studio Wii U GamePad Hero Carousel */
 .hero-pad{display:flex;flex-direction:column;gap:10px}
