@@ -1,4 +1,14 @@
 {
+  "2.10.15": {
+    "title": "Galerie de 4 styles Boot-Screen animés (Wii U, BIOS, Rétro Pixel, Néon Cyberwave)",
+    "date": "2026-12-21",
+    "notes": "- 4 styles de Boot-Screen animés 60 FPS intégrés dans le firmware (/config/boot_style) : Moderne Wii U, BIOS / Terminal technique (séquence POST ARM926EJ-S), Rétro Pixel 8-bit (étoiles, grille perspective et logo pixel-art rebondissant) et Néon Cyberwave (soleil Synthwave et laser néon)\n- Nouveau sélecteur « Style du Boot-Screen » dans Réglages › Apparence (avec aperçu instantané du style choisi)\n- Onglet Boot-Screen de la Console Web enrichi : galerie interactive des 4 styles intégrés, changement de durée en 1 clic (/api/bootscreen/style & /api/bootscreen/dur) et import d'image perso PNG/JPG/WebP/BMP\n- Inclut la capture d'écran 1 clic (/api/screenshot) de la v2.10.14"
+  },
+  "2.10.14": {
+    "title": "Capture d'écran 1 clic (/api/screenshot) dans la Console Web",
+    "date": "2026-12-21",
+    "notes": "- Nouvel endpoint HTTP GET /api/screenshot dans la Console Web locale (port 80) : streaming direct en BMP 24 bits 854×480 depuis le framebuffer affiché du GamePad (zéro allocation RAM supplémentaire)\n- Nouveau bouton « Capture » dans la barre supérieure de la Console Web (http://<IP>) : aperçu instantané de l'écran du GamePad sur PC, réactualisation en 1 clic, téléchargement direct en PNG (conversion sans perte dans le navigateur) ou BMP natif"
+  },
   "2.10.13": {
     "title": "Boot-Screen animé & personnalisable (durée réglable + Console Web)",
     "date": "2026-12-21",

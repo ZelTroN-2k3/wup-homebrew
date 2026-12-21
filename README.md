@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="wup-homebrew-2.10.1/website/img/hero-gamepad-bootscreen.png" alt="Wii U GamePad affichant le Boot-Screen wup-homebrew v2.10.13" width="100%">
+<img src="wup-homebrew-2.10.1/website/img/hero-gamepad-bootscreen.png" alt="Wii U GamePad affichant le Boot-Screen wup-homebrew v2.10.15" width="100%">
 
 <br><br>
 
@@ -12,21 +12,21 @@
 
 <p>
   <a href="https://github.com/ZelTroN-2k3/wup-homebrew/releases/latest">
-    <img src="https://img.shields.io/badge/Release-v2.10.13-0096C8?style=for-the-badge&logo=github" alt="Release v2.10.13">
+    <img src="https://img.shields.io/badge/Release-v2.10.15-0096C8?style=for-the-badge&logo=github" alt="Release v2.10.15">
   </a>
   <a href="https://freelance-addons.net/wup/">
     <img src="https://img.shields.io/badge/Portail_%26_Store-freelance--addons.net%2Fwup-0ea5e9?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Portail Web">
   </a>
-  <img src="https://img.shields.io/badge/%2B_Store-40_Apps_%E2%80%A2_9_Dossiers-10b981?style=for-the-badge" alt="40 Apps 9 Dossiers">
+  <img src="https://img.shields.io/badge/%2B_Store-44_Apps_%E2%80%A2_9_Dossiers-10b981?style=for-the-badge" alt="44 Apps 9 Dossiers">
   <img src="https://img.shields.io/badge/Windows-.NET_8_WPF_Pro-2563eb?style=for-the-badge&logo=windows&logoColor=white" alt="Windows .NET 8 WPF">
   <img src="https://img.shields.io/badge/Licence-GPL--3.0-6366f1?style=for-the-badge" alt="GPL-3.0">
 </p>
 
 <p>
-  <a href="#-nouveautés-v21013">✨ Nouveautés</a> •
+  <a href="#-nouveautés-v21015">✨ Nouveautés</a> •
   <a href="#-aperçu-du-homebrew-menu">📸 Captures GamePad</a> •
   <a href="#-outils-pc-windows-pro">🖥 Outils PC Pro</a> •
-  <a href="#-catalogue--store-40-applications--9-dossiers">🎮 40 Apps &amp; Store</a> •
+  <a href="#-catalogue--store-44-applications--9-dossiers">🎮 44 Apps &amp; Store</a> •
   <a href="#-installation-2-méthodes-au-choix">🔧 Installation (2 méthodes)</a> •
   <a href="#-démarrage-rapide">🚀 Démarrage rapide</a>
 </p>
@@ -35,12 +35,16 @@
 
 ---
 
-## ✨ Nouveautés `v2.10.13`
+## ✨ Nouveautés `v2.10.15`
 
-- **Boot-Screen animé & personnalisable** : écran de démarrage moderne *« Wii U Homebrew »* (grand logo `U` anti-aliasé 4×4, halos concentriques, barre d'accent lumineuse et badge version) synchronisé avec le carillon sonore et la respiration progressive de la **LED HOME**, adapté au thème **Clair / Sombre** et aux **6 couleurs d'accent**.
-- **Durée réglable & image perso `/config/boot.bmp`** : dans *Réglages › Apparence*, choisissez **`1 s / 2 s / 4 s / 6 s / Jusqu'à appui`**, lancez un **Aperçu** ou passez à tout moment (`A / B / + / - / HOME` ou tactile). Envoyez n'importe quelle image (PNG, JPG, WebP, BMP) depuis le nouvel onglet **Boot-Screen** de la Console Web locale (`http://<IP>`).
-- **Homebrew Menu rapide et complet** (`472 Ko`, `468 Ko` de heap libre) : **9 dossiers colorés** avec pastilles de compteurs, **40 applications** prêtes dans le `+ Store`, Console Web HTTP/1.1 Keep-Alive (4 onglets), flash Wi-Fi `fcrc` (~19 s) et raccourcis directs **`-` (PC Stream Pro)** et **`TV` (TV Remote Pro)**.
-- **3 logiciels Windows .NET 8 WPF Pro** : **[WUP Manager.exe](WUP%20Manager.exe)**, **[WUP PC Stream.exe](WUP%20PC%20Stream.exe)** (60 FPS DXGI + x264 AVX2 + audio WASAPI) et **[WUP PC Monitor.exe](WUP%20PC%20Monitor.exe)** (télémétrie PC temps réel UDP `28820`).
+- **Galerie de 4 styles Boot-Screen animés (60 FPS + carillon + LED HOME)** : choisissez dans *Réglages › Apparence* ou depuis la Console Web entre **Moderne Wii U**, **BIOS / Terminal** (POST technique ARM926EJ-S), **Rétro Pixel 8-bit** et **Néon Cyberwave** — durée réglable (`1 s / 2 s / 4 s / 6 s / Jusqu'à appui`) + import d'image perso `/config/boot.bmp` (PNG/JPG/WebP/BMP).
+- **Capture d'écran en 1 clic depuis la Console Web (`/api/screenshot`)** : bouton **Capture** directement dans la barre de `http://<IP>` avec aperçu temps réel 854×480 et téléchargement instantané en **PNG sans perte** ou **BMP** (zéro allocation RAM supplémentaire).
+- **4 nouvelles applications Pro dans le `+ Store` (44 apps au total)** :
+  - **🎛 WUP Stream Deck Pro** (+ compagnon **[WUP Stream Deck Pro.exe](WUP%20Stream%20Deck%20Pro.exe)**) : Macro Pad tactile 15 touches × 4 pages (60 macros OBS, Audio/Médias, Dev/Laragon, Windows).
+  - **🏠 Smart Home Pro** : Dashboard Dock Météo 5 jours Open-Meteo HTTPS + 12 tuiles Domotique **HTTP / Home Assistant / MQTT 3.1.1 / ESP32** + Mode Nuit Chevet.
+  - **📻 WUP Web Radio** : station Web Radio Wi-Fi autonome MP3 48 kHz (décodeur fixe-point Helix ARM9, 16 stations FR/Electro/Lo-Fi/Jazz + URL perso, métadonnées ICY, égaliseur 16 bandes & Mode Nuit).
+  - **🏷 NFC Studio Pro** : inspecteur NFC-A (NTAG213/215/216, badges, CB UID/ATQA/SAK, Amiibo), lecteur/écrivain NDEF (URL, Wi-Fi, texte), vue Hexa par pages, coffre `/nfc/` & Mode Démo.
+- **Mode vraie manette Xbox 360 (ViGEm / XInput) dans [WUP PC Stream.exe](WUP%20PC%20Stream.exe) v2.1** : sticks analogiques 16-bit, gâchettes LT/RT, bouton Xbox Guide (`TV`) et **vrai retour de force vibrant** dans Steam et tous les jeux PC !
 
 ---
 
@@ -73,25 +77,34 @@
 
 ## 🖥 Outils PC Windows Pro
 
-Trois applications natives Windows (**.NET 8 WPF**, exécutables autonomes) conçues sur mesure pour piloter, diffuser et surveiller votre PC depuis le Wii U GamePad sans aucun câble.
+Quatre applications natives Windows (**.NET 8 WPF**, exécutables autonomes) conçues sur mesure pour piloter, diffuser, automatiser et surveiller votre PC depuis le Wii U GamePad sans aucun câble.
 
 <table>
   <tr>
-    <td width="33%" valign="top">
+    <td width="50%" valign="top">
       <h3 align="center">WUP Manager.exe</h3>
       <p align="center"><sub>v1.2.0 • 5 Langues • Sombre/Clair + 6 Accents</sub></p>
       <img src="wup-homebrew-2.10.1/website/img/tools/wup-manager-fw.webp" alt="WUP Manager.exe — Firmware &amp; Mise à jour">
       <p><b>Centre de contrôle tout-en-un :</b> flash Wi-Fi ultra-rapide (<code>~19 s</code> via <code>fcrc</code>), Netloader <code>.wup</code> par glisser-déposer, explorateur FTP, sauvegarde <code>/save</code>, recompilation 1 clic, générateur Release + Store (<code>dist-web/</code>), émulateur <code>wup-emu</code> et outils câble UART.</p>
       <p align="center"><a href="https://freelance-addons.net/wup/wup-manager.html"><b>Voir les captures &amp; le guide →</b></a></p>
     </td>
-    <td width="33%" valign="top">
+    <td width="50%" valign="top">
       <h3 align="center">WUP PC Stream.exe Pro</h3>
-      <p align="center"><sub>v2.0.0 • DXGI GPU + x264 AVX2 + WASAPI</sub></p>
-      <img src="wup-homebrew-2.10.1/website/img/tools/wup-pc-stream-main.webp" alt="WUP PC Stream.exe Pro">
-      <p><b>Streaming PC 60 FPS :</b> diffuse votre écran ou une fenêtre navigateur (jeux Web Laragon, Brave, Chrome, YouTube) en H.264 matériel 854×480 + audio 48 kHz, avec retour tactile absolu, 4 profils clavier, visualiseur live boutons/sticks, vibreur et curseur luminosité.</p>
+      <p align="center"><sub>v2.1.0 • DXGI GPU + x264 AVX2 + WASAPI + Xbox 360 ViGEm</sub></p>
+      <img src="wup-homebrew-2.10.1/website/img/tools/wup-pc-stream-main.webp" alt="WUP PC Stream.exe Pro v2.1">
+      <p><b>Streaming PC 60 FPS &amp; Manette Xbox 360 :</b> diffuse votre écran ou une fenêtre de jeu en H.264 854×480 + audio 48 kHz, avec <b>mode vraie manette Xbox 360 (ViGEm/XInput + vibration)</b> pour Steam, 4 profils clavier/souris, tactile absolu et visualiseur live.</p>
       <p align="center"><a href="https://freelance-addons.net/wup/wup-pc-stream.html"><b>Voir les captures &amp; le guide →</b></a></p>
     </td>
-    <td width="33%" valign="top">
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3 align="center">WUP Stream Deck Pro.exe</h3>
+      <p align="center"><sub>v1.0.0 • Macro Pad UDP 28825 • 15 Touches × 4 Pages</sub></p>
+      <img src="wup-homebrew-2.10.1/website/img/tools/wup-stream-deck-main.webp" alt="WUP Stream Deck Pro.exe">
+      <p><b>Macro Pad PC tactile sans fil :</b> 60 touches personnalisables en direct (OBS Studio, Audio/Médias, Dev &amp; Laragon, Windows) avec éditeur visuel 5×3, 20 icônes, 6 types d'actions (Hotkey, Media, Program, URL, Text, System) et volume Windows live.</p>
+      <p align="center"><a href="https://freelance-addons.net/wup/wup-stream-deck.html"><b>Voir les captures &amp; le guide →</b></a></p>
+    </td>
+    <td width="50%" valign="top">
       <h3 align="center">WUP PC Monitor.exe Pro</h3>
       <p align="center"><sub>v1.0.0 • Agent UDP 28820 • Barre des tâches</sub></p>
       <img src="wup-homebrew-2.10.1/website/img/tools/wup-pc-monitor-dark.webp" alt="WUP PC Monitor.exe Pro">
@@ -124,7 +137,7 @@ Trois applications natives Windows (**.NET 8 WPF**, exécutables autonomes) con�
 
 ---
 
-## 🎮 Catalogue `+ Store` (40 Applications • 9 Dossiers)
+## 🎮 Catalogue `+ Store` (44 Applications • 9 Dossiers)
 
 Préconfiguré sur **`https://freelance-addons.net/wup/store`** — appuyez simplement sur **`+`** sur le GamePad pour parcourir les **9 dossiers** et installer en Wi-Fi.
 
@@ -174,7 +187,7 @@ Préconfiguré sur **`https://freelance-addons.net/wup/store`** — appuyez simp
 </table>
 
 <details>
-<summary><b>Voir la liste complète des 40 applications classées dans les 9 dossiers</b></summary>
+<summary><b>Voir la liste complète des 44 applications classées dans les 9 dossiers</b></summary>
 
 | Dossier | Nb | Applications incluses |
 |---|---:|---|
@@ -182,10 +195,10 @@ Préconfiguré sur **`https://freelance-addons.net/wup/store`** — appuyez simp
 | **Freeware** | 3 | **Tyrian 2000** (tactile + OPL2), **Prince of Persia** (SDLPoP), **Micropolis Pro v2.0** (SimCity Classic modernisé) |
 | **Games** | 5 | **Fruit Ninja** (tactile + gyro), **Mini Golf** (9 parcours), **Air Hockey 2J & Pong**, **Rhythm Pad** (48 kHz + LED tempo), **Tower Defense** (15 vagues) |
 | **Mini-games** | 11 | **2048**, **Casse-Briques**, **Démineur**, **Flappy Pad**, **Puissance 4 & Morpion**, **Simon Says** (micro + secousse), **Snake**, **Space Invaders**, **Sudoku**, **Tetris**, **Tilt Maze** |
-| **Utilities** | 6 | **PC Stream Pro**, **Moonlight**, **TV Remote Pro**, **TV Remote Free** (Freebox HID), **Horloge de bureau** (météo HTTPS), **HelioTrack S3 PRO** (SCADA ESP32-S3) |
+| **Utilities** | 9 | **Smart Home Pro** (Météo 5j Open-Meteo HTTPS + 12 tuiles HTTP/HA/MQTT/ESP32 + Mode Nuit), **WUP Stream Deck Pro** (Macro Pad PC sans fil 15 touches × 4 pages + `WUP Stream Deck Pro.exe`), **NFC Studio Pro** (inspecteur NFC-A, NDEF URL/Wi-Fi/Texte, hexa par pages, coffre `/nfc/`, Amiibo &amp; Démo), **PC Stream Pro**, **Moonlight**, **TV Remote Pro**, **TV Remote Free** (Freebox HID), **Horloge de bureau**, **HelioTrack S3 PRO** (SCADA ESP32-S3) |
 | **Softwares** | 2 | **RetroArch 1.19.1** (cœurs dynamiques **Gambatte** GB/GBC &amp; **QuickNES** NES), **Calc Pro** |
 | **System** | 2 | **PC Monitor Pro** (performances PC en direct), **WUP System Monitor v1.1** (batterie, Flash 8 Mo, test LCD, capteurs 9 axes) |
-| **Multimedia** | 2 | **Piano & Synthé tactile** (oscilloscope 48 kHz), **Sketchpad** (dessin au stylet + export BMP) |
+| **Multimedia** | 3 | **WUP Web Radio** (station Wi-Fi MP3 48 kHz fixe-point Helix, 16 stations FR/Electro/Lo-Fi/Jazz + URL perso, ICY &amp; égaliseur 16 bandes), **Piano & Synthé tactile** (oscilloscope 48 kHz), **Sketchpad** (dessin au stylet + export BMP) |
 | **Dev-Tools** | 1 | **Net Sensor Lab** (scanner LAN `/24`, ping/TCP, oscilloscope micro 48 kHz, niveau 2D &amp; traceur IMU) |
 
 </details>
@@ -277,7 +290,7 @@ Installation réalisée directement sur un Wii U GamePad autonome (WUP-010) sans
 
 | Dossier / Fichier | Description |
 |---|---|
-| **[`wup-homebrew-2.10.1/`](wup-homebrew-2.10.1/)** | Code source du firmware, du kernel ARM9, de `libwup`, du Homebrew Menu (`menu/`), des 40 apps (`apps/`, `wup-moonlight/`, `wup-retroarch/`), de l'émulateur `wup-emu` et du site vitrine multilingue (`website/`) |
+| **[`wup-homebrew-2.10.1/`](wup-homebrew-2.10.1/)** | Code source du firmware, du kernel ARM9, de `libwup`, du Homebrew Menu (`menu/`), des 44 apps (`apps/`, `wup-moonlight/`, `wup-retroarch/`), de l'émulateur `wup-emu` et du site vitrine multilingue (`website/`) |
 | **[`WUP Manager.exe`](WUP%20Manager.exe)** / **[`wup-manager/`](wup-manager/)** | Utilitaire Windows .NET 8 WPF tout-en-un (flash Wi-Fi &amp; UART, Netloader, FTP, recompilation, OTA, émulateur) |
 | **[`WUP PC Stream.exe`](WUP%20PC%20Stream.exe)** / **[`wup-pc-stream/`](wup-pc-stream/)** | Streamer PC 60 FPS (DXGI D3D11 + x264 AVX2 + audio WASAPI 48 kHz + retour tactile/clavier) |
 | **[`WUP PC Monitor.exe`](WUP%20PC%20Monitor.exe)** / **[`wup-pc-monitor/`](wup-pc-monitor/)** | Agent Windows temps réel UDP `28820` pour `PC Monitor Pro` sur le GamePad |

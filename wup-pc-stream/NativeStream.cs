@@ -16,6 +16,10 @@ public struct WupCoreStatus
     public int Lx, Ly, Rx, Ry;
     public int Touched, Tx, Ty;
     public int Volume;
+    public int VigemInstalled;
+    public int VigemActive;
+    public int VigemSlot;
+    public int VigemRumble;
     [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 160)]
     public string Status;
 }
@@ -41,6 +45,9 @@ public static class NativeStream
     public const uint BTN_R     = 0x0010;
     public const uint BTN_PLUS  = 0x0008;
     public const uint BTN_MINUS = 0x0004;
+    public const uint BTN_L3    = 0x10000;
+    public const uint BTN_R3    = 0x20000;
+    public const uint BTN_TV    = 0x40000;
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
     public static extern int wup_core_start(string? ip, int quality);
@@ -53,6 +60,9 @@ public static class NativeStream
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     public static extern void wup_core_set_profile(int profile);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern int wup_core_refresh_vigem();
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     public static extern void wup_core_set_options(int touch, int audio, int aspect, int cursor);

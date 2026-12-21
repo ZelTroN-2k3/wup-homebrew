@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>WUP Stream Deck Pro</AssemblyName>
+    <RootNamespace>WupStreamDeck</RootNamespace>
+    <ApplicationIcon>wup_stream_deck.ico</ApplicationIcon>
+    <PublishSingleFile>true</PublishSingleFile>
+    <SelfContained>false</SelfContained>
+    <_RequiresILLinkPack>false</_RequiresILLinkPack>
+    <Version>1.0.0</Version>
+    <Company>ZelTroN-2k3</Company>
+    <Product>WUP Stream Deck Pro</Product>
+    <Description>Compagnon Windows Macro Pad sans fil (Stream Deck tactile 15 touches x 4 pages) pour Wii U GamePad</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="wup_stream_deck.png" />
+    <Resource Include="wup_stream_deck.ico" />
+  </ItemGroup>
+</Project>

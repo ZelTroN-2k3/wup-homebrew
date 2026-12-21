@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 using System.Windows;
@@ -79,6 +80,26 @@ public partial class MainWindow : Window
             new("L / R",                "Page Précédente  /  Page Suivante"),
             new("ZL / ZR",              "Clic Droit  /  Clic Gauche"),
             new("+ / −",                "Entrée  /  Échap  (HOME = Menu Stream)"),
+        ],
+        [
+            new("Sticks L & R",         "Sticks analogiques Xbox 360 16-bit (Zone morte 6%)"),
+            new("Croix directionnelle", "D-Pad Xbox 360 (↑ ↓ ← →)"),
+            new("B / A  (position Xbox)","Xbox A (Bas)  /  Xbox B (Droite)"),
+            new("Y / X  (position Xbox)","Xbox X (Gauche)  /  Xbox Y (Haut)"),
+            new("L / R  &  ZL / ZR",    "LB / RB  &  Gâchettes LT / RT (0–255)"),
+            new("L3 / R3",              "Clic Stick Gauche (LS)  /  Stick Droit (RS)"),
+            new("+ / − / TV",           "Start  /  Back  /  Bouton Xbox Guide (Steam)"),
+            new("Retour de force",      "Vibration XInput → Moteur GamePad Wii U en direct !"),
+        ],
+        [
+            new("Sticks L & R",         "Sticks analogiques Xbox 360 16-bit (Zone morte 6%)"),
+            new("Croix directionnelle", "D-Pad Xbox 360 (↑ ↓ ← →)"),
+            new("A / B  (direct)",      "Xbox A  /  Xbox B (lettres identiques)"),
+            new("X / Y  (direct)",      "Xbox X  /  Xbox Y (lettres identiques)"),
+            new("L / R  &  ZL / ZR",    "LB / RB  &  Gâchettes LT / RT (0–255)"),
+            new("L3 / R3",              "Clic Stick Gauche (LS)  /  Stick Droit (RS)"),
+            new("+ / − / TV",           "Start  /  Back  /  Bouton Xbox Guide (Steam)"),
+            new("Retour de force",      "Vibration XInput → Moteur GamePad Wii U en direct !"),
         ]
     ];
 
@@ -87,7 +108,9 @@ public partial class MainWindow : Window
         "Jeu Web : Flèches + Espace / Entrée / Shift / Échap",
         "Jeu Web : ZQSD + Souris (AZERTY)",
         "Jeu Web : WASD + Souris (QWERTY)",
-        "Bureau / Navigation Web (Tactile & Souris)"
+        "Bureau / Navigation Web (Tactile & Souris)",
+        "Manette Xbox 360 (ViGEm / XInput — Disposition Xbox B→A, A→B)",
+        "Manette Xbox 360 (ViGEm / XInput — Disposition Nintendo A→A, B→B)"
     ];
 
     public MainWindow()
@@ -136,7 +159,7 @@ public partial class MainWindow : Window
         _loading = true;
         IpBox.Text = _cfg.Ip;
         QualityCmb.SelectedIndex = Math.Clamp(_cfg.Quality, 0, 2);
-        ProfileCmb.SelectedIndex = Math.Clamp(_cfg.Profile, 0, 3);
+        ProfileCmb.SelectedIndex = Math.Clamp(_cfg.Profile, 0, 5);
         TouchChk.IsChecked = _cfg.Touch;
         AudioChk.IsChecked = _cfg.Audio;
         AspectChk.IsChecked = _cfg.Aspect;
@@ -152,8 +175,12 @@ public partial class MainWindow : Window
         PreviewImg.Source = _previewBmp;
         _loading = false;
 
-        Log("WUP PC Stream Pro v2.0 prêt (DXGI GPU + x264 AVX2/SSE + WASAPI).");
+        Log("WUP PC Stream Pro v2.1 prêt (DXGI GPU + x264 AVX2 + WASAPI + Manette Xbox 360 ViGEm).");
         Log("Sur le GamePad : appuyez sur [-] dans le Homebrew Menu pour ouvrir Stream.");
+        if (NativeStream.wup_core_refresh_vigem() != 0)
+            Log("Pilote ViGEmBus détecté : les profils Manette Xbox 360 (Steam / XInput) sont prêts !");
+        else
+            Log("Info : installez ViGEmBus (bouton dans l'onglet Stream) pour activer le mode Manette Xbox 360.");
 
         _uiTimer.Start();
         if (_cfg.AutoStart) StartStreaming();
@@ -291,6 +318,44 @@ public partial class MainWindow : Window
             BattTxt.Text = "🔋 --";
         }
 
+        /* ViGEmBus / Xbox 360 live status */
+        bool vigemInst = st.VigemInstalled != 0;
+        bool vigemAct  = st.VigemActive != 0;
+        bool wantXbox  = _cfg.Profile >= 4;
+        if (vigemAct)
+        {
+            string slotStr = st.VigemSlot >= 0 ? $"Joueur #{st.VigemSlot + 1}" : "Active";
+            string rmbStr  = st.VigemRumble >= 24 ? " • 📳 Vibration" : "";
+            XboxDot.Fill = (Brush)FindResource("AccentGreen");
+            XboxPillTxt.Text = $"Xbox 360 : {slotStr}{rmbStr}";
+            VigemStatusTxt.Text = $"🟢 Manette Xbox 360 active ({slotStr})";
+            VigemStatusTxt.Foreground = (Brush)FindResource("AccentGreen");
+            VigemSubTxt.Text = st.VigemRumble >= 24
+                ? "Vibration XInput active → moteur GamePad Wii U !"
+                : "Reconnue nativement par Steam, Game Pass & tous les jeux XInput.";
+            VigemInstallBtn.Visibility = Visibility.Collapsed;
+        }
+        else if (vigemInst)
+        {
+            XboxDot.Fill = wantXbox ? (Brush)FindResource("AccentOrange") : new SolidColorBrush(Color.FromRgb(119, 126, 140));
+            XboxPillTxt.Text = wantXbox ? "Xbox 360 : Prête" : "ViGEmBus : OK";
+            VigemStatusTxt.Text = "🟢 Pilote ViGEmBus détecté";
+            VigemStatusTxt.Foreground = (Brush)FindResource("AccentGreen");
+            VigemSubTxt.Text = wantXbox
+                ? "La manette Xbox 360 virtuelle se branchera automatiquement au démarrage du stream."
+                : "Sélectionnez un profil « Manette Xbox 360 » ci-dessus pour Steam & jeux PC.";
+            VigemInstallBtn.Visibility = Visibility.Collapsed;
+        }
+        else
+        {
+            XboxDot.Fill = wantXbox ? (Brush)FindResource("AccentRed") : (Brush)FindResource("AccentOrange");
+            XboxPillTxt.Text = "ViGEmBus : Absent";
+            VigemStatusTxt.Text = "🟠 Pilote ViGEmBus requis (Mode Xbox 360)";
+            VigemStatusTxt.Foreground = (Brush)FindResource("AccentOrange");
+            VigemSubTxt.Text = "Installation unique (officiel Nefarius) pour émuler une vraie manette Xbox 360.";
+            VigemInstallBtn.Visibility = Visibility.Visible;
+        }
+
         /* Live Preview (~15 FPS: every 2nd UI tick when connected & checked) */
         if (conn && _cfg.Preview && _previewBmp != null)
         {
@@ -328,6 +393,9 @@ public partial class MainWindow : Window
         SetPad(PadZR, NativeStream.BTN_ZR);
         SetPad(PadPlus, NativeStream.BTN_PLUS);
         SetPad(PadMinus, NativeStream.BTN_MINUS);
+        SetPad(PadTV, NativeStream.BTN_TV);
+        SetPad(PadL3, NativeStream.BTN_L3);
+        SetPad(PadR3, NativeStream.BTN_R3);
 
         StickLTxt.Text = $"Stick Gauche : X={st.Lx,5}   Y={st.Ly,5}";
         StickRTxt.Text = $"Stick Droit  : X={st.Rx,5}   Y={st.Ry,5}";
@@ -434,16 +502,58 @@ public partial class MainWindow : Window
         SaveSettings();
     }
 
+    private void VigemRefreshBtn_Click(object sender, RoutedEventArgs e)
+    {
+        int ok = NativeStream.wup_core_refresh_vigem();
+        Log(ok != 0
+            ? "Pilote ViGEmBus détecté ! Le mode Manette Xbox 360 (Steam / XInput) est opérationnel."
+            : "Pilote ViGEmBus toujours non détecté. Si vous venez de l'installer, attendez 3 secondes et recliquez sur ↻.");
+    }
+
+    private void VigemInstallBtn_Click(object sender, RoutedEventArgs e)
+    {
+        var res = MessageBox.Show(
+            "Le pilote gratuit et open-source ViGEmBus (Nefarius) permet à Windows et Steam de reconnaître votre Wii U GamePad comme une véritable manette Xbox 360.\n\n" +
+            "• Oui : lancer l'installation automatique via Windows (winget install Nefarius.ViGEmBus)\n" +
+            "• Non : ouvrir la page officielle de téléchargement ViGEmBus (.exe) dans votre navigateur",
+            "Installer le pilote ViGEmBus (Xbox 360)",
+            MessageBoxButton.YesNoCancel,
+            MessageBoxImage.Question);
+
+        if (res == MessageBoxResult.Yes)
+        {
+            try
+            {
+                Log("Lancement de winget install Nefarius.ViGEmBus...");
+                Process.Start(new ProcessStartInfo("cmd.exe",
+                    "/k winget install --id Nefarius.ViGEmBus --accept-package-agreements --accept-source-agreements && echo. && echo Installation terminee ! Vous pouvez fermer cette fenetre et cliquer sur [↻] dans WUP PC Stream.")
+                {
+                    UseShellExecute = true
+                });
+            }
+            catch (Exception ex)
+            {
+                Log($"Erreur winget ({ex.Message}) — ouverture de la page officielle...");
+                Process.Start(new ProcessStartInfo("https://github.com/nefarius/ViGEmBus/releases/latest") { UseShellExecute = true });
+            }
+        }
+        else if (res == MessageBoxResult.No)
+        {
+            Process.Start(new ProcessStartInfo("https://github.com/nefarius/ViGEmBus/releases/latest") { UseShellExecute = true });
+            Log("Page officielle ViGEmBus ouverte. Une fois installé, cliquez sur [↻].");
+        }
+    }
+
     private void HelpBtn_Click(object sender, RoutedEventArgs e)
     {
         MessageBox.Show(
-            "WUP PC Stream Pro v2.0 — Guide rapide\n\n" +
+            "WUP PC Stream Pro v2.1 — Guide rapide\n\n" +
             "1. Sur le Wii U GamePad, ouvrez le Homebrew Menu et appuyez sur [-] pour lancer Stream (« Prêt à connecter »).\n" +
-            "2. Sur le PC, choisissez votre source (Écran complet ou fenêtre Brave / Chrome avec votre jeu Laragon).\n" +
-            "3. Choisissez le profil de touches (Flèches, ZQSD AZERTY, WASD ou Bureau) et cliquez sur Démarrer.\n" +
+            "2. Sur le PC, choisissez votre source (Écran complet ou fenêtre de jeu / navigateur).\n" +
+            "3. Choisissez un profil Clavier/Souris OU un profil Manette Xbox 360 (ViGEm / Steam / XInput avec sticks analogiques + gâchettes + vibration !).\n" +
             "4. Vous pouvez changer de fenêtre, de profil ou de thème en direct pendant le stream !\n" +
             "5. Appuyez sur HOME sur le GamePad pour mettre en pause ou déconnecter proprement.",
-            "Aide — WUP PC Stream Pro",
+            "Aide — WUP PC Stream Pro v2.1",
             MessageBoxButton.OK,
             MessageBoxImage.Information);
     }

@@ -24,6 +24,7 @@ static const uint32_t boot_accent_hex[6] = {
 /* Duration table in milliseconds (0 = stay until button press or touch) */
 static const int boot_dur_ms[BOOTSCREEN_DUR_COUNT] = { 1000, 2250, 4000, 6000, 0 };
 static int boot_dur_cached = -1;
+static int boot_style_cached = -1;
 
 int bootscreen_dur_get(void) {
     if (boot_dur_cached >= 0 && boot_dur_cached < BOOTSCREEN_DUR_COUNT) return boot_dur_cached;
@@ -51,6 +52,38 @@ const char *bootscreen_dur_label(int mode) {
     static const char *const fr[BOOTSCREEN_DUR_COUNT] = { "1 s", "2 s", "4 s", "6 s", "Jusqu'à appui" };
     if (mode < 0 || mode >= BOOTSCREEN_DUR_COUNT) mode = 1;
     return M.cfg.lang_fr ? fr[mode] : en[mode];
+}
+
+int bootscreen_style_get(void) {
+    if (boot_style_cached >= 0 && boot_style_cached < BOOTSCREEN_STYLE_COUNT) return boot_style_cached;
+    boot_style_cached = 0; /* default: Moderne Wii U */
+    if (M.fs_ok) {
+        uint8_t v = 0;
+        if (fs_read(BOOTSCREEN_STYLE_PATH, 0, &v, 1) == 1 && v < BOOTSCREEN_STYLE_COUNT)
+            boot_style_cached = (int)v;
+    }
+    return boot_style_cached;
+}
+
+void bootscreen_style_set(int style) {
+    if (style < 0 || style >= BOOTSCREEN_STYLE_COUNT) style = 0;
+    boot_style_cached = style;
+    if (M.fs_ok) {
+        uint8_t v = (uint8_t)style;
+        lfs_mkdir(&fs_lfs, "/config");
+        fs_write(BOOTSCREEN_STYLE_PATH, &v, 1);
+    }
+}
+
+const char *bootscreen_style_label(int style) {
+    static const char *const en[BOOTSCREEN_STYLE_COUNT] = {
+        "Modern Wii U", "BIOS / Terminal", "Retro Pixel", "Neon Cyberwave"
+    };
+    static const char *const fr[BOOTSCREEN_STYLE_COUNT] = {
+        "Moderne Wii U", "BIOS / Terminal", "Rétro Pixel", "Néon Cyberwave"
+    };
+    if (style < 0 || style >= BOOTSCREEN_STYLE_COUNT) style = 0;
+    return M.cfg.lang_fr ? fr[style] : en[style];
 }
 
 static uint32_t boot_accent_rgb(void) {
@@ -450,6 +483,330 @@ static void run_animated(int preview, int total_ms, unsigned *held, int *t_was) 
     gfx_fade(256, 0);
 }
 
+/* ---- Style 1: BIOS / Terminal Technical POST Boot-Screen */
+static void run_bios(int preview, int total_ms, unsigned *held, int *t_was) {
+    int hold_mode = total_ms <= 0;
+    px_t bg   = RGB(6, 10, 15);
+    px_t scan = RGB(10, 17, 24);
+    px_t grn  = RGB(52, 232, 142);
+    px_t cyn  = RGB(56, 198, 248);
+    px_t amb  = RGB(251, 191, 36);
+    px_t dim  = RGB(112, 136, 156);
+    px_t txt  = RGB(222, 234, 244);
+
+    char hdr_line[80], mem_line[80], ver_line[80];
+    snprintf(hdr_line, sizeof hdr_line, "WUP-HOMEBREW UEFI/BIOS v%s  [DRC-WUP ARM926EJ-S]", MENU_VERSION);
+    unsigned fsz = M.fs_ok ? fs_size_kb() : 8192u;
+    snprintf(mem_line, sizeof mem_line, "LittleFS Flash Volume (%u KB) + /apps /config ...... MOUNTED", fsz);
+    snprintf(ver_line, sizeof ver_line, "Booting Homebrew Menu v%s (9 Folders / HTTP+FTP) ...", MENU_VERSION);
+
+    static const char *const post_lines[6] = {
+        "CPU ARM926EJ-S @ 108 MHz + MMU + I/D-Cache ......... 108 MHz",
+        "SDRAM 4 MB + Dual RGB565 Framebuffer ............... 854x480",
+        NULL, /* filled with mem_line */
+        "Wi-Fi BCM4319 Radio + lwIP TCP/IP Stack ............ READY",
+        "Hardware : Touch, IMU 9-Axis, NFC-A, IR, Audio ..... OK",
+        NULL  /* filled with ver_line */
+    };
+
+    const char *hint_txt = hold_mode
+        ? (M.cfg.lang_fr ? "Appuyez sur A ou touchez pour demarrer le menu..." : "Press A or touch to boot menu...")
+        : (M.cfg.lang_fr ? "Appuyez sur A ou touchez pour passer le POST" : "Press A or touch to skip POST");
+
+    int last_led = -1, first_frame = 1;
+    uint32_t t0 = 0;
+
+    for (;;) {
+        int real_ms = first_frame ? 0 : (int)((wup_us() - t0) / 1000u);
+        if (!first_frame && !hold_mode && real_ms >= total_ms) break;
+        int ms = (!hold_mode && total_ms < 2250) ? (real_ms * 2250) / total_ms : real_ms;
+
+        gfx_target_screen();
+        gfx_fill(0, 0, GFX_W, GFX_H, bg);
+        for (int y = 0; y < GFX_H; y += 4) gfx_fill(0, y, GFX_W, 1, scan);
+
+        /* Top BIOS header banner */
+        gfx_rrect(26, 22, GFX_W - 52, 62, 6, RGB(12, 22, 34), 256);
+        gfx_rrect_outline(26, 22, GFX_W - 52, 62, 6, 1, cyn);
+        gfx_text(&font_body, 44, 50, hdr_line, cyn);
+        gfx_text(&font_small, 44, 72, "Copyright (C) 2024-2026 wup-homebrew  |  Nintendo Wii U GamePad", dim);
+
+        /* Progressive POST check lines */
+        int shown = clamp_i(ms / 220 + 1, 1, 6);
+        for (int i = 0; i < shown; i++) {
+            int y = 122 + i * 38;
+            const char *line = (i == 2) ? mem_line : (i == 5) ? ver_line : post_lines[i];
+            int done = (ms >= (i + 1) * 220);
+            gfx_text(&font_small, 42, y, done ? "[ OK ]" : "[ .. ]", done ? grn : amb);
+            gfx_text(&font_small, 110, y, line, i == 5 ? cyn : txt);
+        }
+
+        /* Terminal progress bar */
+        int p = ease_out_cubic(ms, 1550);
+        int bx = 42, by = 368, bw = GFX_W - 84, bh = 24;
+        gfx_rrect(bx, by, bw, bh, 4, RGB(14, 24, 34), 256);
+        gfx_rrect_outline(bx, by, bw, bh, 4, 1, RGB(40, 74, 96));
+        int fw = ((bw - 8) * p) >> 8;
+        if (fw > 4) gfx_rrect(bx + 4, by + 4, fw, bh - 8, 2, grn, 256);
+
+        char pct[24];
+        snprintf(pct, sizeof pct, "POST %d%%", (p * 100) >> 8);
+        gfx_text(&font_small, bx, by - 10, pct, grn);
+
+        /* Blinking terminal cursor prompt */
+        gfx_text(&font_small, 42, 434, "wup@gamepad:~$", grn);
+        gfx_text(&font_small, 182, 434, hint_txt, dim);
+        if (((real_ms / 380) & 1) == 0) {
+            int cx = 188 + gfx_text_w(&font_small, hint_txt);
+            if (cx < GFX_W - 24) gfx_fill(cx, 420, 10, 16, grn);
+        }
+
+        if (first_frame) {
+            first_frame = 0;
+            sound_chime();
+            gfx_present_all();
+            if (preview) gfx_fade(0, 256);
+            t0 = wup_us();
+        } else {
+            gfx_present_all();
+        }
+        real_ms = (int)((wup_us() - t0) / 1000u);
+        boot_led_step(real_ms, total_ms, &last_led);
+        if (boot_check_skip(real_ms, held, t_was)) break;
+        if (preview) menu_poll();
+        wup_sleep(hold_mode && real_ms > 2250 ? 28 : 16);
+    }
+    if (!M.cfg.led_off) hw_home_led(0);
+    gfx_fade(256, 0);
+}
+
+/* ---- Style 2: Retro Pixel 8-bit Arcade Boot-Screen */
+static void run_retro_pixel(int preview, int total_ms, unsigned *held, int *t_was) {
+    int hold_mode = total_ms <= 0;
+    static const uint16_t PIX_U[9] = {
+        0x7FF, /* ########### */
+        0x71F, /* ###...##### -> symmetric below */
+        0x603, /* ##.......## -> let's use exact 11-bit symmetric U mask */
+        0x603,
+        0x603,
+        0x603,
+        0x707,
+        0x3FE,
+        0x1FC
+    };
+    /* 11x9 pixel-art rounded U tile (1 = block, 0 = U cutout) */
+    static const char *const U_ART[9] = {
+        ".#########.",
+        "###########",
+        "##..###..##",
+        "##..###..##",
+        "##..###..##",
+        "##..###..##",
+        "##...#...##",
+        "###.....###",
+        ".#########."
+    };
+    (void)PIX_U;
+    static const int16_t STARS[22][2] = {
+        { 52, 48 }, { 140, 92 }, { 224, 38 }, { 312, 74 }, { 420, 28 }, { 538, 66 },
+        { 640, 42 }, { 736, 86 }, { 808, 52 }, { 88, 168 }, { 186, 206 }, { 268, 146 },
+        { 592, 140 }, { 696, 188 }, { 784, 152 }, { 46, 256 }, { 130, 288 }, { 742, 260 },
+        { 816, 224 }, { 368, 112 }, { 488, 108 }, { 662, 112 }
+    };
+
+    uint32_t ac24 = boot_accent_rgb();
+    px_t c_main = TO565(ac24);
+    px_t c_hi   = TO565(rgb24_mix(ac24, C24(255, 255, 255), 110));
+    px_t c_sh   = RGB(8, 10, 24);
+    px_t c_gold = RGB(255, 212, 59);
+    px_t c_pink = RGB(244, 63, 158);
+    px_t c_grid = RGB(56, 34, 112);
+
+    char ver_txt[48];
+    snprintf(ver_txt, sizeof ver_txt, "WUP-HOMEBREW  V%s  -  8-BIT EDITION", MENU_VERSION);
+    const char *hint_txt = hold_mode
+        ? (M.cfg.lang_fr ? "APPUYEZ SUR [A] OU TOUCHEZ POUR JOUER" : "PRESS [A] OR TOUCH TO START")
+        : (M.cfg.lang_fr ? "APPUYEZ SUR [A] POUR PASSER" : "PRESS [A] TO SKIP");
+
+    int last_led = -1, first_frame = 1;
+    uint32_t t0 = 0;
+
+    for (;;) {
+        int real_ms = first_frame ? 0 : (int)((wup_us() - t0) / 1000u);
+        if (!first_frame && !hold_mode && real_ms >= total_ms) break;
+        int ms = (!hold_mode && total_ms < 2250) ? (real_ms * 2250) / total_ms : real_ms;
+
+        gfx_target_screen();
+        gfx_vgrad24(0, 0, GFX_W, 336, C24(10, 8, 28), C24(26, 16, 56));
+        gfx_vgrad24(0, 336, GFX_W, GFX_H - 336, C24(28, 14, 62), C24(12, 8, 26));
+
+        /* Twinkling pixel stars */
+        for (int i = 0; i < 22; i++) {
+            int tw = ((real_ms / 180) + i * 3) & 3;
+            px_t sc = tw == 0 ? RGB(255, 255, 255) : tw == 1 ? c_gold : RGB(110, 128, 180);
+            int sz = (tw == 0) ? 4 : 2;
+            gfx_fill(STARS[i][0], STARS[i][1], sz, sz, sc);
+        }
+
+        /* Retro arcade horizon + perspective pixel grid */
+        gfx_fill(0, 335, GFX_W, 3, c_pink);
+        for (int gy = 352; gy < GFX_H; gy += 22) gfx_fill(0, gy, GFX_W, 2, c_grid);
+        for (int gx = -6; gx <= 6; gx++) {
+            int x0 = GFX_W / 2 + gx * 48;
+            int x1 = GFX_W / 2 + gx * 128;
+            for (int y = 338; y < GFX_H; y += 3) {
+                int x = x0 + ((x1 - x0) * (y - 338)) / (GFX_H - 338);
+                if (x >= 0 && x < GFX_W - 2) gfx_fill(x, y, 2, 3, c_grid);
+            }
+        }
+
+        /* Bouncy dropping pixel-art "U" logo (11x9 x 12px = 132x108) */
+        int p = ease_out_cubic(ms, 620);
+        int bounce = (ms > 620 && ms < 980) ? -(((ms - 620) * (980 - ms)) / 2600) : 0;
+        int cell = 12;
+        int ox = (GFX_W - 11 * cell) / 2;
+        int oy = 74 - (((256 - p) * 90) >> 8) + bounce;
+        for (int r = 0; r < 9; r++) {
+            for (int c = 0; c < 11; c++) {
+                if (U_ART[r][c] != '#') continue;
+                int bx = ox + c * cell, by = oy + r * cell;
+                gfx_fill(bx + 4, by + 4, cell, cell, c_sh);
+                gfx_fill(bx, by, cell - 1, cell - 1, c_main);
+                gfx_fill(bx, by, cell - 1, 3, c_hi);
+            }
+        }
+
+        /* Pixel-framed title */
+        if (ms >= 220) {
+            gfx_text_c(&font_big, GFX_W / 2 + 3, 249, "HOMEBREW MENU", c_sh);
+            gfx_text_c(&font_big, GFX_W / 2,     246, "HOMEBREW MENU", RGB(255, 255, 255));
+        }
+        if (ms >= 420) {
+            gfx_text_c(&font_body, GFX_W / 2, 290, ver_txt, c_gold);
+        }
+        if (ms >= 680 && (((real_ms / 420) & 1) == 0)) {
+            gfx_rrect(GFX_W / 2 - 200, 396, 400, 36, 4, RGB(18, 12, 40), 235);
+            gfx_rrect_outline(GFX_W / 2 - 200, 396, 400, 36, 4, 2, c_pink);
+            gfx_text_c(&font_small, GFX_W / 2, 419, hint_txt, RGB(255, 255, 255));
+        }
+
+        if (first_frame) {
+            first_frame = 0;
+            sound_chime();
+            gfx_present_all();
+            if (preview) gfx_fade(0, 256);
+            t0 = wup_us();
+        } else {
+            gfx_present_all();
+        }
+        real_ms = (int)((wup_us() - t0) / 1000u);
+        boot_led_step(real_ms, total_ms, &last_led);
+        if (boot_check_skip(real_ms, held, t_was)) break;
+        if (preview) menu_poll();
+        wup_sleep(hold_mode && real_ms > 2250 ? 26 : 16);
+    }
+    if (!M.cfg.led_off) hw_home_led(0);
+    gfx_fade(256, 0);
+}
+
+/* ---- Style 3: Neon Cyberwave Sunset Boot-Screen */
+static void run_cyberwave(int preview, int total_ms, unsigned *held, int *t_was) {
+    int hold_mode = total_ms <= 0;
+    uint8_t *logo = build_logo_sprite(C24(0, 218, 255));
+    px_t cyan = RGB(34, 211, 238);
+    px_t pink = RGB(244, 63, 158);
+    px_t sun_hi = RGB(255, 206, 68);
+    px_t sun_lo = RGB(244, 63, 148);
+
+    char ver_txt[48];
+    snprintf(ver_txt, sizeof ver_txt, "WUP // HOMEBREW   v%s", MENU_VERSION);
+    const char *hint_txt = hold_mode
+        ? (M.cfg.lang_fr ? "Appuyez sur A ou touchez pour continuer" : "Press A or touch to continue")
+        : (M.cfg.lang_fr ? "Appuyez sur A ou touchez pour passer" : "Press A or touch to skip");
+
+    const int cx = GFX_W / 2;
+    int last_led = -1, first_frame = 1;
+    uint32_t t0 = 0;
+
+    for (;;) {
+        int real_ms = first_frame ? 0 : (int)((wup_us() - t0) / 1000u);
+        if (!first_frame && !hold_mode && real_ms >= total_ms) break;
+        int ms = (!hold_mode && total_ms < 2250) ? (real_ms * 2250) / total_ms : real_ms;
+
+        gfx_target_screen();
+        gfx_vgrad24(0, 0, GFX_W, 270, C24(12, 6, 30), C24(48, 12, 68));
+        gfx_vgrad24(0, 270, GFX_W, GFX_H - 270, C24(30, 8, 50), C24(8, 6, 20));
+
+        /* Segmented Outrun Sunset Disc behind emblem */
+        int sp = ease_out_cubic(ms, 700);
+        int sun_r = (118 * sp) >> 8;
+        int sun_cy = 186;
+        if (sun_r > 12) {
+            gfx_circle(cx, sun_cy, sun_r + 18, pink, 36);
+            gfx_circle(cx, sun_cy, sun_r, sun_hi, 230);
+            gfx_circle(cx, sun_cy + 14, sun_r - 8, sun_lo, 130);
+            /* Horizontal retro sun slices */
+            for (int sy = sun_cy + 16; sy < sun_cy + sun_r; sy += 16) {
+                int sh = 3 + (sy - sun_cy) / 28;
+                gfx_fill(cx - sun_r - 4, sy, sun_r * 2 + 8, sh, RGB(34, 10, 56));
+            }
+        }
+
+        /* Neon laser horizon line */
+        int lw = (GFX_W * ease_out_cubic(ms, 560)) >> 8;
+        gfx_fill(cx - lw / 2, 268, lw, 4, cyan);
+        gfx_fill(cx - lw / 2, 272, lw, 2, pink);
+
+        /* Glowing cyan "U" logo gliding into sunset center */
+        int lp = ease_out_cubic(ms, 580);
+        int logo_y = 136 + (((256 - lp) * 20) >> 8);
+        if (logo) blit_logo_alpha(logo, cx - LOGO_W / 2, logo_y, lp);
+
+        /* Cyber typography */
+        if (ms >= 180) {
+            int tp = ease_out_cubic(ms - 180, 520);
+            px_t tc = gfx_mix(RGB(20, 8, 36), RGB(246, 250, 255), tp);
+            gfx_text_c(&font_title, cx, 326, ver_txt, tc);
+        }
+
+        /* Sweeping dual-neon plasma bar */
+        if (ms >= 320) {
+            int bp = ease_out_cubic(ms - 320, 700);
+            int bw = 340, bx = cx - bw / 2;
+            gfx_rrect(bx, 354, bw, 8, 4, RGB(26, 16, 46), 256);
+            int fw = (bw * bp) >> 8;
+            if (fw > 4) gfx_rrect(bx, 354, fw, 8, 4, cyan, 256);
+            int sw = (fw * 45) / 100;
+            if (sw > 4) gfx_rrect(bx + fw - sw, 354, sw, 8, 4, pink, 256);
+        }
+
+        if (ms >= 680) {
+            int hp = ease_out_cubic(ms - 680, 480);
+            int a = (hp * 190) >> 8;
+            if (hold_mode && ms > 1200) a = 110 + ((breath_wave(real_ms - 1200, 2200) * 135) >> 8);
+            gfx_text_c(&font_small, cx, 438, hint_txt, gfx_mix(RGB(10, 6, 22), cyan, a));
+        }
+
+        if (first_frame) {
+            first_frame = 0;
+            sound_chime();
+            gfx_present_all();
+            if (preview) gfx_fade(0, 256);
+            t0 = wup_us();
+        } else {
+            gfx_present_all();
+        }
+        real_ms = (int)((wup_us() - t0) / 1000u);
+        boot_led_step(real_ms, total_ms, &last_led);
+        if (boot_check_skip(real_ms, held, t_was)) break;
+        if (preview) menu_poll();
+        wup_sleep(hold_mode && real_ms > 2250 ? 24 : 14);
+    }
+    free(logo);
+    if (!M.cfg.led_off) hw_home_led(0);
+    gfx_fade(256, 0);
+}
+
 void bootscreen_run(int preview) {
     if (preview) {
         gfx_fade(256, 0);
@@ -461,8 +818,16 @@ void bootscreen_run(int preview) {
     int t_was = wup_touch(&tx, &ty);
     int total_ms = boot_dur_ms[bootscreen_dur_get()];
 
+#ifdef BOOT_SHOT_STYLE
+    int style = BOOT_SHOT_STYLE;
+#else
     if (bootscreen_has_custom()) {
         if (run_custom_bmp(preview, total_ms, &held, &t_was)) return;
     }
-    run_animated(preview, total_ms, &held, &t_was);
+    int style = bootscreen_style_get();
+#endif
+    if (style == 1)      run_bios(preview, total_ms, &held, &t_was);
+    else if (style == 2) run_retro_pixel(preview, total_ms, &held, &t_was);
+    else if (style == 3) run_cyberwave(preview, total_ms, &held, &t_was);
+    else                 run_animated(preview, total_ms, &held, &t_was);
 }

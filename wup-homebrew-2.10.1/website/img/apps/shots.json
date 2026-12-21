@@ -18,6 +18,7 @@
   "mini_golf": 3,
   "moonlight": 3,
   "net_sensor_lab": 3,
+  "nfc_studio_pro": 3,
   "pc_monitor_pro": 3,
   "pc_stream": 3,
   "piano_synthe": 3,
@@ -27,6 +28,7 @@
   "retroarch": 3,
   "rhythm_pad": 3,
   "simon_says": 3,
+  "smart_home_pro": 3,
   "sketchpad": 3,
   "snake_gamepad": 3,
   "space_invaders": 3,
@@ -38,5 +40,7 @@
   "tv_remote_pro": 3,
   "tyrian_2000": 3,
   "wolfenstein_3d": 3,
-  "wup_system_monitor": 3
+  "wup_stream_deck_pro": 3,
+  "wup_system_monitor": 3,
+  "wup_web_radio": 3
 }

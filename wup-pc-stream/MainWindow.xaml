@@ -37,7 +37,7 @@
                                RenderOptions.BitmapScalingMode="HighQuality"/>
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Text="WUP PC Stream Pro" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
-                            <TextBlock Text="DXGI 60 FPS • H.264 Matériel • Audio WASAPI • Laragon &amp; Jeux Web"
+                            <TextBlock Text="DXGI 60 FPS • H.264 Matériel • Audio WASAPI • Manette Xbox 360 (ViGEm)"
                                        FontSize="11.5" Foreground="{DynamicResource TextSecondary}"/>
                         </StackPanel>
                     </StackPanel>
@@ -56,8 +56,14 @@
                                 <TextBlock x:Name="FpsTxt" Text="0.0 FPS" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}"/>
                             </StackPanel>
                         </Border>
-                        <Border Background="{DynamicResource BgBadge}" CornerRadius="14" Padding="10,5">
+                        <Border Background="{DynamicResource BgBadge}" CornerRadius="14" Padding="10,5" Margin="0,0,8,0">
                             <TextBlock x:Name="BattTxt" Text="🔋 --" FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
+                        </Border>
+                        <Border x:Name="XboxPill" Background="{DynamicResource BgBadge}" CornerRadius="14" Padding="10,5">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse x:Name="XboxDot" Width="9" Height="9" Fill="#777E8C" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="XboxPillTxt" Text="Xbox 360 : Off" FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
+                            </StackPanel>
                         </Border>
                     </StackPanel>
 
@@ -147,7 +153,34 @@
                                         <ComboBoxItem Content="🇫🇷 Jeu Web : ZQSD + Souris (AZERTY)"/>
                                         <ComboBoxItem Content="🌐 Jeu Web : WASD + Souris (QWERTY)"/>
                                         <ComboBoxItem Content="🖱️ Bureau / Navigation Web (Tactile &amp; Souris)"/>
+                                        <ComboBoxItem Content="🎯 Manette Xbox 360 (ViGEm / Steam — B→A, A→B)"/>
+                                        <ComboBoxItem Content="🕹️ Manette Xbox 360 (ViGEm / Steam — Nintendo A→A, B→B)"/>
                                     </ComboBox>
+
+                                    <!-- ViGEmBus / Xbox 360 Status Panel -->
+                                    <Border x:Name="VigemBanner" Background="{DynamicResource BgInput}" BorderBrush="{DynamicResource BorderBrushSubtle}"
+                                            BorderThickness="1" CornerRadius="9" Padding="10,8" Margin="0,10,0,0">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                                <TextBlock x:Name="VigemStatusTxt" Text="Pilote ViGEmBus : vérification..."
+                                                           FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                                                <TextBlock x:Name="VigemSubTxt" Text="Requis uniquement pour les profils Manette Xbox 360 (Steam / XInput)."
+                                                           FontSize="11" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+                                                <Button x:Name="VigemInstallBtn" Content="⬇ Installer" ToolTip="Installer le pilote officiel ViGEmBus (Nefarius)"
+                                                        Style="{StaticResource PrimaryBtn}" Padding="10,5" FontSize="11.5" Margin="0,0,5,0"
+                                                        Click="VigemInstallBtn_Click"/>
+                                                <Button Content="↻" ToolTip="Revérifier la présence du pilote ViGEmBus"
+                                                        Style="{StaticResource ModernBtn}" Padding="8,5" FontSize="11.5"
+                                                        Click="VigemRefreshBtn_Click"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
                                 </StackPanel>
                             </Border>
 
@@ -302,10 +335,15 @@
                                     <Border x:Name="PadDown"  Grid.Row="2" Grid.Column="1" Background="{DynamicResource BgBadge}" CornerRadius="6" Margin="2"><TextBlock Text="▼" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold"/></Border>
                                 </Grid>
 
-                                <!-- Minus / Plus -->
+                                <!-- Minus / Plus / TV / L3 / R3 -->
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="10,0">
-                                    <Border x:Name="PadPlus"  Background="{DynamicResource BgBadge}" CornerRadius="14" Width="46" Height="28" Margin="0,0,0,8"><TextBlock Text="+" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold"/></Border>
-                                    <Border x:Name="PadMinus" Background="{DynamicResource BgBadge}" CornerRadius="14" Width="46" Height="28"><TextBlock Text="−" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold"/></Border>
+                                    <Border x:Name="PadPlus"  Background="{DynamicResource BgBadge}" CornerRadius="14" Width="52" Height="26" Margin="0,0,0,6"><TextBlock Text="+" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold"/></Border>
+                                    <Border x:Name="PadMinus" Background="{DynamicResource BgBadge}" CornerRadius="14" Width="52" Height="26" Margin="0,0,0,6"><TextBlock Text="−" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold"/></Border>
+                                    <Border x:Name="PadTV"    Background="{DynamicResource BgBadge}" CornerRadius="14" Width="52" Height="24" Margin="0,0,0,6"><TextBlock Text="TV" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold"/></Border>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                        <Border x:Name="PadL3" Background="{DynamicResource BgBadge}" CornerRadius="8" Width="25" Height="22" Margin="0,0,2,0"><TextBlock Text="L3" FontSize="10" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold"/></Border>
+                                        <Border x:Name="PadR3" Background="{DynamicResource BgBadge}" CornerRadius="8" Width="25" Height="22" Margin="2,0,0,0"><TextBlock Text="R3" FontSize="10" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold"/></Border>
+                                    </StackPanel>
                                 </StackPanel>
 
                                 <!-- ABXY -->

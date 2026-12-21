@@ -11,6 +11,8 @@
 #include "httpd.h"
 #include "menu.h"
 #include "bootscreen.h"
+#include "gfx.h"
+#include "wup_ram.h"
 #include "fs.h"
 #include "wupfmt.h"
 #include "version.h"
@@ -32,8 +34,13 @@ enum {
     ST_UP_BODY,     /* streaming POST body to littlefs */
     ST_SEND_MEM,    /* streaming static/dynamic memory buffer */
     ST_SEND_FILE,   /* streaming littlefs file */
+    ST_SEND_SHOT,   /* streaming live 854x480 24-bit BMP from front framebuffer */
     ST_CLOSING,     /* waiting for send buffer drain before clean tcp_close */
 };
+
+#define SHOT_ROW_BYTES (((GFX_W * 3) + 3) & ~3)
+#define SHOT_PIX_BYTES ((u32)SHOT_ROW_BYTES * (u32)GFX_H)
+#define SHOT_BMP_BYTES (54u + SHOT_PIX_BYTES)
 
 typedef struct {
     int used, st, fin, dead;
@@ -68,6 +75,10 @@ typedef struct {
     int fopen;
     u8 xfer[1400];
     int xfer_n, xfer_off;
+
+    /* Live screenshot state (reuses small[] as row buffer) */
+    const px_t *shot_fb;
+    int shot_y;
 } hconn_t;
 
 static struct tcp_pcb *hlistener;
@@ -177,10 +188,16 @@ static const char INDEX_HTML[] =
 ".bscreen img{width:100%;height:100%;object-fit:contain;display:block}"
 ".bdef{text-align:center;color:#f1f5f9;padding:16px}.bdef .ulogo{width:64px;height:48px;border-radius:12px;background:linear-gradient(180deg,#38bdf8,#0096c8);margin:0 auto 12px;display:grid;place-items:center;font-weight:800;font-size:28px;color:#0f172a;box-shadow:0 8px 24px rgba(0,150,200,.45)}"
 ".bopts{display:flex;flex-direction:column;gap:12px}.brow{display:flex;gap:10px;flex-wrap:wrap;align-items:center}"
+".sgal{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:14px 0}"
+".scard{background:var(--card2);border:1.5px solid var(--bdr);border-radius:14px;padding:10px;cursor:pointer;text-align:left;color:var(--fg);display:flex;flex-direction:column;gap:8px;transition:.16s}"
+".scard:hover{border-color:var(--ac2);transform:translateY(-1px)}.scard.on{border-color:var(--ac);box-shadow:0 0 0 2px rgba(14,165,233,.28)}"
+".sthumb{aspect-ratio:16/9;width:100%;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:11px;overflow:hidden;border:1px solid rgba(255,255,255,.1)}"
+".st0{background:linear-gradient(180deg,#0f172a,#1e293b);color:#38bdf8}.st1{background:#060a0f;color:#34e88e;font-family:monospace;align-items:flex-start;padding:8px;font-size:9px;line-height:1.35}"
+".st2{background:linear-gradient(180deg,#0a081c 65%,#2b124d 100%);color:#ffd43b;font-family:monospace}.st3{background:linear-gradient(180deg,#120624,#450e5c 62%,#160828);color:#22d3ee}"
 "</style></head><body><div class=\"wrap\">"
 "<div class=\"top\">"
 " <div class=\"brand\"><div class=\"logo\">U</div><div class=\"btxt\"><h1>Wii U GamePad Console <span class=\"pill\" id=\"ver\">wup-homebrew</span></h1><small><i class=\"dot\"></i><span id=\"netline\">Connexion…</span></small></div></div>"
-" <div class=\"tacts\"><button class=\"sec\" id=\"tbtn\" onclick=\"toggleTheme()\">Thème</button><button onclick=\"refreshAll()\">Actualiser</button></div>"
+" <div class=\"tacts\"><button class=\"sec\" onclick=\"takeShot()\">Capture</button><button class=\"sec\" id=\"tbtn\" onclick=\"toggleTheme()\">Thème</button><button onclick=\"refreshAll()\">Actualiser</button></div>"
 "</div>"
 "<div class=\"stats\">"
 " <div class=\"stat\"><div class=\"lbl\"><span>Batterie</span><span id=\"bchg\"></span></div><div class=\"val\" id=\"bat\">—</div><div class=\"bar\"><i id=\"bbar\" style=\"width:0\"></i></div></div>"
@@ -212,16 +229,24 @@ static const char INDEX_HTML[] =
 "</div>"
 "<div class=\"pane\" id=\"p-boot\">"
 " <div class=\"card\">"
-"  <div class=\"chdr\"><h2>Écran de démarrage (Boot-Screen)</h2><span class=\"pill\" id=\"bstate\">—</span></div>"
+"  <div class=\"chdr\"><h2>Galerie de styles Boot-Screen &amp; Image perso.</h2><span class=\"pill\" id=\"bstate\">—</span></div>"
+"  <div class=\"brow\" style=\"margin-bottom:8px\"><span class=\"sub\">Styles intégrés (animés 60 FPS + carillon + LED HOME) :</span>"
+"  <div style=\"margin-left:auto;display:flex;align-items:center;gap:8px\"><label class=\"sub\">Durée :</label><select id=\"bdur\" onchange=\"setBootDur(this.value)\"><option value=\"0\">1 s</option><option value=\"1\">2 s (défaut)</option><option value=\"2\">4 s</option><option value=\"3\">6 s</option><option value=\"4\">Jusqu'à appui</option></select></div></div>"
+"  <div class=\"sgal\" id=\"sgal\">"
+"   <button class=\"scard\" data-s=\"0\" onclick=\"setBootStyle(0)\"><div class=\"sthumb st0\"><div style=\"width:28px;height:20px;border-radius:6px;background:#0ea5e9;color:#0f172a;display:grid;place-items:center;font-weight:900;margin-bottom:4px\">U</div>Homebrew Menu</div><b>Moderne Wii U</b><span class=\"sub\">Halos &amp; barre lumineuse</span></button>"
+"   <button class=\"scard\" data-s=\"1\" onclick=\"setBootStyle(1)\"><div class=\"sthumb st1\">WUP BIOS ARM926<br>[OK] SDRAM 4MB<br>[OK] Wi-Fi+NFC<br>wup@pad:~$ _</div><b>BIOS / Terminal</b><span class=\"sub\">Séquence POST technique</span></button>"
+"   <button class=\"scard\" data-s=\"2\" onclick=\"setBootStyle(2)\"><div class=\"sthumb st2\">★ [ U ] ★<span style=\"color:#f43f9e;margin-top:3px\">8-BIT EDITION</span></div><b>Rétro Pixel</b><span class=\"sub\">Arcade 8-bit &amp; grille</span></button>"
+"   <button class=\"scard\" data-s=\"3\" onclick=\"setBootStyle(3)\"><div class=\"sthumb st3\"><span style=\"color:#ffce44\">☀</span>WUP // HOMEBREW<span style=\"color:#f43f9e;font-size:9px\">━━━━━</span></div><b>Néon Cyberwave</b><span class=\"sub\">Soleil Synthwave &amp; néon</span></button>"
+"  </div>"
 "  <div class=\"bwrap\">"
 "   <div class=\"bscreen\" id=\"bprev\"><div class=\"bdef\"><div class=\"ulogo\">U</div><b>Homebrew Menu</b><div class=\"sub\" style=\"margin-top:4px;color:#94a3b8\">Animation intégrée active</div></div></div>"
 "   <div class=\"bopts\">"
-"    <div class=\"sub\">Envoyez n'importe quelle image (<b>PNG, JPG, WebP, BMP</b>) : elle est automatiquement convertie en <b>BMP 24 bits</b> (<code>/config/boot.bmp</code>) et affichée au démarrage du GamePad avec fondu et carillon.</div>"
+"    <div class=\"sub\">Ou envoyez votre propre image (<b>PNG, JPG, WebP, BMP</b>) : convertie automatiquement en <b>BMP 24 bits</b> (<code>/config/boot.bmp</code>) et affichée au démarrage du GamePad.</div>"
 "    <div class=\"brow\"><label class=\"sub\">Résolution :</label><select id=\"bres\"><option value=\"427x240\" selected>427×240 Compact (~300 Ko, upscalé 2×)</option><option value=\"854x480\">854×480 HD natif (~1,2 Mo)</option></select>"
 "    <label class=\"sub\">Cadrage :</label><select id=\"bfit\"><option value=\"cover\" selected>Remplir (plein écran)</option><option value=\"contain\">Ajuster (image entière)</option></select></div>"
-"    <div class=\"drop\" id=\"bdz\" onclick=\"$('bootf').click()\"><b>Glissez une image ici ou cliquez pour choisir</b><span class=\"sub\">PNG, JPG, WebP ou BMP — conversion automatique dans le navigateur</span><input type=\"file\" id=\"bootf\" accept=\"image/*,.bmp\" style=\"display:none\"></div>"
+"    <div class=\"drop\" id=\"bdz\" onclick=\"$('bootf').click()\"><b>Glissez une image perso. ici ou cliquez pour choisir</b><span class=\"sub\">PNG, JPG, WebP ou BMP — conversion automatique dans le navigateur</span><input type=\"file\" id=\"bootf\" accept=\"image/*,.bmp\" style=\"display:none\"></div>"
 "    <div class=\"bar\" id=\"bbarw\" style=\"display:none\"><i id=\"bbar2\" style=\"width:0\"></i></div>"
-"    <div class=\"brow\"><button class=\"del\" id=\"bdel\" onclick=\"delBoot()\" disabled>Supprimer l'image (revenir à l'animation)</button></div>"
+"    <div class=\"brow\"><button class=\"del\" id=\"bdel\" onclick=\"delBoot()\" disabled>Supprimer l'image perso. (utiliser le style intégré)</button></div>"
 "   </div>"
 "  </div>"
 " </div>"
@@ -235,7 +260,7 @@ static const char INDEX_HTML[] =
 "</div>"
 "</div>"
 "<div class=\"toast\" id=\"toast\"></div>"
-"<div class=\"modal\" id=\"mod\" onclick=\"this.classList.remove('on')\"><div class=\"modal-box\" onclick=\"event.stopPropagation()\"><img id=\"mimg\"><div class=\"sub\" id=\"mcap\" style=\"margin-bottom:10px\"></div><button onclick=\"$('mod').classList.remove('on')\">Fermer</button></div></div>"
+"<div class=\"modal\" id=\"mod\" onclick=\"this.classList.remove('on')\"><div class=\"modal-box\" onclick=\"event.stopPropagation()\"><img id=\"mimg\"><div class=\"sub\" id=\"mcap\" style=\"margin-bottom:10px\"></div><div class=\"brow\" style=\"justify-content:center\"><button id=\"mref\" class=\"sec\" style=\"display:none\" onclick=\"takeShot()\">Capturer</button><button id=\"mpng\" style=\"display:none\" onclick=\"dlShotPng()\">Télécharger PNG</button><a id=\"mbmp\" class=\"btn sec\" style=\"display:none\" href=\"/api/screenshot\" download=\"gamepad-screenshot.bmp\">BMP</a><button class=\"sec\" onclick=\"$('mod').classList.remove('on')\">Fermer</button></div></div></div>"
 "<script>"
 "let cur='/',busy=false,S=null,selF=-1,toastT=0;"
 "const $=id=>document.getElementById(id);"
@@ -282,12 +307,26 @@ static const char INDEX_HTML[] =
 "  renderFolders();renderApps();renderBoot();"
 " }catch(e){toast('Erreur de connexion au GamePad',0);}"
 "}"
+"const BSTYLES=['Moderne Wii U','BIOS / Terminal','Rétro Pixel','Néon Cyberwave'];"
 "function renderBoot(){"
 " if(!S)return;"
-" const st=$('bstate'),pv=$('bprev'),dl=$('bdel');"
+" const st=$('bstate'),pv=$('bprev'),dl=$('bdel'),si=S.boot_style||0;"
+" $('bdur').value=String(S.boot_dur??1);"
+" document.querySelectorAll('#sgal .scard').forEach(b=>b.classList.toggle('on',!S.boot_custom&&Number(b.dataset.s)===si));"
 " if(S.boot_custom){st.textContent='Image perso. (/config/boot.bmp)';dl.disabled=false;pv.innerHTML='<img src=\"/api/bootscreen?t='+Date.now()+'\" alt=\"Boot-Screen\">';}"
-" else{st.textContent=S.boot_on?'Animation intégrée active':'Désactivé dans Réglages';dl.disabled=true;pv.innerHTML='<div class=\"bdef\"><div class=\"ulogo\">U</div><b>Homebrew Menu</b><div class=\"sub\" style=\"margin-top:4px;color:#94a3b8\">'+(S.boot_on?'Animation intégrée active':'Désactivé dans Réglages › Apparence')+'</div></div>';}"
+" else{"
+"  st.textContent=S.boot_on?('Style : '+(BSTYLES[si]||BSTYLES[0])):'Désactivé dans Réglages';"
+"  dl.disabled=true;"
+"  const bg=['linear-gradient(180deg,#0f172a,#1e293b)','#060a0f','linear-gradient(180deg,#0a081c 65%,#2b124d 100%)','linear-gradient(180deg,#120624,#450e5c 62%,#160828)'][si];"
+"  pv.style.background=bg;"
+"  if(si===1)pv.innerHTML='<div style=\"width:100%;padding:22px;font-family:monospace;color:#34e88e;font-size:13px;line-height:1.6\"><b>WUP-HOMEBREW UEFI/BIOS v'+esc(S.version)+'</b><br>[ OK ] CPU ARM926EJ-S @ 108 MHz<br>[ OK ] SDRAM 4 MB + 854x480 RGB565<br>[ OK ] LittleFS + Wi-Fi + NFC + IR<br><span style=\"color:#38bdf8\">wup@gamepad:~$ _</span></div>';"
+"  else if(si===2)pv.innerHTML='<div class=\"bdef\" style=\"font-family:monospace\"><div style=\"font-size:34px;color:#38bdf8;font-weight:900;text-shadow:3px 3px #000\">[ U ]</div><b style=\"font-size:20px;color:#fff\">HOMEBREW MENU</b><div style=\"color:#ffd43b;font-size:12px;margin-top:6px\">8-BIT ARCADE EDITION</div></div>';"
+"  else if(si===3)pv.innerHTML='<div class=\"bdef\"><div style=\"width:72px;height:72px;border-radius:50%;background:linear-gradient(180deg,#ffce44,#f43f94);margin:0 auto 10px;display:grid;place-items:center;font-weight:900;font-size:28px;color:#0f172a;box-shadow:0 0 28px rgba(244,63,158,.6)\">U</div><b style=\"color:#22d3ee;letter-spacing:1.5px\">WUP // HOMEBREW</b><div style=\"height:4px;width:160px;margin:10px auto 0;border-radius:9px;background:linear-gradient(90deg,#22d3ee,#f43f9e)\"></div></div>';"
+"  else pv.innerHTML='<div class=\"bdef\"><div class=\"ulogo\">U</div><b>Homebrew Menu</b><div class=\"sub\" style=\"margin-top:4px;color:#94a3b8\">'+(S.boot_on?'Style Moderne Wii U actif':'Désactivé dans Réglages › Apparence')+'</div></div>';"
+" }"
 "}"
+"async function setBootStyle(s){try{await apiJson('/api/bootscreen/style?style='+s+'&clear=1',{method:'POST'});toast('Style Boot-Screen : '+BSTYLES[s],1);await loadStatus();}catch{toast('Changement de style impossible',0);}}"
+"async function setBootDur(d){try{await apiJson('/api/bootscreen/dur?dur='+d,{method:'POST'});toast('Durée du Boot-Screen mise à jour !',1);await loadStatus();}catch{toast('Changement de durée impossible',0);}}"
 "function imgToBmp(img,w,h,mode){"
 " const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');"
 " x.fillStyle='#000';x.fillRect(0,0,w,h);"
@@ -322,7 +361,9 @@ static const char INDEX_HTML[] =
 " }catch{toast('Erreur de lecture du dossier',0);}"
 "}"
 "function goUp(){if(cur==='/')return;const i=cur.lastIndexOf('/');loadDir(i<=0?'/':cur.slice(0,i));}"
-"function showImg(fp){$('mimg').src='/api/download?path='+encodeURIComponent(fp)+'&t='+Date.now();$('mcap').textContent=fp;$('mod').classList.add('on');}"
+"function showImg(fp){$('mref').style.display='none';$('mpng').style.display='none';$('mbmp').style.display='none';$('mimg').src='/api/download?path='+encodeURIComponent(fp)+'&t='+Date.now();$('mcap').textContent=fp;$('mod').classList.add('on');}"
+"function takeShot(){$('mref').style.display='inline-flex';$('mpng').style.display='inline-flex';$('mbmp').style.display='inline-flex';$('mcap').textContent='Capture en cours (854×480)…';$('mod').classList.add('on');const im=$('mimg');im.onload=()=>$('mcap').textContent='Capture directe GamePad (854×480) — '+new Date().toLocaleTimeString();im.onerror=()=>{$('mcap').textContent='Erreur de capture';toast('Capture impossible',0);};im.src='/api/screenshot?t='+Date.now();}"
+"function dlShotPng(){const im=$('mimg');if(!im.naturalWidth){toast('Image non prête',0);return;}const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);const a=document.createElement('a');const d=new Date(),p=n=>String(n).padStart(2,'0');a.download='gamepad-'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())+'.png';a.href=c.toDataURL('image/png');a.click();toast('Capture PNG téléchargée !',1);}"
 "function sendFileP(url,file,barW,bar,onp){return new Promise((res,rej)=>{$(barW).style.display='block';$(bar).style.width='0%';const t0=Date.now(),x=new XMLHttpRequest();x.open('POST',url);x.upload.onprogress=e=>{if(e.lengthComputable){const p=Math.round(e.loaded*100/e.total);$(bar).style.width=p+'%';if(onp){const dt=(Date.now()-t0)/1000||.1;onp(p,Math.round(e.loaded/1024/dt));}}};x.onload=()=>{$(barW).style.display='none';try{const j=JSON.parse(x.responseText);if(x.status===200&&j.ok)res(j);else rej(j.err||'Erreur '+x.status);}catch{rej('Erreur '+x.status);}};x.onerror=()=>{$(barW).style.display='none';rej('Connexion interrompue');};x.send(file);});}"
 "async function installWups(list){"
 " const files=Array.from(list||[]).filter(Boolean);if(!files.length||busy)return;busy=true;"
@@ -541,9 +582,10 @@ static void handle_status(hconn_t *c) {
     json_esc(e_ss, sizeof e_ss, M.cfg.ssid);
     n += snprintf(o + n, (size_t)(cap - n),
         "{\"version\":\"%s\",\"firmware\":\"%s\",\"ip\":\"%s\",\"ssid\":\"%s\",\"battery\":%d,\"charging\":%d,\"ac\":%d,"
-        "\"headphones\":%d,\"fs_used_kb\":%u,\"fs_size_kb\":%u,\"boot_custom\":%d,\"boot_on\":%d,\"folders\":[",
+        "\"headphones\":%d,\"fs_used_kb\":%u,\"fs_size_kb\":%u,\"boot_custom\":%d,\"boot_on\":%d,\"boot_style\":%d,\"boot_dur\":%d,\"folders\":[",
         MENU_VERSION, e_fw, M.ip, e_ss, M.power.percent, M.power.charging ? 1 : 0, M.power.ac ? 1 : 0,
-        M.power.headphones ? 1 : 0, fus, fsz, bootscreen_has_custom() ? 1 : 0, M.cfg.boot_off ? 0 : 1);
+        M.power.headphones ? 1 : 0, fus, fsz, bootscreen_has_custom() ? 1 : 0, M.cfg.boot_off ? 0 : 1,
+        bootscreen_style_get(), bootscreen_dur_get());
     for (int f = 0; f < FOLDERS_COUNT && n + 64 < cap; f++) {
         const folder_info_t *fi = folder_info(f);
         n += snprintf(o + n, (size_t)(cap - n), "%s{\"id\":%d,\"name\":\"%s\",\"color\":\"#%06x\"}",
@@ -607,6 +649,28 @@ static void handle_bootscreen_get(hconn_t *c) {
     c->fopen = 1; c->xfer_n = c->xfer_off = 0;
     hconn_prep_hdr(c, 200, "image/bmp", (u32)st.size);
     c->st = ST_SEND_FILE;
+}
+static void put_le16(u8 *p, u32 v) { p[0] = (u8)v; p[1] = (u8)(v >> 8); }
+static void put_le32(u8 *p, u32 v) { p[0] = (u8)v; p[1] = (u8)(v >> 8); p[2] = (u8)(v >> 16); p[3] = (u8)(v >> 24); }
+static void handle_screenshot(hconn_t *c) {
+    /* Capture the currently displayed front framebuffer (LVGL double-buffers WUP_FB0/WUP_FB1) */
+    c->shot_fb = (gfx_fb() == (const px_t *)WUP_FB0) ? (const px_t *)WUP_FB1 : (const px_t *)WUP_FB0;
+    c->shot_y = GFX_H - 1;
+    u8 *h = (u8 *)c->small;
+    memset(h, 0, 54);
+    h[0] = 'B'; h[1] = 'M';
+    put_le32(h + 2,  SHOT_BMP_BYTES);
+    put_le32(h + 10, 54);
+    put_le32(h + 14, 40);
+    put_le32(h + 18, (u32)GFX_W);
+    put_le32(h + 22, (u32)GFX_H);
+    put_le16(h + 26, 1);
+    put_le16(h + 28, 24);
+    put_le32(h + 34, SHOT_PIX_BYTES);
+    c->xfer_n = 54;
+    c->xfer_off = 0;
+    hconn_prep_hdr(c, 200, "image/bmp", SHOT_BMP_BYTES);
+    c->st = ST_SEND_SHOT;
 }
 static void start_upload_raw(hconn_t *c, const char *dst, int is_install, int is_boot, const char *extra, int extra_n) {
     if (!M.fs_ok || (!is_boot && path_hidden(dst))) { hconn_reply_json(c, 403, "{\"err\":\"forbidden\"}"); return; }
@@ -731,6 +795,7 @@ static void handle_request(hconn_t *c, int hdr_end) {
         else if (!strcmp(c->target, "/favicon.ico"))
             hconn_reply_mem(c, 200, "image/x-icon", FAVICON_ICO, (u32)sizeof FAVICON_ICO);
         else if (!strcmp(c->target, "/api/status")) handle_status(c);
+        else if (!strcmp(c->target, "/api/screenshot") || !strncmp(c->target, "/api/screenshot?", 16)) handle_screenshot(c);
         else if (!strcmp(c->target, "/api/bootscreen") || !strncmp(c->target, "/api/bootscreen?", 16)) handle_bootscreen_get(c);
         else if (!strncmp(c->target, "/api/list", 9)) handle_list(c);
         else if (!strncmp(c->target, "/api/download", 13)) handle_download(c);
@@ -745,6 +810,30 @@ static void handle_request(hconn_t *c, int hdr_end) {
         }
         if (!strcmp(c->target, "/api/bootscreen/delete")) {
             if (M.fs_ok) { lfs_remove(&fs_lfs, BOOTSCREEN_PATH); fs_cache_invalidate(); }
+            hconn_reply_json(c, 200, "{\"ok\":true}");
+            return;
+        }
+        if (!strncmp(c->target, "/api/bootscreen/style", 21)) {
+            char sraw[16], craw[8];
+            query_param(c->target, "style", sraw, sizeof sraw);
+            query_param(c->target, "clear", craw, sizeof craw);
+            int st = (sraw[0] >= '0' && sraw[0] <= '9') ? (sraw[0] - '0') : -1;
+            if (st < 0 || st >= BOOTSCREEN_STYLE_COUNT) {
+                hconn_reply_json(c, 400, "{\"ok\":false,\"err\":\"invalid style\"}"); return;
+            }
+            bootscreen_style_set(st);
+            if (craw[0] == '1' && M.fs_ok) { lfs_remove(&fs_lfs, BOOTSCREEN_PATH); fs_cache_invalidate(); }
+            hconn_reply_json(c, 200, "{\"ok\":true}");
+            return;
+        }
+        if (!strncmp(c->target, "/api/bootscreen/dur", 19)) {
+            char draw[16];
+            query_param(c->target, "dur", draw, sizeof draw);
+            int dm = (draw[0] >= '0' && draw[0] <= '9') ? (draw[0] - '0') : -1;
+            if (dm < 0 || dm >= BOOTSCREEN_DUR_COUNT) {
+                hconn_reply_json(c, 400, "{\"ok\":false,\"err\":\"invalid dur\"}"); return;
+            }
+            bootscreen_dur_set(dm);
             hconn_reply_json(c, 200, "{\"ok\":true}");
             return;
         }
@@ -937,6 +1026,44 @@ static void hconn_step(hconn_t *c) {
             int left = c->xfer_n - c->xfer_off;
             int k = left < room ? left : room;
             if (tcp_write(c->pcb, c->xfer + c->xfer_off, (u16_t)k, TCP_WRITE_FLAG_COPY) != ERR_OK) break;
+            c->xfer_off += k; c->last_ms = now; wrote = 1;
+        }
+        if (wrote && c->pcb) tcp_output(c->pcb);
+        return;
+    }
+    if (c->st == ST_SEND_SHOT) {
+        if (!hconn_send_hdr(c)) return;
+        int wrote = (c->rhdr_off > 0);
+        for (int iter = 0; iter < 6; iter++) {
+            int room = hconn_room(c);
+            if (room <= 0) break;
+            if (c->xfer_off >= c->xfer_n) {
+                if (c->shot_y < 0) {
+                    if (c->pcb) tcp_output(c->pcb);
+                    hconn_finish_reply(c);
+                    return;
+                }
+                const px_t *src = c->shot_fb + c->shot_y * GFX_W;
+                u8 *dst = (u8 *)c->small;
+                for (int x = 0; x < GFX_W; x++) {
+                    px_t p = src[x];
+                    u8 r5 = (u8)((p >> 11) & 31);
+                    u8 g6 = (u8)((p >> 5) & 63);
+                    u8 b5 = (u8)(p & 31);
+                    dst[x * 3 + 0] = (u8)((b5 << 3) | (b5 >> 2));
+                    dst[x * 3 + 1] = (u8)((g6 << 2) | (g6 >> 4));
+                    dst[x * 3 + 2] = (u8)((r5 << 3) | (r5 >> 2));
+                }
+                dst[GFX_W * 3 + 0] = 0;
+                dst[GFX_W * 3 + 1] = 0;
+                c->xfer_n = SHOT_ROW_BYTES;
+                c->xfer_off = 0;
+                c->shot_y--;
+            }
+            int left = c->xfer_n - c->xfer_off;
+            int k = left < room ? left : room;
+            if (k > 1400) k = 1400;
+            if (tcp_write(c->pcb, (const u8 *)c->small + c->xfer_off, (u16_t)k, TCP_WRITE_FLAG_COPY) != ERR_OK) break;
             c->xfer_off += k; c->last_ms = now; wrote = 1;
         }
         if (wrote && c->pcb) tcp_output(c->pcb);

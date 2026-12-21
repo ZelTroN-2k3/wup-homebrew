@@ -14,6 +14,7 @@
 #include <string.h>
 #include <math.h>
 #include "wupstream.h"
+#include "vigem_x360.h"
 
 #define API __declspec(dllexport)
 
@@ -28,6 +29,10 @@ typedef struct {
     int lx, ly, rx, ry;
     int touched, tx, ty;
     int volume;
+    int vigem_installed;
+    int vigem_active;
+    int vigem_slot;
+    int vigem_rumble;
     char status[160];
 } wup_core_status_t;
 
@@ -47,6 +52,34 @@ static volatile int g_opt_cursor = 1;
 static volatile int g_rumble_ms = 0;
 static volatile int g_backlight_req = -1;
 static volatile HWND g_target_hwnd = NULL;
+
+/* ViGEmBus Xbox 360 virtual controller state */
+static vigem_x360_t g_vigem;
+static volatile int g_vigem_installed = 0;
+static volatile int g_vigem_rumble_lvl = 0;
+static volatile int g_vigem_rumble_want = 0;
+static DWORD g_vigem_last_try = 0;
+
+static void on_vigem_rumble(uint8_t large_m, uint8_t small_m, uint8_t led) {
+    (void)led;
+    int lvl = large_m > small_m ? (int)large_m : (int)small_m;
+    g_vigem_rumble_lvl = lvl;
+    g_vigem_rumble_want = (lvl >= 24) ? 1 : 0;
+}
+
+static SHORT wup_axis_to_x360(int raw) {
+    const int dz = 70;
+    const double span = 1010.0;
+    int a = raw < 0 ? -raw : raw;
+    if (a <= dz) return 0;
+    double norm = (double)(a - dz) / span;
+    if (norm > 1.0) norm = 1.0;
+    int v = (int)(norm * 32767.0);
+    if (raw < 0) v = -v;
+    if (v > 32767) v = 32767;
+    if (v < -32768) v = -32768;
+    return (SHORT)v;
+}
 
 static char g_ip_cfg[64] = "";
 static char g_status_txt[160] = "Pret - Appuyez sur [-] (Stream) dans le Homebrew Menu du GamePad.";
@@ -220,6 +253,58 @@ static void process_gamepad_input(const wupstream_input_t *in) {
     } else if (g_touch_l_down) {
         g_touch_l_down = 0;
         if (!g_mouse_l_down) send_mouse_btn(0, 0);
+    }
+
+    if (prof >= 4) {
+        /* Xbox 360 Virtual Controller (ViGEmBus / XInput) */
+        if (!g_vigem.active) {
+            DWORD now = GetTickCount();
+            if (now - g_vigem_last_try >= 2000u) {
+                g_vigem_last_try = now;
+                g_vigem_installed = vigem_is_installed();
+                if (g_vigem_installed && vigem_x360_open(&g_vigem, on_vigem_rumble)) {
+                    set_status("Manette Xbox 360 virtuelle connectee (ViGEmBus / XInput) !");
+                }
+            }
+        }
+        if (g_vigem.active) {
+            XUSB_REPORT_T rep;
+            memset(&rep, 0, sizeof rep);
+            USHORT xb = 0;
+            if (b & WUPSTREAM_UP)    xb |= XUSB_DPAD_UP;
+            if (b & WUPSTREAM_DOWN)  xb |= XUSB_DPAD_DOWN;
+            if (b & WUPSTREAM_LEFT)  xb |= XUSB_DPAD_LEFT;
+            if (b & WUPSTREAM_RIGHT) xb |= XUSB_DPAD_RIGHT;
+            if (b & WUPSTREAM_PLUS)  xb |= XUSB_START;
+            if (b & WUPSTREAM_MINUS) xb |= XUSB_BACK;
+            if (b & WUPSTREAM_L3)    xb |= XUSB_LEFT_THUMB;
+            if (b & WUPSTREAM_R3)    xb |= XUSB_RIGHT_THUMB;
+            if (b & WUPSTREAM_L)     xb |= XUSB_LEFT_SHOULDER;
+            if (b & WUPSTREAM_R)     xb |= XUSB_RIGHT_SHOULDER;
+            if (b & WUPSTREAM_TV)    xb |= XUSB_GUIDE;
+            if (prof == 4) {
+                /* Standard Xbox positional layout (bottom=A, right=B, left=X, top=Y) */
+                if (b & WUPSTREAM_B) xb |= XUSB_A;
+                if (b & WUPSTREAM_A) xb |= XUSB_B;
+                if (b & WUPSTREAM_Y) xb |= XUSB_X;
+                if (b & WUPSTREAM_X) xb |= XUSB_Y;
+            } else {
+                /* Direct Nintendo letter layout (A->A, B->B, X->X, Y->Y) */
+                if (b & WUPSTREAM_A) xb |= XUSB_A;
+                if (b & WUPSTREAM_B) xb |= XUSB_B;
+                if (b & WUPSTREAM_X) xb |= XUSB_X;
+                if (b & WUPSTREAM_Y) xb |= XUSB_Y;
+            }
+            rep.wButtons = xb;
+            rep.bLeftTrigger  = (b & WUPSTREAM_ZL) ? 255 : 0;
+            rep.bRightTrigger = (b & WUPSTREAM_ZR) ? 255 : 0;
+            rep.sThumbLX = wup_axis_to_x360(in->lx);
+            rep.sThumbLY = wup_axis_to_x360(in->ly);
+            rep.sThumbRX = wup_axis_to_x360(in->rx);
+            rep.sThumbRY = wup_axis_to_x360(in->ry);
+            vigem_x360_submit(&g_vigem, &rep);
+        }
+        return;
     }
 
     int rx = in->rx, ry = in->ry;
@@ -608,8 +693,12 @@ static DWORD WINAPI stream_thread_fn(LPVOID arg) {
     DWORD t_fps = GetTickCount(), last_prev = 0;
     int frames = 0;
     DWORD rumble_off_at = 0;
+    int vigem_rumble_hw = 0;
     int last_prof = g_profile;
     int have_first = 0;
+    g_vigem_last_try = 0;
+    g_vigem_rumble_lvl = 0;
+    g_vigem_rumble_want = 0;
 
     set_status(use_dxgi ? "Connecte ! Capture GPU DXGI 60 FPS active." : "Connecte ! Capture GDI rapide active.");
 
@@ -622,7 +711,17 @@ static DWORD WINAPI stream_thread_fn(LPVOID arg) {
         g_last_in = in;
         LeaveCriticalSection(&g_cs);
 
-        if (g_profile != last_prof) { input_release_all(); last_prof = g_profile; }
+        if (g_profile != last_prof) {
+            input_release_all();
+            if (g_profile < 4 && g_vigem.active) {
+                vigem_x360_close(&g_vigem);
+                g_vigem_rumble_lvl = 0;
+                g_vigem_rumble_want = 0;
+                if (vigem_rumble_hw) { wupstream_rumble(pad, 0); vigem_rumble_hw = 0; }
+            }
+            g_vigem_last_try = 0;
+            last_prof = g_profile;
+        }
 
         int rms = g_rumble_ms;
         if (rms > 0) {
@@ -631,8 +730,12 @@ static DWORD WINAPI stream_thread_fn(LPVOID arg) {
             rumble_off_at = GetTickCount() + (DWORD)rms;
         }
         if (rumble_off_at && GetTickCount() >= rumble_off_at) {
-            wupstream_rumble(pad, 0);
+            wupstream_rumble(pad, vigem_rumble_hw ? 1 : 0);
             rumble_off_at = 0;
+        }
+        if (!rumble_off_at && g_vigem_rumble_want != vigem_rumble_hw) {
+            vigem_rumble_hw = g_vigem_rumble_want;
+            wupstream_rumble(pad, vigem_rumble_hw);
         }
 
         int bl = g_backlight_req;
@@ -759,6 +862,9 @@ static DWORD WINAPI stream_thread_fn(LPVOID arg) {
     }
 
     input_release_all();
+    vigem_x360_close(&g_vigem);
+    g_vigem_rumble_lvl = 0;
+    g_vigem_rumble_want = 0;
     g_connected = 0;
     g_cur_fps = 0.0f;
     g_pad = NULL;
@@ -812,7 +918,13 @@ API void wup_core_set_target(intptr_t hwnd) {
 }
 
 API void wup_core_set_profile(int profile) {
-    if (profile >= 0 && profile <= 3) g_profile = profile;
+    if (profile >= 0 && profile <= 5) g_profile = profile;
+}
+
+API int wup_core_refresh_vigem(void) {
+    g_vigem_installed = vigem_is_installed();
+    g_vigem_last_try = 0;
+    return g_vigem_installed;
 }
 
 API void wup_core_set_options(int touch, int audio, int aspect, int cursor) {
@@ -848,7 +960,11 @@ API void wup_core_get_status(wup_core_status_t *out) {
     out->touched   = g_connected ? g_last_in.touched : 0;
     out->tx        = g_connected ? g_last_in.tx : 0;
     out->ty        = g_connected ? g_last_in.ty : 0;
-    out->volume    = g_connected ? g_last_in.volume : 0;
+    out->volume          = g_connected ? g_last_in.volume : 0;
+    out->vigem_installed = g_vigem_installed;
+    out->vigem_active    = g_vigem.active;
+    out->vigem_slot      = g_vigem.active ? g_vigem.user_index : -1;
+    out->vigem_rumble    = g_vigem.active ? g_vigem_rumble_lvl : 0;
     snprintf(out->status, sizeof out->status, "%s", g_status_txt);
     LeaveCriticalSection(&g_cs);
 }
@@ -870,7 +986,12 @@ BOOL WINAPI DllMain(HINSTANCE hinst, DWORD reason, LPVOID reserved) {
     (void)hinst; (void)reserved;
     if (reason == DLL_PROCESS_ATTACH) {
         ensure_cs();
+        memset(&g_vigem, 0, sizeof g_vigem);
+        g_vigem.bus = INVALID_HANDLE_VALUE;
+        g_vigem.user_index = -1;
+        g_vigem_installed = vigem_is_installed();
     } else if (reason == DLL_PROCESS_DETACH) {
+        vigem_x360_close(&g_vigem);
         if (g_preview_buf) { free(g_preview_buf); g_preview_buf = NULL; }
     }
     return TRUE;

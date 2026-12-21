@@ -54,6 +54,9 @@ wup-pc-stream/publish_*/
 wup-pc-monitor/bin/
 wup-pc-monitor/obj/
 wup-pc-monitor/publish_*/
+wup-stream-deck/bin/
+wup-stream-deck/obj/
+wup-stream-deck/publish_*/
 dist-web/
 releases/
 build/
