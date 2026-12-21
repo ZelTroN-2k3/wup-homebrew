@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WUP Manager.exe — Centre de contrôle Windows pour Wii U GamePad | wup-homebrew</title>
+<meta name="description" content="Découvrez WUP Manager.exe (.NET 8 WPF) : flash Wi-Fi ultra-rapide en 19 s, Netloader .wup, explorateur FTP, sauvegarde 32 Mo, émulateur wup-emu et outils UART.">
+<meta property="og:image" content="img/tools/wup-manager-fw.webp">
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Aller au contenu</a>
+<header>
+  <div class="wrap">
+    <a class="name" href="index.html"><img src="logo.svg" alt=""><span data-i18n="brand">wup-homebrew</span><span class="ver-pill" data-version>v2.10.13</span></a>
+    <nav aria-label="Navigation">
+      <a href="index.html" data-i18n="nav_home">Accueil</a>
+      <a href="install.html" data-i18n="nav_install">Installer</a>
+      <a href="apps.html" data-i18n="nav_apps">Apps &amp; Store</a>
+      <a href="stream.html" data-i18n="nav_stream">PC Stream</a>
+      <a href="help.html" data-i18n="nav_help">Aide</a>
+      <a href="developers.html" data-i18n="nav_dev">Développeurs</a>
+    </nav>
+    <div class="hdr-tools">
+      <div class="lang-bar">
+        <button type="button" class="lang-btn active" data-lang="fr">FR</button>
+        <button type="button" class="lang-btn" data-lang="en">EN</button>
+        <button type="button" class="lang-btn" data-lang="it">IT</button>
+        <button type="button" class="lang-btn" data-lang="zh">中文</button>
+        <button type="button" class="lang-btn" data-lang="ru">RU</button>
+      </div>
+      <button type="button" id="themeBtn" class="theme-btn" aria-label="Thème">🌙</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap doc" id="main">
+  <a class="breadcrumb" href="index.html#pc-tools">← Retour aux Outils PC Windows Pro</a>
+  <div class="eyebrow">Windows • .NET 8 WPF • v1.2.0 • 5 Langues (FR / EN / IT / 中文 / RU)</div>
+  <h1>WUP Manager.exe</h1>
+  <p><b>WUP Manager.exe</b> est le <b>centre de contrôle tout-en-un</b> pour administrer votre Wii U GamePad depuis un PC Windows : mise à jour du firmware en Wi-Fi en moins de 20 secondes, installation d'applications <code>.wup</code> par glisser-déposer, gestion FTP des fichiers et sauvegardes, recompilation en 1 clic, publication du Store/OTA et outils matériels UART.</p>
+
+  <div class="row">
+    <a class="button" href="https://github.com/ZelTroN-2k3/wup-homebrew/releases/latest/download/WUP.Manager.exe">Télécharger WUP Manager.exe</a>
+    <a class="button plain" href="https://github.com/ZelTroN-2k3/wup-homebrew/tree/main/wup-manager" target="_blank" rel="noopener">Code source C# WPF ↗</a>
+    <a class="button plain" href="install.html">Guide d'installation</a>
+  </div>
+
+  <h2>Captures d'écran de l'interface</h2>
+  <p class="small">Cliquez sur n'importe quelle capture pour l'afficher en plein écran.</p>
+  <div class="gallery" style="grid-template-columns:repeat(3,1fr)">
+    <figure class="shot">
+      <img src="img/tools/wup-manager-fw.webp" loading="lazy" alt="WUP Manager — Onglet Firmware &amp; Mise à jour">
+      <figcaption><strong>Firmware &amp; Mise à jour</strong><span>Flash Wi-Fi fcrc &amp; UART</span></figcaption>
+    </figure>
+    <figure class="shot">
+      <img src="img/tools/wup-manager-apps.webp" loading="lazy" alt="WUP Manager — Onglet Applications &amp; Fichiers (Netloader / FTP)">
+      <figcaption><strong>Applications &amp; FTP</strong><span>Netloader .wup &amp; ROMs</span></figcaption>
+    </figure>
+    <figure class="shot">
+      <img src="img/tools/wup-manager-backups.webp" loading="lazy" alt="WUP Manager — Onglet Sauvegardes &amp; Raccourcis">
+      <figcaption><strong>Sauvegardes &amp; Aide</strong><span>Backups Flash 32 Mo</span></figcaption>
+    </figure>
+  </div>
+
+  <h2>À quoi sert WUP Manager.exe ?</h2>
+  <p>Plutôt que de taper des commandes Python ou d'utiliser un client FTP séparé, <b>WUP Manager.exe</b> regroupe toutes les opérations du quotidien dans une seule fenêtre moderne (thèmes Sombre/Clair et 6 couleurs d'accent assorties au Homebrew Menu) :</p>
+  <div class="cards2">
+    <div class="card">
+      <span class="card-badge">Sans fil • ~19 s</span>
+      <h3>Mettre à jour le GamePad par Wi-Fi</h3>
+      <p class="small">Flashe le Homebrew Menu (et le kernel si modifié) sans aucun câble, avec vérification matérielle CRC-32 (<code>fcrc</code>) et progression synchronisée sur l'écran du GamePad.</p>
+    </div>
+    <div class="card">
+      <span class="card-badge">Netloader &amp; FTP</span>
+      <h3>Installer vos apps, ROMs &amp; sauvegardes</h3>
+      <p class="small">Glissez-déposez n'importe quel fichier <code>.wup</code> pour l'installer instantanément, parcourez la Flash 8 Mo en FTP et sauvegardez tout le dossier <code>/save</code> en 1 clic.</p>
+    </div>
+    <div class="card">
+      <span class="card-badge">Raccourcis 1 clic</span>
+      <h3>Piloter tout l'écosystème PC</h3>
+      <p class="small">Ouvre la Console Web du GamePad (<code>http://IP</code>), lance <b>WUP PC Stream.exe</b>, lance <b>WUP PC Monitor.exe</b> ou démarre l'émulateur PC <code>wup-emu</code> depuis la barre du haut.</p>
+    </div>
+    <div class="card">
+      <span class="card-badge">Développement &amp; Secours</span>
+      <h3>Compiler, publier OTA &amp; récupérer via UART</h3>
+      <p class="small">Recompile le firmware en 1 clic, génère tout le site/Store <code>dist-web/</code>, et intègre les commandes UART (Info Flash, Dump 32 Mo, Flash CFW de secours).</p>
+    </div>
+  </div>
+
+  <h2>Comment ça fonctionne ? (Prise en main en 4 étapes)</h2>
+  <ol class="steps">
+    <li><div><h3>Détecter et connecter le GamePad</h3><p>Lancez <code>WUP Manager.exe</code> et cliquez sur <b>Détecter</b> (découverte réseau automatique) ou saisissez l'IP du GamePad, puis cliquez sur <b>Connecter</b>. Une session Wi-Fi s'établit : le voyant passe au vert et l'icône <code>&gt;_</code> s'allume dans la barre supérieure du GamePad.</p></div></li>
+    <li><div><h3>Mettre à jour le firmware sans fil (~19 s)</h3><p>Sur le GamePad, ouvrez <b>Réglages › Système › Recevoir une mise à jour PC</b> (le port <code>28802</code> s'ouvre temporairement en sécurité). Sur PC, cliquez sur <b>Flasher le GamePad (Wi-Fi)</b> : seuls les secteurs modifiés sont écrits puis vérifiés par <code>fcrc</code>, avant extinction propre du GamePad.</p></div></li>
+    <li><div><h3>Installer des applications &amp; gérer vos fichiers</h3><p>Dans l'onglet <b>Applications &amp; Fichiers</b>, glissez un fichier <code>.wup</code> (avec le Netloader <span class="k">Y</span> ouvert sur le GamePad) ou parcourez la Flash via l'explorateur FTP intégré pour envoyer des ROMs, récupérer des captures <code>.bmp</code> ou sauvegarder <code>/save</code>.</p></div></li>
+    <li><div><h3>Lancer vos autres outils ou publier une Release</h3><p>Depuis la barre supérieure, ouvrez directement l'<b>Interface Web</b> du GamePad, <b>PC Stream</b> ou <b>PC Monitor</b>. Pour les créateurs, l'onglet Firmware inclut la <b>Recompilation 1 clic</b>, le lancement de <b>wup-emu</b> et le générateur <b>Release + Store</b> (<code>dist-web/</code>).</p></div></li>
+  </ol>
+
+  <h2>Fonctionnalités détaillées</h2>
+  <ul class="list">
+    <li><b>Barre supérieure intelligente</b><span>IP mémorisée, bouton <b>Détecter</b>, lien TCP persistant (<b>Connecter</b>), voyants en direct (<i>GamePad En ligne</i> &amp; <i>Port MàJ Prêt</i>), accès 1 clic à <b>Interface Web</b>, <b>PC Stream</b> et <b>PC Monitor</b>.</span></li>
+    <li><b>Flash Wi-Fi fcrc (~19 s)</b><span>Utilise <code>tools/install.py</code> en mode vérification CRC-32 côté GamePad (~1,5 Ko échangés au lieu de 1,34 Mo), met automatiquement en pause les sondes réseau pendant l'écriture et affiche chaque étape en temps réel dans le journal.</span></li>
+    <li><b>Netloader &amp; Explorateur FTP</b><span>Zone de glisser-déposer <code>.wup</code> (<code>wuplink.py</code>) + navigateur FTP complet (envoi, téléchargement, création de dossier, suppression, sauvegarde récursive de <code>/save</code>, mot de passe FTP mémorisé).</span></li>
+    <li><b>Sauvegardes 32 Mo &amp; Câble UART</b><span>Détection des ports <code>COM</code>, lecture d'identification de la puce Flash, sauvegarde intégrale 32 Mo, flash CFW de secours et tableau récapitulatif de vos dumps dans <code>wup-firmware\backups\</code>.</span></li>
+    <li><b>Personnalisation (Config)</b><span><b>5 langues en direct</b> (FR, EN, IT, 中文, RU), thèmes <b>Sombre / Clair</b>, <b>6 couleurs d'accent</b>, connexion automatique au démarrage, intervalle de sonde et dossiers configurables.</span></li>
+  </ul>
+
+  <h2>Découvrir les autres outils de l'écosystème</h2>
+  <div class="tool-nav">
+    <a class="card tool-card" href="wup-pc-stream.html">
+      <div class="tool-thumb"><img src="img/tools/wup-pc-stream-main.webp" loading="lazy" alt="WUP PC Stream Pro"></div>
+      <div class="tool-body"><span class="card-badge">Windows • 60 FPS</span><h3>WUP PC Stream.exe</h3><p class="small">Diffusez votre écran PC et vos jeux Web en H.264 60 FPS + audio 48 kHz.</p><div class="tool-cta">Voir le guide <span>→</span></div></div>
+    </a>
+    <a class="card tool-card" href="wup-pc-monitor.html">
+      <div class="tool-thumb"><img src="img/tools/wup-pc-monitor-dark.webp" loading="lazy" alt="WUP PC Monitor Pro"></div>
+      <div class="tool-body"><span class="card-badge">Windows • UDP 28820</span><h3>WUP PC Monitor.exe</h3><p class="small">Affichez CPU, GPU, RAM, disques et réseau en direct sur le GamePad.</p><div class="tool-cta">Voir le guide <span>→</span></div></div>
+    </a>
+    <a class="card tool-card" href="stream.html">
+      <div class="tool-thumb"><img src="img/pcstream-dark.png" loading="lazy" alt="PC Stream Pro GamePad"></div>
+      <div class="tool-body"><span class="card-badge">GamePad • Raccourci [-]</span><h3>PC Stream Pro (GamePad)</h3><p class="small">L'app dédiée du GamePad compatible WUP PC Stream, Cemu et Moonlight.</p><div class="tool-cta">Voir le guide <span>→</span></div></div>
+    </a>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="f-row">
+      <strong>wup-homebrew • freelance-addons.net/wup</strong>
+      <div><a href="index.html">Accueil</a> · <a href="apps.html">Store (40 apps)</a> · <a href="install.html">Installer</a></div>
+    </div>
+    <p data-i18n="footer_note">Logiciel libre GPL-3.0-or-later • Édition personnalisée FR par ZelTroN-2k3 • Projet non officiel, non affilié à Nintendo.</p>
+  </div>
+</footer>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

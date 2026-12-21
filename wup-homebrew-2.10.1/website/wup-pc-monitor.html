@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WUP PC Monitor.exe Pro — Performances PC en direct sur Wii U GamePad | wup-homebrew</title>
+<meta name="description" content="Transformez votre Wii U GamePad en écran de monitoring PC temps réel : CPU &amp; cœurs, GPU °C/VRAM, RAM, Disques, Réseau et Top 8 processus via UDP 28820.">
+<meta property="og:image" content="img/tools/wup-pc-monitor-dark.webp">
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Aller au contenu</a>
+<header>
+  <div class="wrap">
+    <a class="name" href="index.html"><img src="logo.svg" alt=""><span data-i18n="brand">wup-homebrew</span><span class="ver-pill" data-version>v2.10.13</span></a>
+    <nav aria-label="Navigation">
+      <a href="index.html" data-i18n="nav_home">Accueil</a>
+      <a href="install.html" data-i18n="nav_install">Installer</a>
+      <a href="apps.html" data-i18n="nav_apps">Apps &amp; Store</a>
+      <a href="stream.html" data-i18n="nav_stream">PC Stream</a>
+      <a href="help.html" data-i18n="nav_help">Aide</a>
+      <a href="developers.html" data-i18n="nav_dev">Développeurs</a>
+    </nav>
+    <div class="hdr-tools">
+      <div class="lang-bar">
+        <button type="button" class="lang-btn active" data-lang="fr">FR</button>
+        <button type="button" class="lang-btn" data-lang="en">EN</button>
+        <button type="button" class="lang-btn" data-lang="it">IT</button>
+        <button type="button" class="lang-btn" data-lang="zh">中文</button>
+        <button type="button" class="lang-btn" data-lang="ru">RU</button>
+      </div>
+      <button type="button" id="themeBtn" class="theme-btn" aria-label="Thème">🌙</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap doc" id="main">
+  <a class="breadcrumb" href="index.html#pc-tools">← Retour aux Outils PC Windows Pro</a>
+  <div class="eyebrow">Windows • .NET 8 WPF • v1.0.0 Pro • Diffusion UDP 28820 + Barre des tâches</div>
+  <h1>WUP PC Monitor.exe Pro</h1>
+  <p><b>WUP PC Monitor.exe Pro</b> est un agent Windows léger qui collecte en temps réel toutes les performances de votre PC (<b>CPU &amp; cœurs</b>, <b>RAM</b>, <b>GPU VRAM / °C / ventilateur</b>, <b>Disques</b>, <b>Réseau</b> et <b>Top 8 processus</b>) et les diffuse en Wi-Fi sur le port <code>UDP 28820</code> vers l'application <b>PC Monitor Pro</b> du Wii U GamePad.</p>
+
+  <div class="row">
+    <a class="button" href="https://github.com/ZelTroN-2k3/wup-homebrew/releases/latest/download/WUP.PC.Monitor.exe">Télécharger WUP PC Monitor.exe</a>
+    <a class="button plain" href="apps.html">Installer PC Monitor Pro (+ Store › System)</a>
+    <a class="button plain" href="https://github.com/ZelTroN-2k3/wup-homebrew/tree/main/wup-pc-monitor" target="_blank" rel="noopener">Code source C# WPF ↗</a>
+  </div>
+
+  <h2>Captures d'écran — Côté PC Windows</h2>
+  <p class="small">Cliquez sur une image pour l'afficher en plein écran.</p>
+  <div class="cards2">
+    <figure class="shot">
+      <img src="img/tools/wup-pc-monitor-dark.webp" loading="lazy" alt="WUP PC Monitor Pro — Thème Sombre">
+      <figcaption><strong>WUP PC Monitor (Sombre)</strong><span>4 cartes live + diffusion LAN UDP</span></figcaption>
+    </figure>
+    <figure class="shot">
+      <img src="img/tools/wup-pc-monitor-light.webp" loading="lazy" alt="WUP PC Monitor Pro — Thème Clair">
+      <figcaption><strong>WUP PC Monitor (Clair)</strong><span>Mode clair &amp; réduction horloge</span></figcaption>
+    </figure>
+  </div>
+
+  <h2>Captures réelles — Côté Wii U GamePad (PC Monitor Pro)</h2>
+  <div class="gallery">
+    <figure class="shot">
+      <img src="img/apps/pc_monitor_pro/1.webp" width="854" height="480" loading="lazy" alt="PC Monitor Pro sur GamePad — Vue Globale">
+      <figcaption><strong>Vue Globale</strong><span>4 cartes &amp; courbes 60 s</span></figcaption>
+    </figure>
+    <figure class="shot">
+      <img src="img/apps/pc_monitor_pro/2.webp" width="854" height="480" loading="lazy" alt="PC Monitor Pro sur GamePad — CPU &amp; GPU">
+      <figcaption><strong>Détail CPU / GPU</strong><span>Cœurs, VRAM &amp; °C</span></figcaption>
+    </figure>
+    <figure class="shot">
+      <img src="img/apps/pc_monitor_pro/3.webp" width="854" height="480" loading="lazy" alt="PC Monitor Pro sur GamePad — Disques &amp; Processus">
+      <figcaption><strong>Disques &amp; Processus</strong><span>Top 8 processus en direct</span></figcaption>
+    </figure>
+  </div>
+
+  <h2>À quoi sert WUP PC Monitor.exe Pro ?</h2>
+  <p>Posé sur son socle de charge à côté de votre écran PC, le Wii U GamePad devient un <b>véritable moniteur matériel dédié</b> (façon <i>Gestionnaire des tâches Windows › Performance</i>) : vous surveillez vos températures GPU, la charge CPU/RAM, les débits disques/réseau et les processus gourmands <b>en temps réel pendant vos jeux ou rendus</b>, sans jamais faire Alt+Tab ni surcharger votre écran principal.</p>
+  <div class="cards2">
+    <div class="card">
+      <span class="card-badge">Zéro configuration</span>
+      <h3>Découverte Wi-Fi automatique</h3>
+      <p class="small">Diffuse en broadcast LAN sur <code>UDP 28820</code> (ou directement vers une IP GamePad précise si souhaité) : aucune configuration réseau compliquée requise.</p>
+    </div>
+    <div class="card">
+      <span class="card-badge">Ultra-léger</span>
+      <h3>Agent discret près de l'horloge</h3>
+      <p class="small">Se réduit dans la zone de notification Windows (barre des tâches) avec option <b>Lancer avec Windows</b> pour tourner silencieusement en arrière-plan.</p>
+    </div>
+  </div>
+
+  <h2>Comment ça fonctionne ? (En 3 étapes)</h2>
+  <ol class="steps">
+    <li><div><h3>Installer PC Monitor Pro sur le GamePad</h3><p>Ouvrez <b>+ Store</b> (<span class="k">+</span>) sur le GamePad, entrez dans le dossier <b>System</b> et installez <b>PC Monitor Pro</b> (<code>pc_monitor_pro.wup</code>).</p></div></li>
+    <li><div><h3>Lancer WUP PC Monitor.exe sur Windows</h3><p>Double-cliquez sur <code>WUP PC Monitor.exe</code> (ou cliquez sur <b>📊 PC Monitor</b> dans <code>WUP Manager.exe</code>). L'agent commence aussitôt à lire vos capteurs CPU, RAM, GPU, Disques et Réseau et à les diffuser sur le réseau local (<code>UDP 28820</code>).</p></div></li>
+    <li><div><h3>Ouvrir PC Monitor Pro sur le GamePad</h3><p>Lancez l'app sur le GamePad : les courbes s'animent automatiquement ! Touchez l'une des 4 cartes (ou utilisez la croix) pour zoomer sur les cœurs CPU, le GPU, les disques ou le Top 8 des processus. Si la charge dépasse <b>85 %</b> ou la température GPU <b>85 °C</b>, la <b>LED HOME</b> vous alerte.</p></div></li>
+  </ol>
+
+  <h2>Métriques diffusées en temps réel</h2>
+  <ul class="list">
+    <li><b>Processeur (CPU)</b><span>Nom du CPU, charge globale, courbe 60 s, charge individuelle jusqu'à <b>32 cœurs logiques</b>, fréquence actuelle (GHz) et nombre de processus actifs.</span></li>
+    <li><b>Carte graphique (GPU)</b><span>Modèle GPU (NVIDIA via NVML/nvidia-smi, AMD/Intel), charge %, mémoire <b>VRAM utilisée / totale</b>, température (<b>°C</b>), vitesse ventilateur (<b>%</b>), horloge MHz et consommation (W).</span></li>
+    <li><b>Mémoire vive (RAM)</b><span>Mémoire utilisée / totale (Go), pourcentage, mémoire disponible et mémoire validée.</span></li>
+    <li><b>Disques &amp; Réseau</b><span>Débits Lecture / Écriture (Mo/s), espace libre des lecteurs (<code>C:</code>, <code>D:</code>…) et double courbe réseau temps réel (<b>Download / Upload</b> en Ko/s ou Mo/s).</span></li>
+    <li><b>Top 8 Processus &amp; Alertes</b><span>Liste en direct des 8 processus les plus consommateurs + 3 thèmes côté GamePad (<i>Sombre Pro / Clair / Nuit OLED</i>), luminosité rapide et alerte <b>LED HOME</b> (<code>&gt; 85 %</code> / <code>&gt; 85 °C</code>).</span></li>
+  </ul>
+
+  <h2>Découvrir les autres outils de l'écosystème</h2>
+  <div class="tool-nav">
+    <a class="card tool-card" href="wup-manager.html">
+      <div class="tool-thumb"><img src="img/tools/wup-manager-fw.webp" loading="lazy" alt="WUP Manager"></div>
+      <div class="tool-body"><span class="card-badge">Windows • .NET 8</span><h3>WUP Manager.exe</h3><p class="small">Flash Wi-Fi ~19 s, Netloader .wup, FTP, backups 32 Mo &amp; outils UART.</p><div class="tool-cta">Voir le guide <span>→</span></div></div>
+    </a>
+    <a class="card tool-card" href="wup-pc-stream.html">
+      <div class="tool-thumb"><img src="img/tools/wup-pc-stream-main.webp" loading="lazy" alt="WUP PC Stream Pro"></div>
+      <div class="tool-body"><span class="card-badge">Windows • 60 FPS</span><h3>WUP PC Stream.exe</h3><p class="small">Diffusez votre écran PC et vos jeux Web en H.264 60 FPS + audio 48 kHz.</p><div class="tool-cta">Voir le guide <span>→</span></div></div>
+    </a>
+    <a class="card tool-card" href="stream.html">
+      <div class="tool-thumb"><img src="img/pcstream-dark.png" loading="lazy" alt="PC Stream Pro GamePad"></div>
+      <div class="tool-body"><span class="card-badge">GamePad • Raccourci [-]</span><h3>PC Stream Pro (GamePad)</h3><p class="small">L'app dédiée du GamePad compatible WUP PC Stream, Cemu et Moonlight.</p><div class="tool-cta">Voir le guide <span>→</span></div></div>
+    </a>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="f-row">
+      <strong>wup-homebrew • freelance-addons.net/wup</strong>
+      <div><a href="index.html">Accueil</a> · <a href="apps.html">Store (40 apps)</a> · <a href="wup-manager.html">WUP Manager</a></div>
+    </div>
+    <p data-i18n="footer_note">Logiciel libre GPL-3.0-or-later • Édition personnalisée FR par ZelTroN-2k3 • Projet non officiel, non affilié à Nintendo.</p>
+  </div>
+</footer>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -80,6 +80,20 @@ section{padding:50px 0;border-top:1px solid var(--line)}
 .card p:last-child{margin-bottom:0}
 .card-badge{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:color-mix(in srgb,var(--blue) 15%,transparent);color:var(--deep);margin-bottom:10px}
 
+/* Clickable PC Tool Cards */
+a.tool-card{display:flex;flex-direction:column;text-decoration:none;color:var(--ink);padding:0;overflow:hidden;transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}
+a.tool-card:hover{transform:translateY(-3px);border-color:var(--blue);box-shadow:0 14px 34px rgba(2,132,199,.16)}
+.tool-thumb{position:relative;aspect-ratio:16/10;width:100%;overflow:hidden;background:#08101e;border-bottom:1px solid var(--line)}
+.tool-thumb img{display:block;width:100%;height:100%;object-fit:cover;object-position:top center;transition:transform .25s ease}
+a.tool-card:hover .tool-thumb img{transform:scale(1.03)}
+.tool-body{padding:18px 20px 20px;display:flex;flex-direction:column;flex:1}
+.tool-body .small{flex:1}
+.tool-cta{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:14px;font-weight:600;color:var(--deep);display:flex;align-items:center;justify-content:space-between}
+.breadcrumb{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;text-decoration:none;color:var(--deep);margin-bottom:14px}
+.breadcrumb:hover{text-decoration:underline}
+.tool-nav{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}
+@media(max-width:900px){.tool-nav{grid-template-columns:1fr}}
+
 /* Real Screenshots Gallery */
 .gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:22px}
 .shot{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px;box-shadow:var(--shadow);transition:transform .15s,border-color .15s}
