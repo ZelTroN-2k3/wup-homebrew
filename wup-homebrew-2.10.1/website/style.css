@@ -134,6 +134,24 @@ a.tool-card:hover .tool-shot-box img{transform:scale(1.02)}
 .tool-nav{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}
 @media(max-width:900px){.tool-nav{grid-template-columns:1fr}}
 
+/* Install Page Method Sections & Visual Separator */
+.method-pick{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin:22px 0 30px}
+a.method-opt{display:flex;flex-direction:column;gap:6px;text-decoration:none;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:16px 18px;box-shadow:var(--shadow);transition:border-color .15s,transform .15s}
+a.method-opt:hover{border-color:var(--blue);transform:translateY(-2px)}
+a.method-opt strong{font-size:16px}
+a.method-opt span.small{margin:0}
+.method-block{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:28px 28px 24px;box-shadow:var(--shadow);margin-bottom:10px}
+.method-block h2{margin-top:8px}
+.method-tag{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:5px 12px;border-radius:99px;background:color-mix(in srgb,var(--blue) 15%,transparent);color:var(--deep);border:1px solid color-mix(in srgb,var(--blue) 35%,transparent)}
+.method-tag.hw{background:color-mix(in srgb,#f59e0b 15%,transparent);color:#f59e0b;border-color:color-mix(in srgb,#f59e0b 40%,transparent)}
+.method-divider{display:flex;align-items:center;gap:16px;margin:38px 0}
+.method-divider::before,.method-divider::after{content:"";flex:1;height:2px;background:linear-gradient(90deg,transparent,var(--line),transparent)}
+.method-divider span{font-size:12.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--sub);background:var(--key);border:1px solid var(--line);padding:6px 16px;border-radius:99px;white-space:nowrap}
+@media(max-width:900px){
+  .method-pick{grid-template-columns:1fr}
+  .method-block{padding:20px 16px}
+}
+
 /* Real Screenshots Gallery */
 .gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:22px}
 .shot{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px;box-shadow:var(--shadow);transition:transform .15s,border-color .15s}

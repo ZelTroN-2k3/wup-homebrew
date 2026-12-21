@@ -39,6 +39,21 @@
   <p data-i18n="inst_lead">Deux méthodes d'installation initiale : en quelques minutes depuis une Wii U (Aroma/Tiramisu), ou sans console Wii U grâce au montage matériel UART — puis toutes les mises à jour se font en Wi-Fi (OTA ou WUP Manager.exe).</p>
   <div class="note"><p data-i18n-html="inst_warn"><b>Modification du firmware GamePad :</b> fourni sans garantie. Gardez le GamePad sur secteur pendant l'installation (et ne branchez jamais de 5 V sur les pads UART 2,8 V).</p></div>
 
+  <div class="method-pick">
+    <a class="method-opt" href="#method-wiiu">
+      <span class="method-tag">Méthode 1 • Avec console Wii U</span>
+      <strong>Installation logicielle (Aroma / Tiramisu)</strong>
+      <span class="small">Sans démontage ni soudure • Carte SD • ~2 minutes →</span>
+    </a>
+    <a class="method-opt" href="#uart-mod">
+      <span class="method-tag hw">Méthode 2 • Sans console Wii U</span>
+      <strong>Installation matérielle (Montage UART 2,8 V)</strong>
+      <span class="small">Démontage GamePad + CH340G + dump Flash 32 Mio →</span>
+    </a>
+  </div>
+
+  <div class="method-block" id="method-wiiu">
+  <span class="method-tag">Méthode 1 • Avec console Wii U</span>
   <h2 data-i18n="inst_req_h2">Prérequis</h2>
   <ul class="list">
     <li><b>Wii U</b><span>Équipée d'<a href="https://aroma.foryour.cafe/">Aroma</a> ou Tiramisu (système 5.5.x).</span></li>
@@ -73,8 +88,13 @@
       <figcaption><strong>3. Maintenir [A]</strong><span>Boot-Screen &amp; Wi-Fi</span></figcaption>
     </figure>
   </div>
+  </div>
 
-  <h2 id="uart-mod" data-i18n="inst_uart_h2">Installation sans console Wii U : Démontage, Soudures &amp; Montage UART</h2>
+  <div class="method-divider" role="separator"><span>OU — Méthode alternative sans console Wii U</span></div>
+
+  <div class="method-block" id="uart-mod">
+  <span class="method-tag hw">Méthode 2 • Sans console Wii U (Matériel)</span>
+  <h2 data-i18n="inst_uart_h2">Installation sans console Wii U : Démontage, Soudures &amp; Montage UART</h2>
   <p data-i18n="inst_uart_lead">C'est la méthode matérielle que j'ai réalisée pour installer le Homebrew Menu sur un GamePad autonome sans console Wii U. Le mode Boot ROM UART étant gravé dans la puce du GamePad (<i>mask ROM</i>), cette méthode permet aussi une sauvegarde 100 % complète de la Flash 32 Mio et une récupération totale en cas de besoin.</p>
   <div class="note"><p data-i18n-html="inst_uart_warn"><b>Sécurité électrique (Logique 2,8 V obligatoire) :</b> n'utilisez <b>JAMAIS</b> un adaptateur USB-TTL en 5 V et ne reliez <b>JAMAIS</b> 3,3 V ou 5 V au Pad 4 (2,8 V). Utilisez un pont diviseur <code>1 kΩ / 3,3 kΩ</code> (ou une résistance de 1 kΩ en série) sur la ligne <code>TXD adaptateur → Pad 1 RXD</code> et vérifiez la tension au multimètre avant de raccorder le GamePad.</p></div>
 
@@ -147,6 +167,7 @@ python tools/flash/gamepad_flash.py --port COM10 install-cfw</code></pre>
       <span data-i18n="ifixit_credit">Tutoriel intégré officiellement depuis iFixit (licence CC BY-NC-SA 3.0).</span>
       <a data-ifixit-link href="https://fr.ifixit.com/Tutoriel/Remplacement+de+la+carte+m%C3%A8re+du+Wii+U+GamePad/57150#steps-container" target="_blank" rel="noopener" data-i18n="ifixit_fallback">Problème d'affichage ? Voir le guide direct sur iFixit →</a>
     </div>
+  </div>
   </div>
 
   <h2 id="update" data-i18n="inst_wm_h2">Mise à jour Wi-Fi rapide avec WUP Manager.exe &amp; OTA</h2>
