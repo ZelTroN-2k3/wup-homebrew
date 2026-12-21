@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 460" width="980" height="460" role="img" aria-label="Schéma électronique d'adaptation UART 2.8 V — CH340G + Pont diviseur 1 kΩ / 3.3 kΩ vers Wii U GamePad">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1326"/>
+      <stop offset="100%" stop-color="#111d38"/>
+    </linearGradient>
+    <marker id="arr-orange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#f59e0b"/>
+    </marker>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+    <style>
+      .t-title{font:700 18px Inter,system-ui,-apple-system,sans-serif;fill:#f8fafc}
+      .t-sub{font:500 12.5px Inter,system-ui,-apple-system,sans-serif;fill:#94a3b8}
+      .t-box{font:700 14.5px Inter,system-ui,-apple-system,sans-serif;fill:#f1f5f9}
+      .t-pin{font:600 12.5px ui-monospace,Consolas,monospace;fill:#e2e8f0}
+      .t-val{font:700 12.5px ui-monospace,Consolas,monospace;fill:#fde68a}
+      .t-ok{font:700 12px ui-monospace,Consolas,monospace;fill:#34d399}
+      .t-warn{font:700 11.5px Inter,system-ui,sans-serif;fill:#fca5a5}
+      .t-lbl{font:600 11.5px Inter,system-ui,sans-serif;fill:#cbd5e1}
+      .t-dim{font:500 11px Inter,system-ui,sans-serif;fill:#94a3b8}
+    </style>
+  </defs>
+
+  <!-- Background -->
+  <rect width="980" height="460" rx="18" fill="url(#bg)"/>
+  <rect x="1" y="1" width="978" height="458" rx="17" fill="none" stroke="#243554" stroke-width="2"/>
+
+  <!-- Subtle grid -->
+  <g stroke="#1a2947" stroke-width="1" opacity="0.55">
+    <path d="M0 72 H980 M0 404 H980"/>
+  </g>
+
+  <!-- Header -->
+  <text x="28" y="34" class="t-title">Montage électronique UART 2,8 V — Flash Wii U GamePad sans console</text>
+  <text x="28" y="55" class="t-sub">Adaptateur USB-TTL CH340G (115200 8N1) + Pont diviseur 1 kΩ / 3,3 kΩ (3,653 V → 2,753 V) + Bouton UART BOOT</text>
+  <rect x="742" y="18" width="210" height="36" rx="10" fill="#0d2a26" stroke="#10b981" stroke-width="1.2"/>
+  <text x="847" y="40" text-anchor="middle" class="t-ok">✓ Loopback 16 Ko : 0 erreur</text>
+
+  <!-- LEFT MODULE: CH340G -->
+  <rect x="28" y="96" width="224" height="284" rx="14" fill="#131f3b" stroke="#334b78" stroke-width="1.6"/>
+  <rect x="28" y="96" width="224" height="44" rx="14" fill="#1b2c52"/>
+  <rect x="28" y="124" width="224" height="16" fill="#1b2c52"/>
+  <text x="140" y="117" text-anchor="middle" class="t-box">Adaptateur USB-TTL</text>
+  <text x="140" y="133" text-anchor="middle" class="t-dim">CH340G (HW-597B) • Port COM</text>
+
+  <!-- Jumper indicator -->
+  <rect x="44" y="152" width="192" height="34" rx="8" fill="#1f2937" stroke="#eab308" stroke-width="1.2"/>
+  <rect x="52" y="160" width="22" height="18" rx="4" fill="#eab308"/>
+  <text x="84" y="168" class="t-val" style="font-size:11.5px">Cavalier : 3V3 ↔ VCC</text>
+  <text x="84" y="181" class="t-dim" style="font-size:10.5px">5V / VCC / 3V3 non reliés</text>
+
+  <!-- CH340G Pins -->
+  <!-- TXD -->
+  <circle cx="252" cy="214" r="6" fill="#f59e0b" stroke="#0b1326" stroke-width="2"/>
+  <text x="236" y="218" text-anchor="end" class="t-pin">TXD</text>
+  <text x="48" y="218" class="t-dim">Mesuré : 3,653 V</text>
+
+  <!-- RXD -->
+  <circle cx="252" cy="286" r="6" fill="#38bdf8" stroke="#0b1326" stroke-width="2"/>
+  <text x="236" y="290" text-anchor="end" class="t-pin">RXD</text>
+  <text x="48" y="290" class="t-dim">Accepte 2,75 V</text>
+
+  <!-- GND -->
+  <circle cx="252" cy="348" r="6" fill="#ef4444" stroke="#0b1326" stroke-width="2"/>
+  <text x="236" y="352" text-anchor="end" class="t-pin">GND</text>
+  <text x="48" y="352" class="t-dim">Masse commune</text>
+
+  <!-- CENTER BREADBOARD ZONE -->
+  <rect x="284" y="96" width="388" height="284" rx="14" fill="#0f1a32" stroke="#283d66" stroke-width="1.5" stroke-dasharray="6 5"/>
+  <text x="478" y="120" text-anchor="middle" class="t-lbl" style="fill:#7dd3fc">Montage Breadboard — Adaptation logique 2,8 V</text>
+
+  <!-- Wire TXD -> R1 -> Midpoint -> Pad 1 -->
+  <line x1="258" y1="214" x2="344" y2="214" stroke="#f59e0b" stroke-width="3"/>
+  <!-- Resistor R1 (1 kOhm) -->
+  <rect x="344" y="201" width="76" height="26" rx="6" fill="#1e293b" stroke="#f59e0b" stroke-width="2"/>
+  <text x="382" y="218" text-anchor="middle" class="t-val">1 kΩ</text>
+  <text x="382" y="193" text-anchor="middle" class="t-dim">R1 (série)</text>
+
+  <!-- Midpoint node -->
+  <line x1="420" y1="214" x2="692" y2="214" stroke="#f59e0b" stroke-width="3" marker-end="url(#arr-orange)"/>
+  <circle cx="468" cy="214" r="6" fill="#fde047" stroke="#0b1326" stroke-width="2"/>
+
+  <!-- Voltage callout badge -->
+  <rect x="434" y="144" width="152" height="44" rx="9" fill="#0c2a24" stroke="#10b981" stroke-width="1.4"/>
+  <text x="510" y="163" text-anchor="middle" class="t-ok">Point milieu : 2,753 V</text>
+  <text x="510" y="179" text-anchor="middle" class="t-dim">Sûr pour logique 2,8 V</text>
+  <line x1="468" y1="188" x2="468" y2="207" stroke="#10b981" stroke-width="1.4" stroke-dasharray="3 3"/>
+
+  <!-- R2 (3.3 kOhm) down to GND rail -->
+  <line x1="468" y1="220" x2="468" y2="242" stroke="#f59e0b" stroke-width="2.5"/>
+  <rect x="430" y="242" width="76" height="26" rx="6" fill="#1e293b" stroke="#f59e0b" stroke-width="2"/>
+  <text x="468" y="259" text-anchor="middle" class="t-val">3,3 kΩ</text>
+  <text x="515" y="259" class="t-dim">R2 (masse)</text>
+  <line x1="468" y1="268" x2="468" y2="348" stroke="#ef4444" stroke-width="2.5"/>
+  <circle cx="468" cy="348" r="5" fill="#ef4444"/>
+
+  <!-- Wire RXD <- Pad 3 (crosses safely with bridge hops over Pad 2 and R2 vertical lines) -->
+  <path d="M 696 286 H 614 A 10 10 0 0 0 594 286 H 478 A 10 10 0 0 0 458 286 H 264" fill="none" stroke="#38bdf8" stroke-width="3" marker-end="url(#arr-blue)"/>
+  <text x="364" y="305" text-anchor="middle" class="t-dim" style="fill:#7dd3fc">Fil direct (2,8 V GamePad → PC)</text>
+
+  <!-- UART BOOT Push-Button between Pad 2 and GND rail -->
+  <path d="M 696 250 H 604 V 292" fill="none" stroke="#22c55e" stroke-width="2.8"/>
+  <rect x="556" y="292" width="96" height="32" rx="8" fill="#143324" stroke="#22c55e" stroke-width="1.8"/>
+  <text x="604" y="307" text-anchor="middle" class="t-lbl" style="fill:#86efac">Bouton / Fil</text>
+  <text x="604" y="319" text-anchor="middle" class="t-dim" style="font-size:10px">Mode UART</text>
+  <line x1="604" y1="324" x2="604" y2="348" stroke="#ef4444" stroke-width="2.5"/>
+  <circle cx="604" cy="348" r="5" fill="#ef4444"/>
+
+  <!-- Common GND Rail -->
+  <line x1="258" y1="348" x2="696" y2="348" stroke="#ef4444" stroke-width="3.2"/>
+  <text x="365" y="368" text-anchor="middle" class="t-dim" style="fill:#fca5a5">Rail de masse commune (GND)</text>
+
+  <!-- RIGHT MODULE: WII U GAMEPAD -->
+  <rect x="702" y="96" width="250" height="284" rx="14" fill="#131f3b" stroke="#334b78" stroke-width="1.6"/>
+  <rect x="702" y="96" width="250" height="44" rx="14" fill="#1b2c52"/>
+  <rect x="702" y="124" width="250" height="16" fill="#1b2c52"/>
+  <text x="827" y="117" text-anchor="middle" class="t-box">Wii U GamePad (WUP-010)</text>
+  <text x="827" y="133" text-anchor="middle" class="t-dim">5 Pads UART sous batterie / P14</text>
+
+  <!-- Pad 1 -->
+  <circle cx="702" cy="214" r="7" fill="#111827" stroke="#f59e0b" stroke-width="2.5"/>
+  <text x="720" y="218" class="t-pin">Pad 1 • RXD</text>
+  <text x="938" y="218" text-anchor="end" class="t-dim">Noir</text>
+
+  <!-- Pad 2 -->
+  <circle cx="702" cy="250" r="7" fill="#22c55e" stroke="#0b1326" stroke-width="2"/>
+  <text x="720" y="254" class="t-pin">Pad 2 • UART BOOT</text>
+  <text x="938" y="254" text-anchor="end" class="t-dim">Vert</text>
+
+  <!-- Pad 3 -->
+  <circle cx="702" cy="286" r="7" fill="#3b82f6" stroke="#0b1326" stroke-width="2"/>
+  <text x="720" y="290" class="t-pin">Pad 3 • TXD</text>
+  <text x="938" y="290" text-anchor="end" class="t-dim">Bleu</text>
+
+  <!-- Pad 4 (NOT CONNECTED) -->
+  <circle cx="702" cy="318" r="7" fill="#eab308" stroke="#0b1326" stroke-width="2"/>
+  <text x="720" y="322" class="t-pin" style="fill:#fde047">Pad 4 • 2,8 V</text>
+  <rect x="835" y="307" width="104" height="22" rx="6" fill="#3b1620" stroke="#ef4444" stroke-width="1"/>
+  <text x="887" y="322" text-anchor="middle" class="t-warn">LIBRE (NC)</text>
+
+  <!-- Pad 5 / TP128 -->
+  <circle cx="702" cy="348" r="7" fill="#ef4444" stroke="#0b1326" stroke-width="2"/>
+  <text x="720" y="352" class="t-pin">Pad 5 / TP128</text>
+  <text x="938" y="352" text-anchor="end" class="t-dim">GND (Rouge)</text>
+
+  <!-- Firmware info inside GamePad box -->
+  <rect x="718" y="152" width="218" height="38" rx="8" fill="#0f172a" stroke="#243554" stroke-width="1"/>
+  <text x="827" y="168" text-anchor="middle" class="t-lbl" style="fill:#93c5fd">Flash Micron N25Q256 (32 Mio)</text>
+  <text x="827" y="183" text-anchor="middle" class="t-dim">Dual-Boot : Normal / A = Homebrew</text>
+
+  <!-- Footer bar -->
+  <text x="28" y="432" class="t-dim">⚠️ Ne jamais brancher de 5 V ni relier 3,3 V / 5 V au Pad 4 (2,8 V). Pad 2 à GND uniquement à l'allumage en mode Boot ROM (écran noir normal).</text>
+</svg>

@@ -1,4 +1,9 @@
 {
+  "2.10.13": {
+    "title": "Boot-Screen animé & personnalisable (durée réglable + Console Web)",
+    "date": "2026-12-21",
+    "notes": "- Nouveau Boot-Screen animé « Wii U Homebrew » au démarrage à froid (logo U anti-aliasé 4×4, halos concentriques, titre Homebrew Menu, barre d'accent lumineuse et badge version), adapté au thème Clair/Sombre et à la couleur d'accent\n- Synchronisé avec le carillon sonore au démarrage et la respiration progressive de la LED du bouton HOME, avec passage instantané par bouton (A/B/+/-/HOME) ou tactile\n- Support d'une image personnalisée /config/boot.bmp (BMP 24 bits jusqu'à 854×480, ou 427×240 upscalé 2× plein écran)\n- Réglages › Apparence : interrupteur Écran de démarrage, sélecteur Durée du Boot-Screen (1 s / 2 s / 4 s / 6 s / Jusqu'à appui) et bouton Aperçu\n- Nouvel onglet Boot-Screen dans l'interface Web locale (http://<IP>) : conversion automatique PNG/JPG/WebP/BMP vers BMP 24 bits (Compact 427×240 ou HD 854×480, cadrage Remplir/Ajuster), aperçu et réinitialisation"
+  },
   "2.10.12": {
     "title": "Homebrew Menu allégé (447 Ko, heap 530 Ko) & Raccourci [TV] vers TV Remote Pro",
     "date": "2026-12-20",

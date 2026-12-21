@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>wup-homebrew — Wii U GamePad Pro (Store 38 apps, PC Stream &amp; WUP Manager)</title>
-<meta name="description" content="Écosystème complet pour Wii U GamePad : Homebrew Menu 9 dossiers, + Store 38 apps, PC Stream 60 FPS, TV Remote Pro, TV Remote Free, WUP PC Stream Pro et WUP Manager Windows.">
+<title>wup-homebrew — Wii U GamePad Pro (Store 40 apps, PC Stream &amp; WUP Manager)</title>
+<meta name="description" content="Écosystème complet pour Wii U GamePad : Homebrew Menu 9 dossiers, + Store 40 apps avec 120 captures réelles, PC Stream 60 FPS, TV Remote Pro, TV Remote Free, WUP PC Stream Pro et WUP Manager Windows.">
 <meta property="og:title" content="wup-homebrew — Wii U GamePad Pro">
-<meta property="og:description" content="Homebrew Menu v2.10.12 (9 dossiers), + Store 38 apps, PC Stream Pro 60 FPS, TV Remote Pro & Free, WUP PC Stream.exe et WUP Manager.exe.">
+<meta property="og:description" content="Homebrew Menu v2.10.13 (Boot-Screen animé, 9 dossiers), + Store 40 apps (120 captures 854×480), PC Stream Pro 60 FPS, TV Remote Pro & Free, WUP PC Stream.exe et WUP Manager.exe.">
 <meta property="og:image" content="img/home-folders.png">
 <link rel="icon" href="logo.svg">
 <link rel="stylesheet" href="style.css">
@@ -40,15 +40,15 @@
 <main class="wrap" id="main">
   <div class="hero">
     <div>
-      <div class="eyebrow" data-i18n="eyebrow">Édition FR Pro • 9 Dossiers • 38 Apps • PC Stream 60 FPS</div>
+      <div class="eyebrow" data-i18n="eyebrow">Édition FR Pro • 9 Dossiers • 40 Apps • PC Stream 60 FPS</div>
       <h1 data-i18n="hero_h1">Un écosystème complet pour votre Wii U GamePad</h1>
-      <p data-i18n="hero_p">Installez des jeux et utilitaires depuis le + Store (9 dossiers, 38 apps), diffusez votre PC en H.264 60 FPS avec PC Stream &amp; WUP PC Stream Pro, pilotez vos appareils IR &amp; Freebox et gérez le GamePad en Wi-Fi avec WUP Manager.</p>
+      <p data-i18n="hero_p">Installez des jeux et utilitaires depuis le + Store (9 dossiers, 40 apps avec 3 captures chacune), diffusez votre PC en H.264 60 FPS avec PC Stream &amp; WUP PC Stream Pro, pilotez vos appareils IR &amp; Freebox et gérez le GamePad en Wi-Fi avec WUP Manager.</p>
       <div class="row">
-        <a class="button" data-latest-dl href="https://freelance-addons.net/wup/wup-homebrew-update.zip"><span data-i18n="btn_dl">Télécharger la Release</span><span data-version> v2.10.12</span></a>
-        <a class="button plain" href="apps.html" data-i18n="btn_store">Explorer les 38 apps</a>
+        <a class="button" data-latest-dl href="https://freelance-addons.net/wup/wup-homebrew-update.zip"><span data-i18n="btn_dl">Télécharger la Release</span><span data-version> v2.10.13</span></a>
+        <a class="button plain" href="apps.html" data-i18n="btn_store">Explorer les 40 apps</a>
         <a class="button plain" href="install.html" data-i18n="btn_install">Guide d'installation</a>
       </div>
-      <p class="small" data-i18n="hero_note">Gratuit et Open-Source (GPL-3.0). Nécessite une Wii U sous Aroma ou Tiramisu pour l'installation initiale.</p>
+      <p class="small" data-i18n="hero_note">Gratuit et Open-Source (GPL-3.0). Installation via console Wii U (Aroma/Tiramisu) ou sans console par montage matériel UART.</p>
     </div>
     <div>
       <img class="screen" src="img/home-folders.png" width="854" height="480" alt="Homebrew Menu v2.10.11 — Vue 9 Dossiers">
@@ -119,13 +119,110 @@
     <div class="pic"><img class="screen" src="img/settings-fr.png" width="854" height="480" loading="lazy" alt="Réglages Homebrew Menu FR"></div>
   </section>
 
+  <section id="uart-mod">
+    <div class="eyebrow" data-i18n="hw_eyebrow">Coulisses matérielles • Installation sans console Wii U</div>
+    <h2 data-i18n="hw_h2">Comment j'ai installé le Homebrew Menu (Démontage, Soudures &amp; Montage UART)</h2>
+    <div class="hw-hero">
+      <div>
+        <p data-i18n-html="hw_p1">Pour installer ce Homebrew Menu directement sur le Wii U GamePad (WUP-010) <b>sans posséder de console Wii U</b>, j'ai dû intervenir au niveau matériel : démontage du GamePad pour accéder aux points de test série de la carte mère, soudures de précision et réalisation d'un petit montage électronique d'adaptation de tension.</p>
+        <p data-i18n-html="hw_p2">La logique interne du GamePad fonctionnant en <b>2,8 V</b> (alors que mon adaptateur USB-TTL CH340G délivrait <b>3,653 V</b> sur TXD), j'ai conçu un <b>pont diviseur 1 kΩ / 3,3 kΩ</b> sur breadboard afin d'abaisser la tension à <b>2,753 V</b>, puis validé toute la liaison à 115200 bauds avant de sauvegarder la mémoire Flash (32 Mio) et flasher le firmware.</p>
+        <div class="hw-pills">
+          <span class="hw-pill" data-i18n="hw_pill1">CH340G USB-TTL (115200 bauds)</span>
+          <span class="hw-pill" data-i18n="hw_pill2">Pont diviseur 1 kΩ / 3,3 kΩ</span>
+          <span class="hw-pill ok" data-i18n="hw_pill3">3,653 V → 2,753 V mesurés</span>
+          <span class="hw-pill ok" data-i18n="hw_pill4">Loopback 16 Ko : 0 erreur</span>
+          <span class="hw-pill" data-i18n="hw_pill5">Dump Flash 32 Mio + EEPROM</span>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <a class="button" href="install.html#uart-mod" data-i18n="hw_btn">Voir le guide matériel complet &amp; brochage →</a>
+        </div>
+      </div>
+      <div>
+        <img class="screen" src="img/uart-schematic.svg" width="980" height="460" loading="lazy" alt="Schéma du montage électronique UART 2,8 V (CH340G + pont diviseur 1 kΩ / 3,3 kΩ vers Wii U GamePad)">
+        <p class="screen-caption" data-i18n="hw_cap_sch">Schéma du montage électronique d'adaptation 2,8 V (cliquez pour agrandir)</p>
+      </div>
+    </div>
+
+    <div class="cards4">
+      <div class="card">
+        <span class="hw-step-num">1</span>
+        <h3 data-i18n="hw_s1_t">Démontage du GamePad</h3>
+        <p class="small" data-i18n="hw_s1_p">Ouverture du GamePad (cache batterie, batterie et accès à la carte mère DRC-01 / DRC-20) pour dégager les 5 pads de débogage UART situés près du connecteur P14 et le point de masse TP128.</p>
+      </div>
+      <div class="card">
+        <span class="hw-step-num">2</span>
+        <h3 data-i18n="hw_s2_t">Soudures de précision</h3>
+        <p class="small" data-i18n="hw_s2_p">Soudure fine et bien à plat sur les pads RXD (1), UART BOOT (2), TXD (3) et GND/TP128 (5), avec un bouton/fil de mise à la masse sur le Pad 2 pour démarrer la Boot ROM matérielle. Pad 4 (2,8 V) laissé libre.</p>
+      </div>
+      <div class="card">
+        <span class="hw-step-num">3</span>
+        <h3 data-i18n="hw_s3_t">Montage électronique 2,8 V</h3>
+        <p class="small" data-i18n="hw_s3_p">Assemblage sur breadboard d'un pont diviseur 1 kΩ / 3,3 kΩ en sortie TXD du CH340G (cavalier 3,3 V) pour obtenir exactement 2,753 V. Test de boucle validé sans erreur sur 16 384 octets avant branchement.</p>
+      </div>
+      <div class="card">
+        <span class="hw-step-num">4</span>
+        <h3 data-i18n="hw_s4_t">Dump 32 Mio &amp; Flash CFW</h3>
+        <p class="small" data-i18n="hw_s4_p">Détection de la puce Flash Micron N25Q256, sauvegarde intégrale double-vérifiée des 32 Mio + EEPROM UIC, puis installation vérifiée par CRC-32 du Homebrew Menu en dual-boot. Ensuite, 100 % sans fil en Wi-Fi !</p>
+      </div>
+    </div>
+
+    <div class="cards2" style="margin-top:22px">
+      <figure class="shot">
+        <img src="img/drc-01-bottom.jpg" width="1600" height="976" loading="lazy" alt="Carte mère principale du Wii U GamePad DRC-01 sans composants (vue dessous)">
+        <figcaption><strong data-i18n="hw_mb1_t">Carte mère GamePad (DRC-01)</strong><span data-i18n="hw_mb1_s">Sans composants • Repérage P14 / TP128</span></figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="img/drc-20-bottom.jpg" width="1600" height="970" loading="lazy" alt="Carte mère principale du Wii U GamePad DRC-20 complète avec composants (vue dessous)">
+        <figcaption><strong data-i18n="hw_mb2_t">Carte mère GamePad (DRC-20)</strong><span data-i18n="hw_mb2_s">Avec composants • Modules Wi-Fi &amp; NFC</span></figcaption>
+      </figure>
+    </div>
+
+    <div class="hw-gallery">
+      <figure class="shot">
+        <img src="img/uart-pads-back.jpg" width="500" height="484" loading="lazy" alt="Repérage des pads UART sous la batterie du Wii U GamePad">
+        <figcaption><strong data-i18n="hw_g1_t">Pads UART sous batterie</strong><span data-i18n="hw_g1_s">Repérage 1 à 4</span></figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="img/uart-pads-pcb.jpg" width="499" height="483" loading="lazy" alt="Carte mère Wii U GamePad près de P14 et point de masse TP128">
+        <figcaption><strong data-i18n="hw_g2_t">Carte mère P14 &amp; TP128</strong><span data-i18n="hw_g2_s">Zones de soudure</span></figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="img/uart-ch340g.jpg" width="1000" height="806" loading="lazy" alt="Adaptateur USB-TTL CH340G configuré en 3,3 V">
+        <figcaption><strong data-i18n="hw_g3_t">Interface USB-TTL CH340G</strong><span data-i18n="hw_g3_s">Cavalier 3V3 ↔ VCC</span></figcaption>
+      </figure>
+    </div>
+
+    <details class="ifixit-panel" id="ifixit-guide">
+      <summary>
+        <span class="ifixit-sum-left">
+          <span class="card-badge" style="margin:0" data-i18n="ifixit_badge">Guide photo interactif • iFixit</span>
+          <span data-i18n="ifixit_sum">Démontage complet du Wii U GamePad étape par étape (Guide #57150)</span>
+        </span>
+        <span class="ifixit-caret" data-i18n="ifixit_toggle">Afficher le guide</span>
+      </summary>
+      <div class="ifixit-body">
+        <div class="ifixit-meta">
+          <span class="small" data-i18n-html="ifixit_tools"><b>Outils requis :</b> tournevis cruciforme Phillips #0 / #00, tournevis Tri-wing Y1 et pince à épiler.</span>
+          <a class="button plain" data-ifixit-link href="https://fr.ifixit.com/Tutoriel/Remplacement+de+la+carte+m%C3%A8re+du+Wii+U+GamePad/57150#steps-container" target="_blank" rel="noopener" data-i18n="ifixit_open">Ouvrir sur iFixit ↗</a>
+        </div>
+        <div class="ifixit-frame-wrap">
+          <iframe data-ifixit-embed data-defer="1" title="Guide de démontage Wii U GamePad — iFixit #57150" loading="lazy" allowfullscreen allow="fullscreen *;"></iframe>
+        </div>
+        <div class="ifixit-foot">
+          <span data-i18n="ifixit_credit">Tutoriel intégré officiellement depuis iFixit (licence CC BY-NC-SA 3.0).</span>
+          <a data-ifixit-link href="https://fr.ifixit.com/Tutoriel/Remplacement+de+la+carte+m%C3%A8re+du+Wii+U+GamePad/57150#steps-container" target="_blank" rel="noopener" data-i18n="ifixit_fallback">Problème d'affichage ? Voir le guide direct sur iFixit →</a>
+        </div>
+      </div>
+    </details>
+  </section>
+
   <section>
     <h2 data-i18n="sec_store_h2">Catalogue + Store en direct</h2>
     <p data-i18n="sec_store_p">Synchronisé en temps réel avec https://freelance-addons.net/wup/store — appuyez sur [+] sur le GamePad pour installer en Wi-Fi.</p>
     <div class="store-bar">
       <span class="store-url">https://freelance-addons.net/wup/store</span>
       <button type="button" class="button plain" data-copy-store data-i18n="copy_btn">Copier l'URL du Store</button>
-      <a class="button" href="apps.html" style="margin-left:auto" data-i18n="btn_store">Explorer les 38 apps</a>
+      <a class="button" href="apps.html" style="margin-left:auto" data-i18n="btn_store">Explorer les 40 apps</a>
     </div>
     <div class="folders-grid" data-folders></div>
     <div class="tiles" data-apps data-limit="9"><noscript><p class="small">Le catalogue complet est accessible depuis + Store sur le GamePad.</p></noscript></div>

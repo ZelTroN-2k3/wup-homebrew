@@ -36,8 +36,8 @@
 
 <main class="wrap doc" id="main">
   <h1 data-i18n="inst_h1">Installation &amp; Mises à jour</h1>
-  <p data-i18n="inst_lead">Quelques minutes suffisent sans ouvrir le GamePad — puis toutes les mises à jour se font en Wi-Fi (OTA ou WUP Manager.exe).</p>
-  <div class="note"><p data-i18n-html="inst_warn"><b>Modification du firmware GamePad :</b> fourni sans garantie. Gardez le GamePad sur secteur et proche de la console pendant l'installation.</p></div>
+  <p data-i18n="inst_lead">Deux méthodes d'installation initiale : en quelques minutes depuis une Wii U (Aroma/Tiramisu), ou sans console Wii U grâce au montage matériel UART — puis toutes les mises à jour se font en Wi-Fi (OTA ou WUP Manager.exe).</p>
+  <div class="note"><p data-i18n-html="inst_warn"><b>Modification du firmware GamePad :</b> fourni sans garantie. Gardez le GamePad sur secteur pendant l'installation (et ne branchez jamais de 5 V sur les pads UART 2,8 V).</p></div>
 
   <h2 data-i18n="inst_req_h2">Prérequis</h2>
   <ul class="list">
@@ -52,6 +52,81 @@
     <li><div><h3>Lancer depuis le menu Wii U</h3><p>Choisissez <b>Install</b> puis appuyez sur <span class="k">A</span>. Le firmware s'écrit sur la banque secondaire et ne bascule qu'une fois vérifié.</p></div></li>
     <li><div><h3>Démarrer Homebrew Menu</h3><p>Éteignez le GamePad puis rallumez-le en maintenant <span class="k">A</span>. Configurez votre Wi-Fi 5 GHz dans <b>Réglages → Réseau</b>.</p></div></li>
   </ol>
+
+  <h2 id="uart-mod" data-i18n="inst_uart_h2">Installation sans console Wii U : Démontage, Soudures &amp; Montage UART</h2>
+  <p data-i18n="inst_uart_lead">C'est la méthode matérielle que j'ai réalisée pour installer le Homebrew Menu sur un GamePad autonome sans console Wii U. Le mode Boot ROM UART étant gravé dans la puce du GamePad (<i>mask ROM</i>), cette méthode permet aussi une sauvegarde 100 % complète de la Flash 32 Mio et une récupération totale en cas de besoin.</p>
+  <div class="note"><p data-i18n-html="inst_uart_warn"><b>Sécurité électrique (Logique 2,8 V obligatoire) :</b> n'utilisez <b>JAMAIS</b> un adaptateur USB-TTL en 5 V et ne reliez <b>JAMAIS</b> 3,3 V ou 5 V au Pad 4 (2,8 V). Utilisez un pont diviseur <code>1 kΩ / 3,3 kΩ</code> (ou une résistance de 1 kΩ en série) sur la ligne <code>TXD adaptateur → Pad 1 RXD</code> et vérifiez la tension au multimètre avant de raccorder le GamePad.</p></div>
+
+  <figure class="shot" style="margin-bottom:22px">
+    <img src="img/uart-schematic.svg" width="980" height="460" loading="lazy" alt="Schéma électronique complet du montage UART 2,8 V">
+    <figcaption><strong data-i18n="hw_cap_sch">Schéma du montage électronique d'adaptation 2,8 V (cliquez pour agrandir)</strong><span>CH340G • 1 kΩ / 3,3 kΩ → 2,753 V</span></figcaption>
+  </figure>
+
+  <div class="pin-table-wrap">
+    <table class="pin-table">
+      <thead>
+        <tr>
+          <th data-i18n="uart_th_pad">Pad GamePad</th>
+          <th data-i18n="uart_th_sig">Signal</th>
+          <th data-i18n="uart_th_col">Couleur repère</th>
+          <th data-i18n="uart_th_wire">Liaison vers le montage CH340G</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><b>Pad 1</b></td><td data-i18n-html="uart_p1_sig"><code>RXD</code> (entrée 2,8 V)</td><td data-i18n-html="uart_p1_col"><span class="pin-dot" style="background:#111827"></span>Noir</td><td data-i18n-html="uart_p1_w">Point milieu du pont diviseur <b>1 kΩ / 3,3 kΩ</b> depuis <code>TXD</code> CH340G (<b>2,753 V mesurés</b>)</td></tr>
+        <tr><td><b>Pad 2</b></td><td><code>UART BOOT</code></td><td data-i18n-html="uart_p2_col"><span class="pin-dot" style="background:#22c55e"></span>Vert</td><td data-i18n-html="uart_p2_w">Bouton poussoir / fil vers <code>GND</code> uniquement à l'allumage en mode UART (<b>libre</b> en mode normal)</td></tr>
+        <tr><td><b>Pad 3</b></td><td data-i18n-html="uart_p3_sig"><code>TXD</code> (sortie 2,8 V)</td><td data-i18n-html="uart_p3_col"><span class="pin-dot" style="background:#3b82f6"></span>Bleu</td><td data-i18n-html="uart_p3_w">Fil direct vers <code>RXD</code> de l'adaptateur CH340G</td></tr>
+        <tr><td><b>Pad 4</b></td><td><code>VCC 2,8 V</code></td><td data-i18n-html="uart_p4_col"><span class="pin-dot" style="background:#eab308"></span>Jaune</td><td data-i18n-html="uart_p4_w"><b>Laissé libre (NC)</b> — ne jamais alimenter en 3,3 V ou 5 V</td></tr>
+        <tr><td><b>Pad 5 / TP128</b></td><td><code>GND</code></td><td data-i18n-html="uart_p5_col"><span class="pin-dot" style="background:#ef4444"></span>Rouge</td><td data-i18n-html="uart_p5_w">Rail de masse commune (<code>GND</code> CH340G + résistance 3,3 kΩ + bouton Pad 2)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <ol class="steps">
+    <li><div><h3 data-i18n="uart_st1_t">Démontage &amp; repérage des 5 pads UART</h3><p data-i18n-html="uart_st1_p">Retirez le cache batterie et la batterie (ou ouvrez la coque arrière pour accéder confortablement à la carte mère <code>DRC-01</code> / <code>DRC-20</code> près du connecteur <code>P14</code> et du point de masse <code>TP128</code>).</p></div></li>
+    <li><div><h3 data-i18n="uart_st2_t">Soudures fines à plat</h3><p data-i18n-html="uart_st2_p">Soudez des fils fins (type Kynar / 30 AWG) très à plat sur les pads <b>1 (RXD)</b>, <b>2 (UART BOOT)</b>, <b>3 (TXD)</b> et <b>5 / TP128 (GND)</b> afin de pouvoir refermer le GamePad sans écraser les fils. Ajoutez un petit interrupteur/fil volant entre le Pad 2 et GND.</p></div></li>
+    <li><div><h3 data-i18n="uart_st3_t">Montage breadboard &amp; test de boucle (Loopback)</h3><p data-i18n-html="uart_st3_p">Configurez l'adaptateur <b>CH340G</b> avec son cavalier sur <code>3V3 ↔ VCC</code>, montez le pont diviseur <code>1 kΩ</code> (série sur TXD) + <code>3,3 kΩ</code> (vers GND), vérifiez au multimètre (~<b>2,75 V</b>) puis faites un test de boucle vers RXD à <b>115200 bauds</b> (16 384 octets, 0 erreur) avant de connecter le GamePad.</p></div></li>
+    <li><div><h3 data-i18n="uart_st4_t">Passage en mode Boot ROM &amp; détection Flash</h3><p data-i18n-html="uart_st4_p">GamePad éteint, maintenez le <b>Pad 2 à la masse</b> et appuyez sur <b>Power</b> (l'écran reste noir : c'est normal, la Boot ROM attend un payload à 115200 8N1). Vérifiez la liaison avec <code>wuptool.py</code> : la Flash <code>20 BA 19</code> (Micron N25Q256, 32 Mio) répond aussitôt.</p></div></li>
+    <li><div><h3 data-i18n="uart_st5_t">Sauvegarde 32 Mio &amp; Flash du Homebrew Menu</h3><p data-i18n-html="uart_st5_p">Branchez le chargeur secteur, lancez la sauvegarde complète double-vérifiée (<code>gamepad_flash.py backup</code>, ~1 h 30) + l'EEPROM UIC (<code>2 Ko</code>), puis flashez le CFW dual-boot (<code>gamepad_flash.py install-cfw</code>). Libérez le Pad 2, démarrez en maintenant <span class="k">A</span> : le Homebrew Menu est installé ! Toutes les mises à jour suivantes se font en Wi-Fi.</p></div></li>
+  </ol>
+
+  <pre><code>cd wup-homebrew-2.10.1/menu
+python tools/flash/wuptool/wuptool.py --port COM10 info --no-poweroff
+python tools/flash/gamepad_flash.py --port COM10 backup
+python tools/flash/gamepad_flash.py --port COM10 install-cfw</code></pre>
+
+  <div class="cards2" style="margin-bottom:18px">
+    <figure class="shot">
+      <img src="img/drc-01-bottom.jpg" width="1600" height="976" loading="lazy" alt="Carte mère principale du Wii U GamePad DRC-01 sans composants (vue dessous)">
+      <figcaption><strong data-i18n="hw_mb1_t">Carte mère GamePad (DRC-01)</strong><span data-i18n="hw_mb1_s">Sans composants • Repérage P14 / TP128</span></figcaption>
+    </figure>
+    <figure class="shot">
+      <img src="img/drc-20-bottom.jpg" width="1600" height="970" loading="lazy" alt="Carte mère principale du Wii U GamePad DRC-20 complète avec composants (vue dessous)">
+      <figcaption><strong data-i18n="hw_mb2_t">Carte mère GamePad (DRC-20)</strong><span data-i18n="hw_mb2_s">Avec composants • Modules Wi-Fi &amp; NFC</span></figcaption>
+    </figure>
+  </div>
+
+  <div class="hw-gallery" style="margin-bottom:28px">
+    <figure class="shot"><img src="img/uart-pads-back.jpg" width="500" height="484" loading="lazy" alt="Pads UART sous batterie"><figcaption><strong data-i18n="hw_g1_t">Pads UART sous batterie</strong><span data-i18n="hw_g1_s">Repérage 1 à 4</span></figcaption></figure>
+    <figure class="shot"><img src="img/uart-pads-pcb.jpg" width="499" height="483" loading="lazy" alt="Carte mère P14 et TP128"><figcaption><strong data-i18n="hw_g2_t">Carte mère P14 &amp; TP128</strong><span data-i18n="hw_g2_s">Zones de soudure</span></figcaption></figure>
+    <figure class="shot"><img src="img/uart-ch340g.jpg" width="1000" height="806" loading="lazy" alt="Adaptateur USB-TTL CH340G"><figcaption><strong data-i18n="hw_g3_t">Interface USB-TTL CH340G</strong><span data-i18n="hw_g3_s">Cavalier 3V3 ↔ VCC</span></figcaption></figure>
+  </div>
+
+  <div class="ifixit-box" id="ifixit-guide">
+    <span class="card-badge" data-i18n="ifixit_badge">Guide photo interactif • iFixit</span>
+    <h3 data-i18n="ifixit_sum">Démontage complet du Wii U GamePad étape par étape (Guide #57150)</h3>
+    <div class="ifixit-meta">
+      <span class="small" data-i18n-html="ifixit_tools"><b>Outils requis :</b> tournevis cruciforme Phillips #0 / #00, tournevis Tri-wing Y1 et pince à épiler.</span>
+      <a class="button plain" data-ifixit-link href="https://fr.ifixit.com/Tutoriel/Remplacement+de+la+carte+m%C3%A8re+du+Wii+U+GamePad/57150#steps-container" target="_blank" rel="noopener" data-i18n="ifixit_open">Ouvrir sur iFixit ↗</a>
+    </div>
+    <div class="ifixit-frame-wrap">
+      <iframe data-ifixit-embed src="https://fr.ifixit.com/Guide/embed/57150" title="Guide de démontage Wii U GamePad — iFixit #57150" loading="lazy" allowfullscreen allow="fullscreen *;"></iframe>
+    </div>
+    <div class="ifixit-foot">
+      <span data-i18n="ifixit_credit">Tutoriel intégré officiellement depuis iFixit (licence CC BY-NC-SA 3.0).</span>
+      <a data-ifixit-link href="https://fr.ifixit.com/Tutoriel/Remplacement+de+la+carte+m%C3%A8re+du+Wii+U+GamePad/57150#steps-container" target="_blank" rel="noopener" data-i18n="ifixit_fallback">Problème d'affichage ? Voir le guide direct sur iFixit →</a>
+    </div>
+  </div>
 
   <h2 id="update" data-i18n="inst_wm_h2">Mise à jour Wi-Fi rapide avec WUP Manager.exe &amp; OTA</h2>
   <div class="cards2">

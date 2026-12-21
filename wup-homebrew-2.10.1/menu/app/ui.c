@@ -8,6 +8,7 @@
 #include <netinet/in.h>
 #include <unistd.h>
 #include "menu.h"
+#include "bootscreen.h"
 #include "wup_hw.h"
 #include "wup_ram.h"
 #include "wupk.h"
@@ -934,6 +935,19 @@ static void on_batt_pct(lv_event_t *e) { (void)e; M.cfg.batt_pct = !M.cfg.batt_p
 static void on_haptic(lv_event_t *e) { (void)e; M.cfg.haptic = !M.cfg.haptic; menu_save(); ui_haptic(); show(); }
 static void on_touch_opt(lv_event_t *e) { (void)e; M.cfg.touch_off = !M.cfg.touch_off; menu_save(); ui_haptic(); show(); }
 static void on_led_opt(lv_event_t *e) { (void)e; M.cfg.led_off = !M.cfg.led_off; menu_save(); ui_haptic(); show(); }
+static void on_boot_screen(lv_event_t *e) { (void)e; M.cfg.boot_off = !M.cfg.boot_off; menu_save(); ui_haptic(); show(); }
+static void on_boot_dur(lv_event_t *e) { (void)e; bootscreen_dur_set((bootscreen_dur_get() + 1) % BOOTSCREEN_DUR_COUNT); ui_haptic(); show(); }
+static void boot_preview_run(void) {
+    bootscreen_run(1);
+    going = 0;
+    show();
+    lv_obj_invalidate(lv_screen_active());
+    lv_refr_now(NULL);
+    led_last = -1;
+    home_led();
+    gfx_fade(0, 256);
+}
+static void on_boot_preview(lv_event_t *e) { (void)e; ui_haptic(); defer(boot_preview_run); }
 static void on_fav_only(lv_event_t *e) { (void)e; M.cfg.fav_only = !M.cfg.fav_only; menu_save(); ui_haptic(); show(); }
 static void on_quick_resume(lv_event_t *e) { (void)e; int idx = last_app_index(); if (idx >= 0) launch_app_idx(idx); }
 static void on_quick_files(lv_event_t *e) { (void)e; files_open(); }
@@ -1004,6 +1018,11 @@ static void appearance_screen(lv_obj_t *scr) {
     sw_row_icon(l, LV_SYMBOL_OK, TR("Favorites Only on Home", "Favoris uniquement à l'accueil"), M.cfg.fav_only, on_fav_only);
     sw_row_icon(l, LV_SYMBOL_BATTERY_FULL, TR("Battery Percentage", "Pourcentage batterie"), M.cfg.batt_pct, on_batt_pct);
     sw_row_icon(l, WUP_SYMBOL_SUN, TR("Smart HOME LED", "LED bouton HOME"), !M.cfg.led_off, on_led_opt);
+    sw_row_icon(l, LV_SYMBOL_POWER, TR("Boot Screen", "Écran de démarrage"), !M.cfg.boot_off, on_boot_screen);
+    row(l, WUP_SYMBOL_CLOCK, TR("Boot Screen Duration", "Durée du Boot-Screen"),
+        bootscreen_dur_label(bootscreen_dur_get()), on_boot_dur, NULL);
+    row(l, LV_SYMBOL_PLAY, TR("Preview Boot Screen", "Aperçu du Boot-Screen"),
+        bootscreen_has_custom() ? TR("Custom image", "Image perso.") : TR("Animated", "Animé"), on_boot_preview, NULL);
     sw_row_icon(l, WUP_SYMBOL_CHIP, TR("Haptic Feedback", "Retour haptique"), M.cfg.haptic, on_haptic);
     sw_row_icon(l, LV_SYMBOL_KEYBOARD, TR("Touch Screen in Menu", "Tactile dans le menu"), !M.cfg.touch_off, on_touch_opt);
     note(l, TR("Touch works in the menu and bottom bar when enabled. Always on for keyboard, hardware test and TV remote.",

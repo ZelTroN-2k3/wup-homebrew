@@ -7,7 +7,7 @@ typedef struct {
     char ssid[33]; char country[3];
     unsigned char pmk[32];
     unsigned char secured : 1, touch_off : 1, accent : 3, sleep_min : 2, haptic : 1;
-    unsigned char debug_off : 1, sensorbar : 1, sort_size : 1, led_off : 1, fav_only : 1, folders : 1, : 2;
+    unsigned char debug_off : 1, sensorbar : 1, sort_size : 1, led_off : 1, fav_only : 1, folders : 1, boot_off : 1, : 1;
     unsigned char share_off;                          /* share_off: file sharing off */
     unsigned char brightness;                         /* bright10: the screen in tens of percent, 1..10; else an older menu's
                                                          level 1..5 (0: never set: the pad's own level) */

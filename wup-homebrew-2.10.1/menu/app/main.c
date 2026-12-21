@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "menu.h"
+#include "bootscreen.h"
 #include "dbgsrv.h"
 #include "ftpd.h"
 #include "httpd.h"
@@ -451,11 +452,17 @@ int main(void) {
     clock_load();
     apps_scan();
     sys_power(&M.power);
+    sound_init();
+    int did_boot = !resumed && !M.cfg.boot_off;
+    if (did_boot) bootscreen_run(0);
     wup_lvgl_init();
     wifi_wait = menu_wait;                             /* (bringing the radio up and scanning take seconds) */
     if (resumed && aj_state == 1 && aj_pick_profile(0) && net_resume()) aj_state = 0;   /* (before the first screen: it shows the connection) */
     ui_start(resumed ? (int)pb->menu_sel : 0, resumed ? pb->flags : 0);
-    if (!resumed) sound_chime();                       /* the pad has just started: the chime (not after an app) */
+    if (did_boot) {
+        lv_refr_now(NULL);                             /* draw the complete menu while dark, then fade smoothly in */
+        gfx_fade(0, 256);
+    } else if (!resumed) sound_chime();                /* the pad has just started: the chime (not after an app) */
     if (fs_was_moved())                                /* (2.2.0 and older could keep apps in the copy of the language data the
                                                           pad uses: moved this start, libwup/src/fs.c) */
         wup_alert(TR("Apps Moved to a Safe Place", "Applications déplacées en lieu sûr"),

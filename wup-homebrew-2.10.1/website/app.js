@@ -32,6 +32,36 @@
   let activeFolder = 'ALL';
   let searchQuery = '';
   let allReleases = [];
+  let shotsMap = {};
+  let shotsBase = 'img/apps/';
+  let modalApp = null;
+  let modalIdx = 0;
+
+  const IFIXIT_ID = '57150';
+  const IFIXIT_HOST = { fr: 'fr.ifixit.com', en: 'www.ifixit.com', it: 'it.ifixit.com', zh: 'zh.ifixit.com', ru: 'ru.ifixit.com' };
+  const IFIXIT_URL = {
+    fr: 'https://fr.ifixit.com/Tutoriel/Remplacement+de+la+carte+m%C3%A8re+du+Wii+U+GamePad/57150#steps-container',
+    en: 'https://www.ifixit.com/Guide/Wii+U+GamePad+Motherboard+Replacement/57150#steps-container',
+    it: 'https://it.ifixit.com/Guida/Sostituzione+della+scheda+madre+del+Wii+U+GamePad/57150#steps-container',
+    zh: 'https://zh.ifixit.com/Guide/Wii+U+GamePad+Motherboard+Replacement/57150#steps-container',
+    ru: 'https://ru.ifixit.com/Guide/Wii+U+GamePad+Motherboard+Replacement/57150#steps-container'
+  };
+  function syncIfixit(forceLoad = false) {
+    const host = IFIXIT_HOST[lang] || 'www.ifixit.com';
+    const embedSrc = `https://${host}/Guide/embed/${IFIXIT_ID}`;
+    const extUrl = IFIXIT_URL[lang] || IFIXIT_URL.en;
+    document.querySelectorAll('[data-ifixit-link]').forEach(a => { a.href = extUrl; });
+    document.querySelectorAll('iframe[data-ifixit-embed]').forEach(frame => {
+      const panel = frame.closest('details');
+      const deferred = frame.dataset.defer === '1';
+      const isOpen = !panel || panel.open;
+      if (deferred && !isOpen && !forceLoad) return;
+      if (frame.getAttribute('src') !== embedSrc) frame.setAttribute('src', embedSrc);
+    });
+  }
+  document.querySelectorAll('details.ifixit-panel').forEach(d => {
+    d.addEventListener('toggle', () => { if (d.open) syncIfixit(true); });
+  });
 
   /* ---- Theme toggle ---- */
   const savedTheme = localStorage.getItem('wup_theme');
@@ -73,6 +103,7 @@
     renderFolders();
     renderApps();
     renderReleases();
+    syncIfixit();
   }
 
   /* ---- Header tools wiring ---- */
@@ -106,14 +137,142 @@
   const lbImg = document.createElement('img');
   lb.appendChild(lbImg);
   lb.addEventListener('click', () => lb.classList.remove('open'));
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') lb.classList.remove('open'); });
   document.body.appendChild(lb);
+  function openLightbox(src, alt) {
+    lbImg.src = src;
+    lbImg.alt = alt || '';
+    lb.classList.add('open');
+  }
   document.querySelectorAll('img.screen, .shot img').forEach(img => {
-    img.addEventListener('click', () => {
-      lbImg.src = img.currentSrc || img.src;
-      lbImg.alt = img.alt || '';
-      lb.classList.add('open');
+    img.addEventListener('click', () => openLightbox(img.currentSrc || img.src, img.alt));
+  });
+
+  /* ---- Pro App Detail Modal & 3-Screenshot Carousel ---- */
+  const modal = document.createElement('div');
+  modal.className = 'app-modal';
+  modal.setAttribute('role', 'dialog');
+  modal.setAttribute('aria-modal', 'true');
+  modal.innerHTML = `
+    <div class="app-dialog">
+      <div class="am-head">
+        <div class="am-ico"></div>
+        <div class="am-title">
+          <h2></h2>
+          <div class="am-meta"></div>
+        </div>
+        <button type="button" class="am-close" aria-label="Fermer">✕</button>
+      </div>
+      <div class="am-stage">
+        <img alt="">
+        <button type="button" class="am-nav am-prev" aria-label="Précédent">‹</button>
+        <button type="button" class="am-nav am-next" aria-label="Suivant">›</button>
+        <span class="am-count"></span>
+      </div>
+      <div class="am-thumbs"></div>
+      <p class="am-desc"></p>
+      <div class="am-foot">
+        <span class="am-hint"></span>
+        <div class="tile-acts">
+          <a class="button" data-am-dl download></a>
+        </div>
+      </div>
+    </div>`;
+  document.body.appendChild(modal);
+
+  function closeAppModal() {
+    modal.classList.remove('open');
+    document.body.style.overflow = '';
+    modalApp = null;
+  }
+  function getAppShots(slug) {
+    const n = shotsMap[slug] || 0;
+    const arr = [];
+    for (let i = 1; i <= n; i++) arr.push(`${shotsBase}${encodeURIComponent(slug)}/${i}.webp`);
+    return arr;
+  }
+  function renderAppModalSlide() {
+    if (!modalApp) return;
+    const shots = getAppShots(modalApp.name);
+    const stage = modal.querySelector('.am-stage');
+    const thumbs = modal.querySelector('.am-thumbs');
+    if (!shots.length) {
+      stage.style.display = 'none';
+      thumbs.style.display = 'none';
+      return;
+    }
+    stage.style.display = '';
+    thumbs.style.display = '';
+    modalIdx = ((modalIdx % shots.length) + shots.length) % shots.length;
+    const mainImg = stage.querySelector('img');
+    mainImg.src = shots[modalIdx];
+    mainImg.alt = `${modalApp.title} — ${modalIdx + 1}/${shots.length}`;
+    stage.querySelector('.am-count').textContent = `${modalIdx + 1} / ${shots.length}`;
+    thumbs.querySelectorAll('.am-thumb').forEach((b, i) => b.classList.toggle('active', i === modalIdx));
+  }
+  function openAppModal(app, startIdx = 0) {
+    modalApp = app;
+    modalIdx = startIdx;
+    const icoWrap = modal.querySelector('.am-ico');
+    icoWrap.innerHTML = '';
+    const img = document.createElement('img');
+    img.alt = app.title;
+    img.src = storeBase + 'packages/' + app.name + '/icon.png';
+    img.onerror = () => { const ic = document.createElement('i'); ic.textContent = (app.title || '?')[0]; img.replaceWith(ic); };
+    icoWrap.appendChild(img);
+
+    const catColor = FCOLOR[(app.category || '').toLowerCase()] || '#0284c7';
+    modal.querySelector('.am-title h2').textContent = app.title;
+    modal.querySelector('.am-meta').innerHTML =
+      `<span class="tag cat" style="background:${catColor}"></span><span class="tag"></span><span></span>`;
+    modal.querySelector('.am-meta .tag.cat').textContent = app.category || 'Games';
+    modal.querySelectorAll('.am-meta .tag')[1].textContent = 'v' + (app.version || '1.0');
+    modal.querySelector('.am-meta span:last-child').textContent = `${app.author || 'wup-homebrew'} • ${fmtKb(app.filesize || 0)}`;
+    modal.querySelector('.am-desc').textContent = app.description || '';
+    modal.querySelector('.am-hint').textContent = T('modal_hint');
+    modal.querySelector('.am-close').setAttribute('aria-label', T('modal_close'));
+    modal.querySelector('.am-prev').setAttribute('aria-label', T('modal_prev'));
+    modal.querySelector('.am-next').setAttribute('aria-label', T('modal_next'));
+    const dl = modal.querySelector('[data-am-dl]');
+    dl.href = `${storeBase}zips/${encodeURIComponent(app.name)}.zip`;
+    dl.textContent = `${T('dl_zip')} (${fmtKb(app.filesize || 0)})`;
+
+    const shots = getAppShots(app.name);
+    const thumbs = modal.querySelector('.am-thumbs');
+    thumbs.innerHTML = '';
+    shots.forEach((src, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'am-thumb';
+      b.innerHTML = `<img src="${src}" alt="${app.title} ${i + 1}" loading="lazy">`;
+      b.addEventListener('click', () => { modalIdx = i; renderAppModalSlide(); });
+      thumbs.appendChild(b);
     });
+    renderAppModalSlide();
+    modal.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  modal.addEventListener('click', e => { if (e.target === modal) closeAppModal(); });
+  modal.querySelector('.am-close').addEventListener('click', closeAppModal);
+  modal.querySelector('.am-prev').addEventListener('click', () => { modalIdx--; renderAppModalSlide(); });
+  modal.querySelector('.am-next').addEventListener('click', () => { modalIdx++; renderAppModalSlide(); });
+  modal.querySelector('.am-stage img').addEventListener('click', e => openLightbox(e.target.src, e.target.alt));
+
+  let touchStartX = 0;
+  modal.querySelector('.am-stage').addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; }, { passive: true });
+  modal.querySelector('.am-stage').addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    if (Math.abs(dx) > 40) { modalIdx += dx < 0 ? 1 : -1; renderAppModalSlide(); }
+  }, { passive: true });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      if (lb.classList.contains('open')) lb.classList.remove('open');
+      else if (modal.classList.contains('open')) closeAppModal();
+    } else if (modal.classList.contains('open') && !lb.classList.contains('open')) {
+      if (e.key === 'ArrowLeft') { modalIdx--; renderAppModalSlide(); }
+      else if (e.key === 'ArrowRight') { modalIdx++; renderAppModalSlide(); }
+    }
   });
 
   /* ---- Render 9 Folders ---- */
@@ -164,6 +323,17 @@
     list.forEach(a => {
       const d = document.createElement('div');
       d.className = 'tile';
+      const shotCount = shotsMap[a.name] || 0;
+      if (shotCount > 0) {
+        const shotBtn = document.createElement('button');
+        shotBtn.type = 'button';
+        shotBtn.className = 'tile-shot';
+        shotBtn.innerHTML = `<img src="${shotsBase}${encodeURIComponent(a.name)}/1.webp" width="854" height="480" loading="lazy" alt="${a.title}"><span class="tile-shot-badge">📷 ${shotCount} ${T('shots_lbl')}</span>`;
+        shotBtn.addEventListener('click', () => openAppModal(a, 0));
+        d.appendChild(shotBtn);
+      }
+      const inner = document.createElement('div');
+      inner.className = 'tile-inner';
       const img = document.createElement('img');
       img.alt = a.title;
       img.loading = 'lazy';
@@ -185,14 +355,23 @@
         <p></p>
         <div class="tile-foot">
           <span></span>
-          <a class="tile-dl" href="${storeBase}zips/${encodeURIComponent(a.name)}.zip">${T('dl_zip')}</a>
+          <div class="tile-acts">
+            ${shotCount > 0 ? `<button type="button" class="tile-btn">📷 ${T('shots_btn')}</button>` : ''}
+            <a class="tile-dl" href="${storeBase}zips/${encodeURIComponent(a.name)}.zip">${T('dl_zip')}</a>
+          </div>
         </div>`;
-      body.querySelector('h3').textContent = a.title;
+      const h3 = body.querySelector('h3');
+      h3.textContent = a.title;
+      if (shotCount > 0) {
+        h3.addEventListener('click', () => openAppModal(a, 0));
+        body.querySelector('.tile-btn').addEventListener('click', () => openAppModal(a, 0));
+      }
       body.querySelector('.tag.cat').textContent = a.category || 'Games';
       body.querySelectorAll('.tag')[1].textContent = 'v' + (a.version || '1.0');
       body.querySelector('p').textContent = a.description || '';
       body.querySelector('.tile-foot span').textContent = `${a.author || 'wup-homebrew'} • ${fmtKb(a.filesize || 0)}`;
-      d.append(img, body);
+      inner.append(img, body);
+      d.appendChild(inner);
       box.appendChild(d);
     });
   }
@@ -253,6 +432,15 @@
     }).catch(() => {});
 
   if (document.querySelector('[data-apps]') || document.querySelector('[data-folders]')) {
+    fetchJson('./img/apps/shots.json', BASE + '/img/apps/shots.json')
+      .then(({ data: s, local }) => {
+        if (s && typeof s === 'object') {
+          shotsMap = s;
+          shotsBase = local ? './img/apps/' : (BASE + '/img/apps/');
+          if (allApps.length) renderApps();
+        }
+      }).catch(() => {});
+
     fetchJson('./store/repo.json', BASE + '/store/repo.json')
       .then(({ data: j, local }) => {
         if (!j || !Array.isArray(j.packages)) return;

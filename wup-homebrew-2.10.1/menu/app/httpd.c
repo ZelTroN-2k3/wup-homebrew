@@ -10,6 +10,7 @@
 #include "lwip/sys.h"
 #include "httpd.h"
 #include "menu.h"
+#include "bootscreen.h"
 #include "fs.h"
 #include "wupfmt.h"
 #include "version.h"
@@ -47,7 +48,7 @@ typedef struct {
     char method[8];
     char target[256];
     char path[HTTP_PATHN];
-    int is_install;
+    int is_install, is_boot;
     int install_folder;
     u32 content_len, body_got;
 
@@ -170,6 +171,12 @@ static const char INDEX_HTML[] =
 ".modal{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;align-items:center;justify-content:center;padding:16px;z-index:30}"
 ".modal.on{display:flex}.modal-box{background:var(--card);border:1px solid var(--bdr);padding:16px;border-radius:18px;max-width:95vw;max-height:92vh;text-align:center}"
 ".modal img{max-width:100%;max-height:74vh;border-radius:10px;image-rendering:pixelated;display:block;margin:0 auto 10px}"
+".bwrap{display:grid;grid-template-columns:minmax(260px,520px) 1fr;gap:18px;align-items:start}"
+"@media(max-width:820px){.bwrap{grid-template-columns:1fr}}"
+".bscreen{aspect-ratio:854/480;width:100%;border-radius:16px;border:3px solid var(--bdr);background:linear-gradient(180deg,#0f172a,#1e293b);overflow:hidden;display:flex;align-items:center;justify-content:center;position:relative;box-shadow:var(--sh)}"
+".bscreen img{width:100%;height:100%;object-fit:contain;display:block}"
+".bdef{text-align:center;color:#f1f5f9;padding:16px}.bdef .ulogo{width:64px;height:48px;border-radius:12px;background:linear-gradient(180deg,#38bdf8,#0096c8);margin:0 auto 12px;display:grid;place-items:center;font-weight:800;font-size:28px;color:#0f172a;box-shadow:0 8px 24px rgba(0,150,200,.45)}"
+".bopts{display:flex;flex-direction:column;gap:12px}.brow{display:flex;gap:10px;flex-wrap:wrap;align-items:center}"
 "</style></head><body><div class=\"wrap\">"
 "<div class=\"top\">"
 " <div class=\"brand\"><div class=\"logo\">U</div><div class=\"btxt\"><h1>Wii U GamePad Console <span class=\"pill\" id=\"ver\">wup-homebrew</span></h1><small><i class=\"dot\"></i><span id=\"netline\">Connexion…</span></small></div></div>"
@@ -184,6 +191,7 @@ static const char INDEX_HTML[] =
 "<div class=\"tabs\">"
 " <button class=\"tab on\" data-t=\"apps\" onclick=\"setTab('apps')\">Applications &amp; Dossiers</button>"
 " <button class=\"tab\" data-t=\"inst\" onclick=\"setTab('inst')\">Installer (.wup)</button>"
+" <button class=\"tab\" data-t=\"boot\" onclick=\"setTab('boot')\">Boot-Screen</button>"
 " <button class=\"tab\" data-t=\"files\" onclick=\"setTab('files')\">Explorateur Flash</button>"
 "</div>"
 "<div class=\"pane on\" id=\"p-apps\">"
@@ -200,6 +208,22 @@ static const char INDEX_HTML[] =
 "  <div class=\"drop\" id=\"dz\" onclick=\"$('wupf').click()\"><b>Glissez vos fichiers .wup ici ou cliquez pour parcourir</b><span class=\"sub\">Installation directe dans /apps/ avec rafraîchissement instantané sur le GamePad</span><input type=\"file\" id=\"wupf\" accept=\".wup\" multiple style=\"display:none\"></div>"
 "  <div class=\"bar\" id=\"wbarw\" style=\"display:none\"><i id=\"wbar\" style=\"width:0\"></i></div>"
 "  <div class=\"qlist\" id=\"qlist\"></div>"
+" </div>"
+"</div>"
+"<div class=\"pane\" id=\"p-boot\">"
+" <div class=\"card\">"
+"  <div class=\"chdr\"><h2>Écran de démarrage (Boot-Screen)</h2><span class=\"pill\" id=\"bstate\">—</span></div>"
+"  <div class=\"bwrap\">"
+"   <div class=\"bscreen\" id=\"bprev\"><div class=\"bdef\"><div class=\"ulogo\">U</div><b>Homebrew Menu</b><div class=\"sub\" style=\"margin-top:4px;color:#94a3b8\">Animation intégrée active</div></div></div>"
+"   <div class=\"bopts\">"
+"    <div class=\"sub\">Envoyez n'importe quelle image (<b>PNG, JPG, WebP, BMP</b>) : elle est automatiquement convertie en <b>BMP 24 bits</b> (<code>/config/boot.bmp</code>) et affichée au démarrage du GamePad avec fondu et carillon.</div>"
+"    <div class=\"brow\"><label class=\"sub\">Résolution :</label><select id=\"bres\"><option value=\"427x240\" selected>427×240 Compact (~300 Ko, upscalé 2×)</option><option value=\"854x480\">854×480 HD natif (~1,2 Mo)</option></select>"
+"    <label class=\"sub\">Cadrage :</label><select id=\"bfit\"><option value=\"cover\" selected>Remplir (plein écran)</option><option value=\"contain\">Ajuster (image entière)</option></select></div>"
+"    <div class=\"drop\" id=\"bdz\" onclick=\"$('bootf').click()\"><b>Glissez une image ici ou cliquez pour choisir</b><span class=\"sub\">PNG, JPG, WebP ou BMP — conversion automatique dans le navigateur</span><input type=\"file\" id=\"bootf\" accept=\"image/*,.bmp\" style=\"display:none\"></div>"
+"    <div class=\"bar\" id=\"bbarw\" style=\"display:none\"><i id=\"bbar2\" style=\"width:0\"></i></div>"
+"    <div class=\"brow\"><button class=\"del\" id=\"bdel\" onclick=\"delBoot()\" disabled>Supprimer l'image (revenir à l'animation)</button></div>"
+"   </div>"
+"  </div>"
 " </div>"
 "</div>"
 "<div class=\"pane\" id=\"p-files\">"
@@ -255,9 +279,36 @@ static const char INDEX_HTML[] =
 "  const fr=Math.max(0,S.fs_size_kb-S.fs_used_kb),pct=S.fs_size_kb?Math.min(100,Math.round(S.fs_used_kb*100/S.fs_size_kb)):0;"
 "  $('sto').textContent=fmt(fr*1024)+' libres';$('spct').textContent=pct+'%';$('sbar').style.width=pct+'%';"
 "  $('appc').textContent=S.apps.length;"
-"  renderFolders();renderApps();"
+"  renderFolders();renderApps();renderBoot();"
 " }catch(e){toast('Erreur de connexion au GamePad',0);}"
 "}"
+"function renderBoot(){"
+" if(!S)return;"
+" const st=$('bstate'),pv=$('bprev'),dl=$('bdel');"
+" if(S.boot_custom){st.textContent='Image perso. (/config/boot.bmp)';dl.disabled=false;pv.innerHTML='<img src=\"/api/bootscreen?t='+Date.now()+'\" alt=\"Boot-Screen\">';}"
+" else{st.textContent=S.boot_on?'Animation intégrée active':'Désactivé dans Réglages';dl.disabled=true;pv.innerHTML='<div class=\"bdef\"><div class=\"ulogo\">U</div><b>Homebrew Menu</b><div class=\"sub\" style=\"margin-top:4px;color:#94a3b8\">'+(S.boot_on?'Animation intégrée active':'Désactivé dans Réglages › Apparence')+'</div></div>';}"
+"}"
+"function imgToBmp(img,w,h,mode){"
+" const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');"
+" x.fillStyle='#000';x.fillRect(0,0,w,h);"
+" const s=mode==='cover'?Math.max(w/img.width,h/img.height):Math.min(w/img.width,h/img.height);"
+" const dw=img.width*s,dh=img.height*s;x.drawImage(img,(w-dw)/2,(h-dh)/2,dw,dh);"
+" const d=x.getImageData(0,0,w,h).data,row=(w*3+3)&~3,pix=row*h,buf=new ArrayBuffer(54+pix),v=new DataView(buf),u=new Uint8Array(buf);"
+" u[0]=66;u[1]=77;v.setUint32(2,54+pix,true);v.setUint32(10,54,true);v.setUint32(14,40,true);v.setInt32(18,w,true);v.setInt32(22,h,true);v.setUint16(26,1,true);v.setUint16(28,24,true);v.setUint32(34,pix,true);"
+" for(let y=0;y<h;y++){const sr=(h-1-y)*w*4,dr=54+y*row;for(let k=0;k<w;k++){u[dr+k*3]=d[sr+k*4+2];u[dr+k*3+1]=d[sr+k*4+1];u[dr+k*3+2]=d[sr+k*4];}}"
+" return new Blob([buf],{type:'image/bmp'});"
+"}"
+"async function uploadBoot(file){"
+" if(!file||busy)return;busy=true;"
+" try{"
+"  const url=URL.createObjectURL(file);const img=new Image();"
+"  await new Promise((res,rej)=>{img.onload=res;img.onerror=()=>rej('Image illisible');img.src=url;});URL.revokeObjectURL(url);"
+"  const [w,h]=$('bres').value.split('x').map(Number);const bmp=imgToBmp(img,w,h,$('bfit').value);"
+"  await sendFileP('/api/bootscreen',bmp,'bbarw','bbar2');"
+"  toast('Boot-Screen personnalisé installé ('+w+'×'+h+') !',1);await loadStatus();"
+" }catch(e){toast('Erreur Boot-Screen : '+e,0);}finally{busy=false;}"
+"}"
+"async function delBoot(){if(!confirm('Supprimer le Boot-Screen personnalisé et revenir à l\\'animation ?'))return;try{await apiJson('/api/bootscreen/delete',{method:'POST'});toast('Boot-Screen réinitialisé (animation)',1);await loadStatus();}catch{toast('Suppression impossible',0);}}"
 "function renderBc(){const parts=cur.split('/').filter(Boolean);let h='<a href=\"#\" onclick=\"loadDir(\\'/\\');return false\">/</a>',acc='';parts.forEach(p=>{acc+='/'+p;h+=' › <a href=\"#\" onclick=\"loadDir(\\''+esc(acc)+'\\');return false\">'+esc(p)+'</a>';});$('bc').innerHTML=h;}"
 "async function loadDir(p){"
 " cur=p;renderBc();"
@@ -284,6 +335,9 @@ static const char INDEX_HTML[] =
 "$('wupf').onchange=e=>{installWups(e.target.files);e.target.value='';};"
 "const dz=$('dz');dz.ondragover=e=>{e.preventDefault();dz.classList.add('on');};dz.ondragleave=()=>dz.classList.remove('on');"
 "dz.ondrop=e=>{e.preventDefault();dz.classList.remove('on');installWups(e.dataTransfer.files);};"
+"$('bootf').onchange=e=>{if(e.target.files[0])uploadBoot(e.target.files[0]);e.target.value='';};"
+"const bdz=$('bdz');bdz.ondragover=e=>{e.preventDefault();bdz.classList.add('on');};bdz.ondragleave=()=>bdz.classList.remove('on');"
+"bdz.ondrop=e=>{e.preventDefault();bdz.classList.remove('on');if(e.dataTransfer.files[0])uploadBoot(e.dataTransfer.files[0]);};"
 "$('upf').onchange=async e=>{const files=Array.from(e.target.files||[]);e.target.value='';if(!files.length||busy)return;busy=true;try{for(const f of files){await sendFileP('/api/upload?path='+encodeURIComponent(joinP(cur,f.name)),f,'ubarw','ubar');}toast(files.length>1?files.length+' fichiers envoyés !':'Fichier envoyé !',1);}catch(err){toast(String(err),0);}finally{busy=false;}await refreshAll();};"
 "async function mkDir(){const n=prompt('Nom du nouveau dossier :');if(!n)return;try{await apiJson('/api/mkdir?path='+encodeURIComponent(joinP(cur,n.trim())),{method:'POST'});toast('Dossier créé',1);await loadDir(cur);}catch{toast('Création impossible',0);}}"
 "async function delItem(fp,isDir){if(!confirm('Supprimer '+fp+(isDir?' et tout son contenu ?':' ?')))return;try{await apiJson('/api/delete?path='+encodeURIComponent(fp),{method:'POST'});toast('Supprimé : '+fp,1);await refreshAll();}catch{toast('Suppression impossible',0);}}"
@@ -416,6 +470,8 @@ static void hconn_finish_reply(hconn_t *c) {
         /* Reuse the TCP socket for the next HTTP/1.1 request (no TIME_WAIT churn!) */
         c->st = ST_HDR;
         c->hdr_n = 0;
+        c->is_install = 0;
+        c->is_boot = 0;
         c->content_len = 0;
         c->body_got = 0;
         c->rhdr_len = c->rhdr_off = 0;
@@ -485,9 +541,9 @@ static void handle_status(hconn_t *c) {
     json_esc(e_ss, sizeof e_ss, M.cfg.ssid);
     n += snprintf(o + n, (size_t)(cap - n),
         "{\"version\":\"%s\",\"firmware\":\"%s\",\"ip\":\"%s\",\"ssid\":\"%s\",\"battery\":%d,\"charging\":%d,\"ac\":%d,"
-        "\"headphones\":%d,\"fs_used_kb\":%u,\"fs_size_kb\":%u,\"folders\":[",
+        "\"headphones\":%d,\"fs_used_kb\":%u,\"fs_size_kb\":%u,\"boot_custom\":%d,\"boot_on\":%d,\"folders\":[",
         MENU_VERSION, e_fw, M.ip, e_ss, M.power.percent, M.power.charging ? 1 : 0, M.power.ac ? 1 : 0,
-        M.power.headphones ? 1 : 0, fus, fsz);
+        M.power.headphones ? 1 : 0, fus, fsz, bootscreen_has_custom() ? 1 : 0, M.cfg.boot_off ? 0 : 1);
     for (int f = 0; f < FOLDERS_COUNT && n + 64 < cap; f++) {
         const folder_info_t *fi = folder_info(f);
         n += snprintf(o + n, (size_t)(cap - n), "%s{\"id\":%d,\"name\":\"%s\",\"color\":\"#%06x\"}",
@@ -539,10 +595,27 @@ static void handle_download(hconn_t *c) {
     hconn_prep_hdr(c, 200, mime_of(p), (u32)st.size);
     c->st = ST_SEND_FILE;
 }
-static void start_upload(hconn_t *c, const char *dst, int is_install, const char *extra, int extra_n) {
-    if (!M.fs_ok || path_hidden(dst)) { hconn_reply_json(c, 403, "{\"err\":\"forbidden\"}"); return; }
+static void handle_bootscreen_get(hconn_t *c) {
+    struct lfs_info st;
+    if (!M.fs_ok || !bootscreen_has_custom() || lfs_stat(&fs_lfs, BOOTSCREEN_PATH, &st) || st.type == LFS_TYPE_DIR) {
+        hconn_reply_json(c, 404, "{\"err\":\"none\"}"); return;
+    }
+    memset(&c->fcfg, 0, sizeof c->fcfg); c->fcfg.buffer = c->fbuf;
+    if (lfs_file_opencfg(&fs_lfs, &c->f, BOOTSCREEN_PATH, LFS_O_RDONLY, &c->fcfg)) {
+        hconn_reply_json(c, 500, "{\"err\":\"open failed\"}"); return;
+    }
+    c->fopen = 1; c->xfer_n = c->xfer_off = 0;
+    hconn_prep_hdr(c, 200, "image/bmp", (u32)st.size);
+    c->st = ST_SEND_FILE;
+}
+static void start_upload_raw(hconn_t *c, const char *dst, int is_install, int is_boot, const char *extra, int extra_n) {
+    if (!M.fs_ok || (!is_boot && path_hidden(dst))) { hconn_reply_json(c, 403, "{\"err\":\"forbidden\"}"); return; }
     if (c->content_len == 0) { hconn_reply_json(c, 400, "{\"err\":\"empty body\"}"); return; }
+    if (is_boot && (c->content_len < 54 || c->content_len > BOOTSCREEN_MAX_BYTES)) {
+        hconn_reply_json(c, 400, "{\"ok\":false,\"err\":\"Taille BMP invalide (max 1,25 Mo)\"}"); return;
+    }
     if (is_install) lfs_mkdir(&fs_lfs, "/apps");
+    if (is_boot) lfs_mkdir(&fs_lfs, "/config");
     memset(&c->fcfg, 0, sizeof c->fcfg); c->fcfg.buffer = c->fbuf;
     if (lfs_file_opencfg(&fs_lfs, &c->f, dst, LFS_O_WRONLY | LFS_O_CREAT | LFS_O_TRUNC, &c->fcfg)) {
         hconn_reply_json(c, 500, "{\"err\":\"cannot write\"}"); return;
@@ -550,6 +623,7 @@ static void start_upload(hconn_t *c, const char *dst, int is_install, const char
     c->fopen = 1;
     snprintf(c->path, sizeof c->path, "%s", dst);
     c->is_install = is_install;
+    c->is_boot = is_boot;
     c->body_got = 0;
     if (extra_n > 0) {
         u32 take = (u32)extra_n < c->content_len ? (u32)extra_n : c->content_len;
@@ -561,9 +635,30 @@ static void start_upload(hconn_t *c, const char *dst, int is_install, const char
     }
     c->st = ST_UP_BODY;
 }
+static void start_upload(hconn_t *c, const char *dst, int is_install, const char *extra, int extra_n) {
+    start_upload_raw(c, dst, is_install, 0, extra, extra_n);
+}
 static void finish_upload(hconn_t *c) {
     hconn_close_file(c);
     fs_cache_invalidate();
+    if (c->is_boot) {
+        int bw = 0, bh = 0;
+        if (!bootscreen_validate_bmp(c->path, &bw, &bh)) {
+            lfs_remove(&fs_lfs, c->path);
+            hconn_reply_json(c, 400, "{\"ok\":false,\"err\":\"BMP 24 bits non compressé requis (max 854x480)\"}");
+            return;
+        }
+        lfs_remove(&fs_lfs, BOOTSCREEN_PATH);
+        if (lfs_rename(&fs_lfs, c->path, BOOTSCREEN_PATH)) {
+            lfs_remove(&fs_lfs, c->path);
+            hconn_reply_json(c, 500, "{\"ok\":false,\"err\":\"Erreur d'enregistrement\"}");
+            return;
+        }
+        char resp[160];
+        snprintf(resp, sizeof resp, "{\"ok\":true,\"w\":%d,\"h\":%d,\"msg\":\"Boot-Screen installé !\"}", bw, bh);
+        hconn_reply_json(c, 200, resp);
+        return;
+    }
     if (c->is_install) {
         wup_hdr_t w;
         if (fs_read(c->path, 0, &w, WUP_HDR_V2) != WUP_HDR_V2 || w.magic != WUP_MAGIC) {
@@ -636,12 +731,23 @@ static void handle_request(hconn_t *c, int hdr_end) {
         else if (!strcmp(c->target, "/favicon.ico"))
             hconn_reply_mem(c, 200, "image/x-icon", FAVICON_ICO, (u32)sizeof FAVICON_ICO);
         else if (!strcmp(c->target, "/api/status")) handle_status(c);
+        else if (!strcmp(c->target, "/api/bootscreen") || !strncmp(c->target, "/api/bootscreen?", 16)) handle_bootscreen_get(c);
         else if (!strncmp(c->target, "/api/list", 9)) handle_list(c);
         else if (!strncmp(c->target, "/api/download", 13)) handle_download(c);
         else hconn_reply_json(c, 404, "{\"err\":\"not found\"}");
         return;
     }
     if (!strcmp(c->method, "POST")) {
+        if (!strcmp(c->target, "/api/bootscreen") || !strncmp(c->target, "/api/bootscreen?", 16)) {
+            start_upload_raw(c, BOOTSCREEN_TMP, 0, 1, extra, extra_n);
+            if (c->st == ST_UP_BODY && c->body_got >= c->content_len) finish_upload(c);
+            return;
+        }
+        if (!strcmp(c->target, "/api/bootscreen/delete")) {
+            if (M.fs_ok) { lfs_remove(&fs_lfs, BOOTSCREEN_PATH); fs_cache_invalidate(); }
+            hconn_reply_json(c, 200, "{\"ok\":true}");
+            return;
+        }
         if (!strcmp(c->target, "/api/install") || !strncmp(c->target, "/api/install?", 13)) {
             char fraw[16];
             query_param(c->target, "folder", fraw, sizeof fraw);

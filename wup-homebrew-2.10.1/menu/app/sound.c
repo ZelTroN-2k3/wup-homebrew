@@ -25,6 +25,12 @@ void sound_init(void) {
 }
 static int chime_thread = -1;
 static volatile int chime_stop;
+static int chiming(void) {
+    if (chime_thread < 0) return 0;
+    if (wup_thread_join(chime_thread, 0)) return 1;  /* (still playing) */
+    chime_thread = -1;
+    return 0;
+}
 static void feed(void *arg) {                       /* the chime, made as it plays: in a thread, so a busy menu (the radio
                                                        coming up) cannot starve it */
     static int16_t buf[2 * 1200];
@@ -48,19 +54,13 @@ void sound_chime(void) {
         { 2115578141, 2020809671, 5627, 11088, 180 },           /* E6 1319 Hz (+ E7) */
         { 2096910565, 1866615822, 7069, 16202, 290 },           /* G#6 1661 Hz (+ G#7, near enough) */
     };
-    if (!ready || M.cfg.sound_off || chime_thread >= 0 || !on()) return;
+    if (!ready || M.cfg.sound_off || chiming() || !on()) return;
     for (int i = 0; i < 4; i++) {
         tone(&chime[2 * i], note[i].c, note[i].s, 2600, note[i].ms * 48, 1073692115);          /* falls by 1/e in 0.45 s */
         tone(&chime[2 * i + 1], note[i].c2, note[i].s2, 700, note[i].ms * 48, 1073652349);     /* the octave: 0.25 s */
     }
     chime_stop = 0;
     chime_thread = wup_thread_start(feed, 0, 4096, 1);
-}
-static int chiming(void) {
-    if (chime_thread < 0) return 0;
-    if (wup_thread_join(chime_thread, 0)) return 1;  /* (still playing) */
-    chime_thread = -1;
-    return 0;
 }
 void sound_off(void) {
     if (chime_thread >= 0) { chime_stop = 1; if (wup_thread_join(chime_thread, 200)) wup_thread_kill(chime_thread); chime_thread = -1; }
