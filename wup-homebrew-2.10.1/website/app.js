@@ -410,14 +410,6 @@
       const d = document.createElement('div');
       d.className = 'tile';
       const shotCount = shotsMap[a.name] || 0;
-      if (shotCount > 0) {
-        const shotBtn = document.createElement('button');
-        shotBtn.type = 'button';
-        shotBtn.className = 'tile-shot';
-        shotBtn.innerHTML = `<img src="${shotsBase}${encodeURIComponent(a.name)}/1.webp" width="854" height="480" loading="lazy" alt="${a.title}"><span class="tile-shot-badge">📷 ${shotCount} ${T('shots_lbl')}</span>`;
-        shotBtn.addEventListener('click', () => openAppModal(a, 0));
-        d.appendChild(shotBtn);
-      }
       const inner = document.createElement('div');
       inner.className = 'tile-inner';
       const img = document.createElement('img');
@@ -438,26 +430,36 @@
           <span class="tag cat" style="background:${catColor}"></span>
           <span class="tag"></span>
         </div>
-        <p></p>
-        <div class="tile-foot">
-          <span></span>
-          <div class="tile-acts">
-            ${shotCount > 0 ? `<button type="button" class="tile-btn">📷 ${T('shots_btn')}</button>` : ''}
-            <a class="tile-dl" href="${storeBase}zips/${encodeURIComponent(a.name)}.zip">${T('dl_zip')}</a>
-          </div>
-        </div>`;
+        <p></p>`;
       const h3 = body.querySelector('h3');
       h3.textContent = a.title;
-      if (shotCount > 0) {
-        h3.addEventListener('click', () => openAppModal(a, 0));
-        body.querySelector('.tile-btn').addEventListener('click', () => openAppModal(a, 0));
-      }
+      if (shotCount > 0) h3.addEventListener('click', () => openAppModal(a, 0));
       body.querySelector('.tag.cat').textContent = a.category || 'Games';
       body.querySelectorAll('.tag')[1].textContent = 'v' + (a.version || '1.0');
       body.querySelector('p').textContent = a.description || '';
-      body.querySelector('.tile-foot span').textContent = `${a.author || 'wup-homebrew'} • ${fmtKb(a.filesize || 0)}`;
       inner.append(img, body);
       d.appendChild(inner);
+
+      if (shotCount > 0) {
+        const shotBtn = document.createElement('button');
+        shotBtn.type = 'button';
+        shotBtn.className = 'tile-shot';
+        shotBtn.innerHTML = `<img src="${shotsBase}${encodeURIComponent(a.name)}/1.webp" width="854" height="480" loading="lazy" alt="${a.title}"><span class="tile-shot-badge">📷 ${shotCount} ${T('shots_lbl')}</span>`;
+        shotBtn.addEventListener('click', () => openAppModal(a, 0));
+        d.appendChild(shotBtn);
+      }
+
+      const foot = document.createElement('div');
+      foot.className = 'tile-foot';
+      foot.innerHTML = `
+        <span></span>
+        <div class="tile-acts">
+          ${shotCount > 0 ? `<button type="button" class="tile-btn">📷 ${T('shots_btn')}</button>` : ''}
+          <a class="tile-dl" href="${storeBase}zips/${encodeURIComponent(a.name)}.zip">${T('dl_zip')}</a>
+        </div>`;
+      foot.querySelector('span').textContent = `${a.author || 'wup-homebrew'} • ${fmtKb(a.filesize || 0)}`;
+      if (shotCount > 0) foot.querySelector('.tile-btn').addEventListener('click', () => openAppModal(a, 0));
+      d.appendChild(foot);
       box.appendChild(d);
     });
   }

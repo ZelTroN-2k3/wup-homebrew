@@ -139,23 +139,24 @@ a.tool-card:hover .tool-shot-box img{transform:scale(1.02)}
 
 /* App Store Tiles */
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-.tile{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:0;display:flex;flex-direction:column;overflow:hidden;box-shadow:var(--shadow);transition:border-color .16s,transform .15s}
-.tile:hover{border-color:var(--blue);transform:translateY(-2px)}
-.tile-shot{position:relative;display:block;width:100%;aspect-ratio:854/480;background:#08101e;overflow:hidden;cursor:pointer;border:0;padding:0}
-.tile-shot img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .25s ease}
-.tile:hover .tile-shot img{transform:scale(1.03)}
-.tile-shot-badge{position:absolute;right:10px;bottom:10px;background:rgba(8,16,30,.82);color:#f8fafc;border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(6px);font:600 12px/1 Inter,sans-serif;padding:5px 9px;border-radius:99px;display:inline-flex;align-items:center;gap:5px}
-.tile-inner{padding:15px;display:flex;gap:13px;align-items:flex-start;flex:1}
-.tile-inner>img,.tile-inner>i{width:52px;height:52px;border-radius:13px;flex:none;object-fit:cover;background:var(--key)}
-.tile-inner>i{display:grid;place-items:center;background:var(--badge);color:var(--badgeink);font:700 21px Inter;font-style:normal}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--shadow);transition:border-color .16s,transform .15s,box-shadow .16s}
+.tile:hover{border-color:var(--blue);transform:translateY(-2px);box-shadow:0 12px 28px rgba(2,132,199,.14)}
+.tile-inner{padding:0;display:flex;gap:12px;align-items:flex-start;flex:1}
+.tile-inner>img,.tile-inner>i{width:50px;height:50px;border-radius:12px;flex:none;object-fit:cover;background:var(--key)}
+.tile-inner>i{display:grid;place-items:center;background:var(--badge);color:var(--badgeink);font:700 20px Inter;font-style:normal}
 .tile-body{min-width:0;flex:1;display:flex;flex-direction:column}
-.tile-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px}
-.tile-top h3{font-size:16px;margin:0;cursor:pointer}
+.tile-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px}
+.tile-top h3{font-size:15.5px;margin:0;cursor:pointer;line-height:1.25}
 .tile-top h3:hover{color:var(--deep)}
 .tag{font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px;background:var(--key);color:var(--sub);border:1px solid var(--line)}
 .tag.cat{color:#fff;border:0}
-.tile p{margin:0 0 10px;font-size:13.5px;color:var(--sub);line-height:1.42;flex:1}
-.tile-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--sub);padding-top:8px;border-top:1px solid var(--line)}
+.tile p{margin:0;font-size:13px;color:var(--sub);line-height:1.42}
+.tile-shot{position:relative;display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:854/480;padding:6px;border-radius:12px;background:var(--key);border:1px solid var(--line);overflow:hidden;cursor:pointer;transition:border-color .15s}
+.tile-shot:hover{border-color:var(--blue)}
+.tile-shot img{display:block;width:100%;height:100%;object-fit:contain;border-radius:6px;transition:transform .22s ease}
+.tile-shot:hover img{transform:scale(1.02)}
+.tile-shot-badge{position:absolute;right:12px;bottom:12px;background:rgba(8,16,30,.82);color:#f8fafc;border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(6px);font:600 11.5px/1 Inter,sans-serif;padding:4px 8px;border-radius:99px;display:inline-flex;align-items:center;gap:4px}
+.tile-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--sub);padding-top:10px;border-top:1px solid var(--line)}
 .tile-acts{display:flex;align-items:center;gap:10px}
 .tile-btn{background:color-mix(in srgb,var(--blue) 14%,transparent);color:var(--deep);border:1px solid color-mix(in srgb,var(--blue) 32%,transparent);border-radius:8px;padding:4px 9px;font:600 12px/1.2 Inter,sans-serif;cursor:pointer}
 .tile-btn:hover{background:var(--blue);color:var(--btn-ink)}
