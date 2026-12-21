@@ -79,6 +79,14 @@
     zh: '<svg class="flag-ico" viewBox="0 0 21 15" aria-hidden="true"><rect width="21" height="15" fill="#DE2910"/><polygon points="5.2,2.4 6.1,5.1 3.8,3.4 6.6,3.4 4.3,5.1" fill="#FFDE00"/><circle cx="9.2" cy="2.6" r=".65" fill="#FFDE00"/><circle cx="10.4" cy="4.2" r=".65" fill="#FFDE00"/><circle cx="10.4" cy="6.2" r=".65" fill="#FFDE00"/><circle cx="9.2" cy="7.6" r=".65" fill="#FFDE00"/></svg>',
     ru: '<svg class="flag-ico" viewBox="0 0 21 15" aria-hidden="true"><rect width="21" height="5" fill="#FFF"/><rect y="5" width="21" height="5" fill="#0039A6"/><rect y="10" width="21" height="5" fill="#D52B1E"/></svg>'
   };
+  const LANG_META = {
+    fr: { code: 'FR', name: 'Français' },
+    en: { code: 'EN', name: 'English' },
+    it: { code: 'IT', name: 'Italiano' },
+    zh: { code: '中文', name: '中文' },
+    ru: { code: 'RU', name: 'Русский' }
+  };
+  const ICO_CHEV = '<svg class="lang-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
   const ICO_SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.2M12 19.8V22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2 12h2.2M19.8 12H22M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg>';
   const ICO_MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg>';
 
@@ -90,10 +98,54 @@
     a.removeAttribute('data-i18n');
     a.innerHTML = `${ico}<span data-i18n="${k}">${txt}</span>`;
   });
-  document.querySelectorAll('.lang-btn[data-lang]').forEach(b => {
-    const f = LANG_FLAGS[b.dataset.lang];
-    if (f) b.innerHTML = `${f}<span>${b.textContent}</span>`;
-  });
+
+  /* Transform .lang-bar into a compact accordion dropdown button on the right of the topbar */
+  let langDrop = null, langTrigger = null;
+  const oldLangBar = document.querySelector('header .lang-bar');
+  if (oldLangBar) {
+    langDrop = document.createElement('div');
+    langDrop.className = 'lang-drop';
+    langTrigger = document.createElement('button');
+    langTrigger.type = 'button';
+    langTrigger.className = 'lang-trigger';
+    langTrigger.setAttribute('aria-haspopup', 'true');
+    langTrigger.setAttribute('aria-expanded', 'false');
+    const menu = document.createElement('div');
+    menu.className = 'lang-menu';
+    menu.setAttribute('role', 'menu');
+    oldLangBar.querySelectorAll('.lang-btn[data-lang]').forEach(b => {
+      const code = b.dataset.lang;
+      const m = LANG_META[code] || { code: code.toUpperCase(), name: b.textContent };
+      const f = LANG_FLAGS[code] || '';
+      b.setAttribute('role', 'menuitem');
+      b.innerHTML = `<span class="lang-left">${f}<span>${m.name}</span></span><span class="lang-code">${m.code}</span>`;
+      menu.appendChild(b);
+    });
+    langDrop.appendChild(langTrigger);
+    langDrop.appendChild(menu);
+    oldLangBar.replaceWith(langDrop);
+
+    const setDropOpen = open => {
+      langDrop.classList.toggle('open', open);
+      langTrigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+    };
+    langTrigger.addEventListener('click', e => {
+      e.stopPropagation();
+      setDropOpen(!langDrop.classList.contains('open'));
+    });
+    document.addEventListener('click', e => {
+      if (langDrop.classList.contains('open') && !langDrop.contains(e.target)) setDropOpen(false);
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && langDrop.classList.contains('open')) setDropOpen(false);
+    });
+  }
+  const syncLangTrigger = l => {
+    if (!langTrigger) return;
+    const m = LANG_META[l] || { code: l.toUpperCase(), name: l };
+    const f = LANG_FLAGS[l] || '';
+    langTrigger.innerHTML = `${f}<span>${m.code}</span>${ICO_CHEV}`;
+  };
 
   /* ---- Theme toggle ---- */
   const savedTheme = localStorage.getItem('wup_theme');
@@ -132,6 +184,8 @@
       if (v) el.setAttribute('placeholder', v);
     });
     document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.dataset.lang === l));
+    syncLangTrigger(l);
+    if (langDrop) { langDrop.classList.remove('open'); if (langTrigger) langTrigger.setAttribute('aria-expanded', 'false'); }
     renderFolders();
     renderApps();
     renderReleases();
