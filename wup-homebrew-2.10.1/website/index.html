@@ -7,7 +7,7 @@
 <meta name="description" content="Écosystème complet pour Wii U GamePad : Homebrew Menu 9 dossiers, + Store 40 apps avec 120 captures réelles, PC Stream 60 FPS, TV Remote Pro, TV Remote Free, WUP PC Stream Pro et WUP Manager Windows.">
 <meta property="og:title" content="wup-homebrew — Wii U GamePad Pro">
 <meta property="og:description" content="Homebrew Menu v2.10.13 (Boot-Screen animé, 9 dossiers), + Store 40 apps (120 captures 854×480), PC Stream Pro 60 FPS, TV Remote Pro & Free, WUP PC Stream.exe et WUP Manager.exe.">
-<meta property="og:image" content="img/home-folders.png">
+<meta property="og:image" content="img/hero-gamepad-bootscreen.png">
 <link rel="icon" href="logo.svg">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -50,9 +50,26 @@
       </div>
       <p class="small" data-i18n="hero_note">Gratuit et Open-Source (GPL-3.0). Installation via console Wii U (Aroma/Tiramisu) ou sans console par montage matériel UART.</p>
     </div>
-    <div>
-      <img class="screen" src="img/home-folders.png" width="854" height="480" alt="Homebrew Menu v2.10.11 — Vue 9 Dossiers">
-      <p class="screen-caption" data-i18n="cap_folders">Homebrew Menu v2.10.11 — Vue 9 Dossiers avec icônes dédiées</p>
+    <div class="hero-pad" data-hero-carousel>
+      <div class="pad-stage">
+        <div class="pad-lcd" role="region" aria-label="Aperçu écran Wii U GamePad">
+          <img class="pad-slide active" src="img/bootscreen-v2.10.13.webp" width="854" height="480" alt="Boot-Screen wup-homebrew v2.10.13" data-cap="Boot-Screen v2.10.13 — Animé, durée réglable &amp; image perso">
+          <img class="pad-slide" src="img/home-folders.png" width="854" height="480" loading="lazy" alt="Homebrew Menu — Vue 9 Dossiers" data-cap="Homebrew Menu v2.10.13 — Vue 9 Dossiers avec icônes dédiées">
+          <img class="pad-slide" src="img/home-grid.png" width="854" height="480" loading="lazy" alt="Homebrew Menu — Vue Grille" data-cap="Accueil Grille FR — Tactile, favoris &amp; tri instantané">
+          <img class="pad-slide" src="img/pcstream-dark.png" width="854" height="480" loading="lazy" alt="PC Stream Pro 60 FPS" data-cap="PC Stream Pro — Streaming PC H.264 60 FPS &amp; audio 48 kHz">
+          <img class="pad-slide" src="img/apps/pc_monitor_pro/1.webp" width="854" height="480" loading="lazy" alt="PC Monitor Pro" data-cap="PC Monitor Pro — CPU, GPU °C/VRAM, RAM &amp; Réseau en direct">
+          <img class="pad-slide" src="img/remote-fr.png" width="854" height="480" loading="lazy" alt="TV Remote Pro IR" data-cap="TV Remote Pro — Télécommande IR universelle (29 appareils &amp; macros)">
+          <img class="pad-slide" src="img/app-micropolis.png" width="854" height="480" loading="lazy" alt="Micropolis Pro v2.0" data-cap="Micropolis Pro v2.0 — SimCity Classic HD avec cycle Jour/Nuit">
+          <img class="pad-slide" src="img/app-heliotrack.png" width="854" height="480" loading="lazy" alt="HelioTrack S3 PRO" data-cap="HelioTrack S3 PRO — Pupitre SCADA Wi-Fi pour ESP32-S3">
+        </div>
+        <img class="pad-bezel" src="img/gamepad-frame.png" width="1115" height="597" alt="Wii U GamePad — wup-homebrew v2.10.13">
+        <button type="button" class="pad-nav pad-prev" aria-label="Image précédente">‹</button>
+        <button type="button" class="pad-nav pad-next" aria-label="Image suivante">›</button>
+      </div>
+      <div class="pad-bar">
+        <p class="screen-caption" data-pad-cap>Boot-Screen v2.10.13 — Animé, durée réglable &amp; image perso</p>
+        <div class="pad-dots" data-pad-dots role="tablist" aria-label="Choisir une capture"></div>
+      </div>
     </div>
   </div>
 

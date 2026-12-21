@@ -233,6 +233,60 @@
     img.addEventListener('click', () => openLightbox(img.currentSrc || img.src, img.alt));
   });
 
+  /* ---- Studio Wii U GamePad Hero Carousel ---- */
+  document.querySelectorAll('[data-hero-carousel]').forEach(root => {
+    const slides = Array.from(root.querySelectorAll('.pad-slide'));
+    if (!slides.length) return;
+    const capEl = root.querySelector('[data-pad-cap]');
+    const dotsBox = root.querySelector('[data-pad-dots]');
+    const prevBtn = root.querySelector('.pad-prev');
+    const nextBtn = root.querySelector('.pad-next');
+    const lcd = root.querySelector('.pad-lcd');
+    let idx = 0, timer = 0, paused = false;
+
+    const dots = slides.map((s, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pad-dot' + (i === 0 ? ' active' : '');
+      b.setAttribute('aria-label', s.alt || ('Slide ' + (i + 1)));
+      b.addEventListener('click', () => { go(i); restart(); });
+      if (dotsBox) dotsBox.appendChild(b);
+      return b;
+    });
+
+    function go(n) {
+      idx = (n + slides.length) % slides.length;
+      slides.forEach((s, i) => s.classList.toggle('active', i === idx));
+      dots.forEach((d, i) => d.classList.toggle('active', i === idx));
+      if (capEl) capEl.textContent = slides[idx].dataset.cap || slides[idx].alt || '';
+    }
+    function restart() {
+      clearInterval(timer);
+      timer = setInterval(() => {
+        if (!paused && !lb.classList.contains('open') && !modal.classList.contains('open')) go(idx + 1);
+      }, 4500);
+    }
+
+    if (prevBtn) prevBtn.addEventListener('click', () => { go(idx - 1); restart(); });
+    if (nextBtn) nextBtn.addEventListener('click', () => { go(idx + 1); restart(); });
+    if (lcd) {
+      lcd.addEventListener('click', () => {
+        const cur = slides[idx];
+        openLightbox(cur.currentSrc || cur.src, cur.alt);
+      });
+      let sx = 0;
+      lcd.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
+      lcd.addEventListener('touchend', e => {
+        const dx = e.changedTouches[0].clientX - sx;
+        if (Math.abs(dx) > 36) { go(idx + (dx < 0 ? 1 : -1)); restart(); }
+      }, { passive: true });
+    }
+    root.addEventListener('mouseenter', () => { paused = true; });
+    root.addEventListener('mouseleave', () => { paused = false; });
+    go(0);
+    restart();
+  });
+
   /* ---- Pro App Detail Modal & 3-Screenshot Carousel ---- */
   const modal = document.createElement('div');
   modal.className = 'app-modal';
