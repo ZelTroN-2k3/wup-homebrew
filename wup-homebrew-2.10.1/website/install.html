@@ -44,17 +44,24 @@
       <span class="method-tag">Méthode 1 • Avec console Wii U</span>
       <strong>Installation logicielle (Aroma / Tiramisu)</strong>
       <span class="small">Sans démontage ni soudure • Carte SD • ~2 minutes →</span>
+      <img class="method-opt-art" src="img/method1-wiiu.svg" width="380" height="132" loading="lazy" alt="Carte SD + Console Wii U communiquant avec le GamePad">
     </a>
     <a class="method-opt" href="#uart-mod">
       <span class="method-tag hw">Méthode 2 • Sans console Wii U</span>
       <strong>Installation matérielle (Montage UART 2,8 V)</strong>
       <span class="small">Démontage GamePad + CH340G + dump Flash 32 Mio →</span>
+      <img class="method-opt-art" src="img/method2-no-wiiu.svg" width="380" height="132" loading="lazy" alt="Sans console Wii U ni carte SD — Flash direct GamePad UART">
     </a>
   </div>
 
   <div class="method-block" id="method-wiiu">
-  <span class="method-tag">Méthode 1 • Avec console Wii U</span>
-  <h2 data-i18n="inst_req_h2">Prérequis</h2>
+  <div class="method-banner">
+    <div class="method-banner-txt">
+      <span class="method-tag">Méthode 1 • Avec console Wii U</span>
+      <h2 data-i18n="inst_req_h2">Prérequis</h2>
+    </div>
+    <img class="method-art screen" src="img/method1-wiiu.svg" width="380" height="132" loading="lazy" alt="Méthode 1 — Carte SD + Console Wii U communiquant avec le GamePad">
+  </div>
   <ul class="list">
     <li><b>Wii U</b><span>Équipée d'<a href="https://aroma.foryour.cafe/">Aroma</a> ou Tiramisu (système 5.5.x).</span></li>
     <li><b>Wii U GamePad</b><span>Firmware officiel Nintendo à jour (vérifié automatiquement par l'installeur).</span></li>
@@ -93,8 +100,13 @@
   <div class="method-divider" role="separator"><span>OU — Méthode alternative sans console Wii U</span></div>
 
   <div class="method-block" id="uart-mod">
-  <span class="method-tag hw">Méthode 2 • Sans console Wii U (Matériel)</span>
-  <h2 data-i18n="inst_uart_h2">Installation sans console Wii U : Démontage, Soudures &amp; Montage UART</h2>
+  <div class="method-banner">
+    <div class="method-banner-txt">
+      <span class="method-tag hw">Méthode 2 • Sans console Wii U (Matériel)</span>
+      <h2 data-i18n="inst_uart_h2">Installation sans console Wii U : Démontage, Soudures &amp; Montage UART</h2>
+    </div>
+    <img class="method-art screen" src="img/method2-no-wiiu.svg" width="380" height="132" loading="lazy" alt="Méthode 2 — Sans console Wii U ni carte SD (barrés), flash direct GamePad UART">
+  </div>
   <p data-i18n="inst_uart_lead">C'est la méthode matérielle que j'ai réalisée pour installer le Homebrew Menu sur un GamePad autonome sans console Wii U. Le mode Boot ROM UART étant gravé dans la puce du GamePad (<i>mask ROM</i>), cette méthode permet aussi une sauvegarde 100 % complète de la Flash 32 Mio et une récupération totale en cas de besoin.</p>
   <div class="note"><p data-i18n-html="inst_uart_warn"><b>Sécurité électrique (Logique 2,8 V obligatoire) :</b> n'utilisez <b>JAMAIS</b> un adaptateur USB-TTL en 5 V et ne reliez <b>JAMAIS</b> 3,3 V ou 5 V au Pad 4 (2,8 V). Utilisez un pont diviseur <code>1 kΩ / 3,3 kΩ</code> (ou une résistance de 1 kΩ en série) sur la ligne <code>TXD adaptateur → Pad 1 RXD</code> et vérifiez la tension au multimètre avant de raccorder le GamePad.</p></div>
 

@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 132" width="380" height="132" role="img" aria-label="Méthode 2 : Sans console Wii U ni carte SD (barrés en gris), flash direct du GamePad via UART">
+  <defs>
+    <linearGradient id="bg2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1326"/>
+      <stop offset="100%" stop-color="#1a1d2e"/>
+    </linearGradient>
+    <linearGradient id="con2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2a364d"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="380" height="132" rx="14" fill="url(#bg2)"/>
+  <rect x="1" y="1" width="378" height="130" rx="13" fill="none" stroke="#594628" stroke-width="1.6"/>
+
+  <!-- 1. SD CARD (greyed out + crossed out) -->
+  <g opacity="0.34">
+    <g transform="translate(18,34)">
+      <path d="M9 0 H38 L48 10 V54 A4 4 0 0 1 44 58 H4 A4 4 0 0 1 0 54 V4 A4 4 0 0 1 4 0 Z" fill="#334155" stroke="#94a3b8" stroke-width="1.8"/>
+      <rect x="7" y="5" width="5" height="10" rx="1" fill="#94a3b8"/>
+      <rect x="15" y="5" width="5" height="10" rx="1" fill="#94a3b8"/>
+      <rect x="23" y="5" width="5" height="10" rx="1" fill="#94a3b8"/>
+      <rect x="31" y="5" width="5" height="10" rx="1" fill="#94a3b8"/>
+      <rect x="7" y="24" width="34" height="26" rx="3" fill="#1e293b" stroke="#64748b"/>
+      <text x="24" y="41" text-anchor="middle" font-family="Inter,sans-serif" font-weight="800" font-size="11" fill="#94a3b8">SD</text>
+    </g>
+    <text x="42" y="112" text-anchor="middle" font-family="Inter,sans-serif" font-weight="600" font-size="10.5" fill="#94a3b8">Carte SD</text>
+  </g>
+  <!-- Red prohibition slash over SD Card -->
+  <g stroke="#ef4444" stroke-width="2.6" stroke-linecap="round" fill="none">
+    <circle cx="42" cy="63" r="24" opacity="0.88"/>
+    <line x1="25" y1="80" x2="59" y2="46"/>
+  </g>
+
+  <!-- Disabled dotted line -->
+  <line x1="74" y1="63" x2="94" y2="63" stroke="#475569" stroke-width="1.5" stroke-dasharray="3 3" opacity="0.45"/>
+
+  <!-- 2. WII U CONSOLE (greyed out + crossed out) -->
+  <g opacity="0.34">
+    <g transform="translate(102,42)">
+      <rect width="106" height="42" rx="14" fill="#334155" stroke="#94a3b8" stroke-width="1.8"/>
+      <rect x="16" y="13" width="60" height="4" rx="2" fill="#1e293b"/>
+      <circle cx="88" cy="15" r="3" fill="#94a3b8"/>
+      <rect x="82" y="25" width="12" height="4" rx="2" fill="#64748b"/>
+      <rect x="16" y="24" width="30" height="8" rx="2.5" fill="#1e293b" stroke="#64748b"/>
+      <text x="31" y="30.5" text-anchor="middle" font-family="Inter,sans-serif" font-weight="700" font-size="6.5" fill="#94a3b8">SD / USB</text>
+      <text x="64" y="31" text-anchor="middle" font-family="Inter,sans-serif" font-weight="700" font-size="7.5" fill="#94a3b8">Wii U</text>
+    </g>
+    <text x="155" y="112" text-anchor="middle" font-family="Inter,sans-serif" font-weight="600" font-size="10.5" fill="#94a3b8">Console Wii U</text>
+  </g>
+  <!-- Red prohibition slash over Wii U Console -->
+  <g stroke="#ef4444" stroke-width="2.8" stroke-linecap="round" fill="none">
+    <circle cx="155" cy="63" r="28" opacity="0.88"/>
+    <line x1="135" y1="83" x2="175" y2="43"/>
+  </g>
+
+  <!-- UART Direct badge between crossed-out console and active GamePad -->
+  <g transform="translate(213,49)">
+    <rect width="26" height="28" rx="6" fill="#2a2114" stroke="#f59e0b" stroke-width="1.4"/>
+    <text x="13" y="13" text-anchor="middle" font-family="ui-monospace,monospace" font-weight="700" font-size="7" fill="#fbbf24">USB</text>
+    <text x="13" y="23" text-anchor="middle" font-family="ui-monospace,monospace" font-weight="700" font-size="6.5" fill="#fde68a">UART</text>
+  </g>
+
+  <!-- 3. WII U GAMEPAD (active & vivid!) -->
+  <g transform="translate(246,30)">
+    <rect width="116" height="66" rx="18" fill="url(#con2)" stroke="#f59e0b" stroke-width="1.8"/>
+    <rect x="44" y="4" width="28" height="3.5" rx="1.7" fill="#0b1326"/>
+    <!-- LCD Screen showing mini Boot-Screen -->
+    <rect x="26" y="11" width="64" height="38" rx="3" fill="#f1f5f9" stroke="#0f172a" stroke-width="1.4"/>
+    <rect x="49" y="17" width="18" height="13" rx="3.5" fill="#0096c8"/>
+    <text x="58" y="27" text-anchor="middle" font-family="Inter,sans-serif" font-weight="800" font-size="9" fill="#fff">U</text>
+    <rect x="42" y="34" width="32" height="2.4" rx="1.2" fill="#0096c8"/>
+    <rect x="47" y="39" width="22" height="4" rx="2" fill="#cbd5e1"/>
+    <!-- Left stick & D-pad -->
+    <circle cx="13" cy="21" r="5" fill="#0f172a" stroke="#64748b" stroke-width="1.2"/>
+    <path d="M9 36 h8 M13 32 v8" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
+    <!-- Right stick & ABXY -->
+    <circle cx="103" cy="21" r="5" fill="#0f172a" stroke="#64748b" stroke-width="1.2"/>
+    <circle cx="103" cy="32" r="1.8" fill="#94a3b8"/>
+    <circle cx="103" cy="40" r="1.8" fill="#94a3b8"/>
+    <circle cx="99" cy="36" r="1.8" fill="#94a3b8"/>
+    <circle cx="107" cy="36" r="2.2" fill="#f59e0b"/>
+    <!-- HOME button -->
+    <circle cx="58" cy="57" r="3.5" fill="#0b1326" stroke="#f59e0b" stroke-width="1"/>
+  </g>
+  <text x="304" y="112" text-anchor="middle" font-family="Inter,sans-serif" font-weight="700" font-size="10.5" fill="#fbbf24">GamePad (UART)</text>
+</svg>
