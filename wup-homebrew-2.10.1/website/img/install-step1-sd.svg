@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 854 480" width="854" height="480" role="img" aria-label="Étape 1 — Arborescence de la carte SD Wii U">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1326"/>
+      <stop offset="100%" stop-color="#132140"/>
+    </linearGradient>
+    <style>
+      .t-h{font:700 22px Inter,system-ui,sans-serif;fill:#f8fafc}
+      .t-s{font:500 14px Inter,system-ui,sans-serif;fill:#94a3b8}
+      .t-m{font:600 17px ui-monospace,Consolas,monospace;fill:#e2e8f0}
+      .t-hi{font:700 17px ui-monospace,Consolas,monospace;fill:#38bdf8}
+      .t-ok{font:700 13px Inter,system-ui,sans-serif;fill:#34d399}
+      .t-b{font:700 13px Inter,system-ui,sans-serif;fill:#041a29}
+    </style>
+  </defs>
+  <rect width="854" height="480" fill="url(#bg)"/>
+  <rect x="28" y="28" width="798" height="424" rx="20" fill="#111d36" stroke="#283d66" stroke-width="2"/>
+
+  <!-- Step pill -->
+  <rect x="54" y="54" width="96" height="30" rx="15" fill="#38bdf8"/>
+  <text x="102" y="74" text-anchor="middle" class="t-b">ÉTAPE 1</text>
+  <text x="166" y="76" class="t-h">Copier l'installeur sur la carte SD</text>
+
+  <!-- Left SD Card Graphic -->
+  <g transform="translate(64,126)">
+    <path d="M26 0 H148 L184 36 V228 A14 14 0 0 1 170 242 H14 A14 14 0 0 1 0 228 V14 A14 14 0 0 1 14 0 Z" fill="#1b2947" stroke="#38bdf8" stroke-width="3"/>
+    <rect x="24" y="16" width="18" height="36" rx="3" fill="#f59e0b"/>
+    <rect x="52" y="16" width="18" height="36" rx="3" fill="#f59e0b"/>
+    <rect x="80" y="16" width="18" height="36" rx="3" fill="#f59e0b"/>
+    <rect x="108" y="16" width="18" height="36" rx="3" fill="#f59e0b"/>
+    <rect x="22" y="88" width="140" height="128" rx="10" fill="#0b1326" stroke="#334b78" stroke-width="2"/>
+    <text x="92" y="138" text-anchor="middle" font-family="Inter,sans-serif" font-weight="800" font-size="28" fill="#38bdf8">SD</text>
+    <text x="92" y="166" text-anchor="middle" font-family="Inter,sans-serif" font-weight="600" font-size="13" fill="#94a3b8">FAT32 • Wii U</text>
+    <rect x="42" y="182" width="100" height="22" rx="6" fill="#0d2a26" stroke="#10b981"/>
+    <text x="92" y="197" text-anchor="middle" font-family="Inter,sans-serif" font-weight="700" font-size="11" fill="#34d399">Aroma / Tiramisu</text>
+  </g>
+
+  <!-- Right File Explorer Tree -->
+  <g transform="translate(284,126)">
+    <rect width="510" height="242" rx="14" fill="#0b1326" stroke="#283d66" stroke-width="2"/>
+    <rect width="510" height="40" rx="14" fill="#172646"/>
+    <rect y="24" width="510" height="16" fill="#172646"/>
+    <circle cx="22" cy="20" r="5" fill="#ef4444"/>
+    <circle cx="40" cy="20" r="5" fill="#f59e0b"/>
+    <circle cx="58" cy="20" r="5" fill="#10b981"/>
+    <text x="80" y="25" class="t-s">Carte SD (SD:/)</text>
+
+    <!-- Tree lines -->
+    <path d="M36 62 V186 M36 86 H62 M64 104 V186 M64 130 H92 M92 148 V186 M92 186 H118" stroke="#334b78" stroke-width="2" fill="none"/>
+
+    <text x="72" y="92" class="t-m">📁 wiiu/</text>
+    <text x="102" y="136" class="t-m">📁 apps/</text>
+
+    <!-- Highlighted file -->
+    <rect x="116" y="158" width="376" height="54" rx="10" fill="#102944" stroke="#38bdf8" stroke-width="2"/>
+    <text x="132" y="184" class="t-hi">📦 homebrew_menu_installer.wuhb</text>
+    <text x="132" y="203" font-family="Inter,sans-serif" font-size="12" fill="#94a3b8">Installeur officiel wup-homebrew v2.x</text>
+  </g>
+
+  <!-- Bottom Tip -->
+  <rect x="54" y="394" width="740" height="36" rx="10" fill="#0d2a26" stroke="#10b981" stroke-width="1.2"/>
+  <text x="424" y="417" text-anchor="middle" class="t-ok">✓ Si une ancienne v1 est déjà installée, utilisez d'abord son option Remove avant d'installer la v2.</text>
+</svg>

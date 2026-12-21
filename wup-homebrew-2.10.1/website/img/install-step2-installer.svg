@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 854 480" width="854" height="480" role="img" aria-label="Étape 2 — Écran de l'installeur sur console Wii U">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1326"/>
+      <stop offset="100%" stop-color="#132140"/>
+    </linearGradient>
+    <linearGradient id="ac" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0096c8"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+    <style>
+      .t-h{font:700 22px Inter,system-ui,sans-serif;fill:#f8fafc}
+      .t-s{font:500 14px Inter,system-ui,sans-serif;fill:#94a3b8}
+      .t-ok{font:700 13px Inter,system-ui,sans-serif;fill:#34d399}
+      .t-b{font:700 13px Inter,system-ui,sans-serif;fill:#041a29}
+      .t-row{font:700 18px Inter,system-ui,sans-serif;fill:#f8fafc}
+      .t-code{font:600 13px ui-monospace,Consolas,monospace;fill:#cbd5e1}
+    </style>
+  </defs>
+  <rect width="854" height="480" fill="url(#bg)"/>
+  <rect x="28" y="28" width="798" height="424" rx="20" fill="#111d36" stroke="#283d66" stroke-width="2"/>
+
+  <rect x="54" y="54" width="96" height="30" rx="15" fill="#38bdf8"/>
+  <text x="102" y="74" text-anchor="middle" class="t-b">ÉTAPE 2</text>
+  <text x="166" y="76" class="t-h">Lancer l'installeur sur la Wii U</text>
+
+  <!-- Simulated TV / Wii U Installer Screen -->
+  <g transform="translate(54,106)">
+    <rect width="746" height="270" rx="16" fill="#091020" stroke="#334b78" stroke-width="2.5"/>
+    <!-- Top bar inside installer -->
+    <rect width="746" height="50" rx="16" fill="#14223d"/>
+    <rect y="34" width="746" height="16" fill="#14223d"/>
+    <rect x="20" y="13" width="32" height="24" rx="6" fill="#0096c8"/>
+    <text x="36" y="31" text-anchor="middle" font-family="Inter,sans-serif" font-weight="800" font-size="16" fill="#fff">U</text>
+    <text x="64" y="31" font-family="Inter,sans-serif" font-weight="700" font-size="17" fill="#f8fafc">wup-homebrew Installer</text>
+    <text x="724" y="30" text-anchor="end" font-family="ui-monospace,monospace" font-size="12.5" fill="#34d399">GamePad détecté (rev 7677)</text>
+
+    <!-- Selected option: Install -->
+    <rect x="28" y="70" width="340" height="58" rx="12" fill="url(#ac)"/>
+    <text x="50" y="106" font-family="Inter,sans-serif" font-weight="800" font-size="20" fill="#041a29">▸ Install Homebrew Menu</text>
+    <circle cx="336" cy="99" r="16" fill="#041a29"/>
+    <text x="336" y="105" text-anchor="middle" font-family="Inter,sans-serif" font-weight="800" font-size="15" fill="#38bdf8">A</text>
+
+    <!-- Secondary option: Remove -->
+    <rect x="28" y="140" width="340" height="48" rx="12" fill="#131f38" stroke="#243554"/>
+    <text x="50" y="170" font-family="Inter,sans-serif" font-weight="600" font-size="17" fill="#94a3b8">Remove (revenir au stock)</text>
+
+    <!-- Right status panel -->
+    <rect x="394" y="70" width="324" height="174" rx="12" fill="#111d36" stroke="#243554"/>
+    <text x="414" y="98" font-family="Inter,sans-serif" font-weight="700" font-size="15" fill="#f1f5f9">Flash sécurisé (banque inactive)</text>
+    <text x="414" y="124" class="t-code">1. Sauvegarde banque courante</text>
+    <text x="414" y="146" class="t-code">2. Écriture banque secondaire</text>
+    <text x="414" y="168" class="t-code">3. Vérification CRC-32 complète</text>
+    <rect x="414" y="186" width="284" height="12" rx="6" fill="#091020"/>
+    <rect x="414" y="186" width="284" height="12" rx="6" fill="#10b981"/>
+    <text x="414" y="222" class="t-ok">✓ Bascule uniquement si 100 % valide</text>
+
+    <!-- Hint bar -->
+    <text x="28" y="246" class="t-s">Gardez le GamePad branché sur le chargeur secteur pendant les ~2 minutes.</text>
+  </g>
+
+  <rect x="54" y="394" width="746" height="36" rx="10" fill="#0d2a26" stroke="#10b981" stroke-width="1.2"/>
+  <text x="427" y="417" text-anchor="middle" class="t-ok">✓ Choisissez Install puis appuyez sur [A] : la Wii U envoie le firmware directement au GamePad.</text>
+</svg>

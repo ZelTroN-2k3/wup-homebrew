@@ -1,0 +1,151 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 420" width="980" height="420" role="img" aria-label="Schéma d'installation initiale wup-homebrew via console Wii U (Aroma / Tiramisu)">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1326"/>
+      <stop offset="100%" stop-color="#111d38"/>
+    </linearGradient>
+    <linearGradient id="blueGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0284c7"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+    <marker id="arr-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981"/>
+    </marker>
+    <style>
+      .t-title{font:700 18px Inter,system-ui,-apple-system,sans-serif;fill:#f8fafc}
+      .t-sub{font:500 12.5px Inter,system-ui,-apple-system,sans-serif;fill:#94a3b8}
+      .t-box{font:700 14px Inter,system-ui,-apple-system,sans-serif;fill:#f1f5f9}
+      .t-code{font:600 11.5px ui-monospace,Consolas,monospace;fill:#7dd3fc}
+      .t-ok{font:700 12px Inter,system-ui,sans-serif;fill:#34d399}
+      .t-lbl{font:500 12px Inter,system-ui,sans-serif;fill:#cbd5e1}
+      .t-dim{font:500 11px Inter,system-ui,sans-serif;fill:#94a3b8}
+      .t-num{font:700 13px Inter,system-ui,sans-serif;fill:#041a29}
+    </style>
+  </defs>
+
+  <rect width="980" height="420" rx="18" fill="url(#bg)"/>
+  <rect x="1" y="1" width="978" height="418" rx="17" fill="none" stroke="#243554" stroke-width="2"/>
+  <path d="M0 72 H980 M0 358 H980" stroke="#1a2947" stroke-width="1" opacity="0.6"/>
+
+  <!-- Header -->
+  <text x="28" y="34" class="t-title">Méthode 1 — Installation initiale depuis une console Wii U (Aroma / Tiramisu)</text>
+  <text x="28" y="55" class="t-sub">Aucune ouverture ni soudure • Flash sécurisé sur la banque secondaire • Dual-Boot Nintendo / Homebrew Menu</text>
+  <rect x="752" y="18" width="200" height="36" rx="10" fill="#0d2a26" stroke="#10b981" stroke-width="1.2"/>
+  <text x="852" y="40" text-anchor="middle" class="t-ok">✓ Sans soudure (~2 min)</text>
+
+  <!-- CARD 1: SD CARD -->
+  <g transform="translate(26,96)">
+    <rect width="206" height="236" rx="14" fill="#131f3b" stroke="#334b78" stroke-width="1.6"/>
+    <rect width="206" height="44" rx="14" fill="#1b2c52"/>
+    <rect y="28" width="206" height="16" fill="#1b2c52"/>
+    <circle cx="24" cy="22" r="11" fill="#38bdf8"/>
+    <text x="24" y="27" text-anchor="middle" class="t-num">1</text>
+    <text x="44" y="27" class="t-box">Carte SD Wii U</text>
+
+    <!-- SD Card icon -->
+    <g transform="translate(69,62)">
+      <path d="M12 0 H54 L68 14 V72 A6 6 0 0 1 62 78 H6 A6 6 0 0 1 0 72 V6 A6 6 0 0 1 6 0 Z" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+      <rect x="10" y="7" width="7" height="14" rx="1.5" fill="#f59e0b"/>
+      <rect x="21" y="7" width="7" height="14" rx="1.5" fill="#f59e0b"/>
+      <rect x="32" y="7" width="7" height="14" rx="1.5" fill="#f59e0b"/>
+      <rect x="43" y="7" width="7" height="14" rx="1.5" fill="#f59e0b"/>
+      <rect x="10" y="34" width="48" height="34" rx="4" fill="#0f172a" stroke="#334b78"/>
+      <text x="34" y="55" text-anchor="middle" font-family="Inter,sans-serif" font-weight="700" font-size="12" fill="#38bdf8">SD</text>
+    </g>
+
+    <rect x="12" y="154" width="182" height="46" rx="8" fill="#0b1326" stroke="#243554"/>
+    <text x="20" y="172" class="t-code">sd:/wiiu/apps/</text>
+    <text x="20" y="190" class="t-code">homebrew_menu_...wuhb</text>
+    <text x="103" y="220" text-anchor="middle" class="t-dim">Copier l'installeur sur la SD</text>
+  </g>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="236" y1="214" x2="262" y2="214" stroke="#38bdf8" stroke-width="2.4" marker-end="url(#arr-cyan)"/>
+
+  <!-- CARD 2: WII U CONSOLE -->
+  <g transform="translate(268,96)">
+    <rect width="206" height="236" rx="14" fill="#131f3b" stroke="#334b78" stroke-width="1.6"/>
+    <rect width="206" height="44" rx="14" fill="#1b2c52"/>
+    <rect y="28" width="206" height="16" fill="#1b2c52"/>
+    <circle cx="24" cy="22" r="11" fill="#38bdf8"/>
+    <text x="24" y="27" text-anchor="middle" class="t-num">2</text>
+    <text x="44" y="27" class="t-box">Console Wii U</text>
+
+    <!-- Wii U Menu / Aroma icon -->
+    <rect x="20" y="64" width="166" height="82" rx="10" fill="#0b1326" stroke="#38bdf8" stroke-width="1.5"/>
+    <text x="103" y="88" text-anchor="middle" font-family="Inter,sans-serif" font-weight="700" font-size="12" fill="#94a3b8">Aroma / Tiramisu</text>
+    <rect x="38" y="100" width="130" height="30" rx="8" fill="url(#blueGrad)"/>
+    <text x="103" y="120" text-anchor="middle" font-family="Inter,sans-serif" font-weight="700" font-size="13" fill="#041a29">Install  [ A ]</text>
+
+    <text x="103" y="172" text-anchor="middle" class="t-lbl">Lancer l'installeur depuis</text>
+    <text x="103" y="190" text-anchor="middle" class="t-lbl">le menu Wii U (5.5.x)</text>
+    <text x="103" y="220" text-anchor="middle" class="t-dim">GamePad branché sur secteur</text>
+  </g>
+
+  <!-- Arrow 2 -> 3 -->
+  <line x1="478" y1="214" x2="504" y2="214" stroke="#38bdf8" stroke-width="2.4" marker-end="url(#arr-cyan)"/>
+
+  <!-- CARD 3: SAFE DUAL-BANK FLASH -->
+  <g transform="translate(510,96)">
+    <rect width="206" height="236" rx="14" fill="#131f3b" stroke="#10b981" stroke-width="1.6"/>
+    <rect width="206" height="44" rx="14" fill="#102b2a"/>
+    <rect y="28" width="206" height="16" fill="#102b2a"/>
+    <circle cx="24" cy="22" r="11" fill="#10b981"/>
+    <text x="24" y="27" text-anchor="middle" class="t-num">3</text>
+    <text x="44" y="27" class="t-box">Flash Sécurisé</text>
+
+    <!-- Dual banks visual -->
+    <rect x="18" y="64" width="170" height="32" rx="7" fill="#0b1326" stroke="#334b78"/>
+    <text x="28" y="84" class="t-dim">Banque active</text>
+    <text x="178" y="84" text-anchor="end" class="t-lbl">Intacte</text>
+
+    <rect x="18" y="106" width="170" height="40" rx="7" fill="#0d2a26" stroke="#10b981" stroke-width="1.4"/>
+    <text x="28" y="124" class="t-ok">Banque secondaire</text>
+    <text x="28" y="139" class="t-dim">Écriture + Vérif. CRC-32</text>
+
+    <rect x="18" y="160" width="170" height="8" rx="4" fill="#0b1326"/>
+    <rect x="18" y="160" width="170" height="8" rx="4" fill="#10b981"/>
+
+    <text x="103" y="192" text-anchor="middle" class="t-lbl">Bascule uniquement après</text>
+    <text x="103" y="210" text-anchor="middle" class="t-ok">vérification 100 % valide</text>
+  </g>
+
+  <!-- Arrow 3 -> 4 -->
+  <line x1="720" y1="214" x2="746" y2="214" stroke="#10b981" stroke-width="2.4" marker-end="url(#arr-green)"/>
+
+  <!-- CARD 4: GAMEPAD BOOT -->
+  <g transform="translate(752,96)">
+    <rect width="202" height="236" rx="14" fill="#131f3b" stroke="#38bdf8" stroke-width="1.6"/>
+    <rect width="202" height="44" rx="14" fill="#12314a"/>
+    <rect y="28" width="202" height="16" fill="#12314a"/>
+    <circle cx="24" cy="22" r="11" fill="#38bdf8"/>
+    <text x="24" y="27" text-anchor="middle" class="t-num">4</text>
+    <text x="44" y="27" class="t-box">Wii U GamePad</text>
+
+    <!-- Mini GamePad icon -->
+    <g transform="translate(26,62)">
+      <rect width="150" height="82" rx="22" fill="#0f172a" stroke="#475569" stroke-width="2"/>
+      <rect x="34" y="14" width="82" height="48" rx="4" fill="#f1f5f9" stroke="#38bdf8" stroke-width="1.5"/>
+      <rect x="64" y="25" width="22" height="16" rx="4" fill="#0096c8"/>
+      <text x="75" y="37" text-anchor="middle" font-family="Inter,sans-serif" font-weight="800" font-size="11" fill="#ffffff">U</text>
+      <text x="75" y="54" text-anchor="middle" font-family="Inter,sans-serif" font-weight="700" font-size="7" fill="#0f172a">Homebrew Menu</text>
+      <!-- Highlighted A button -->
+      <circle cx="136" cy="40" r="9" fill="#38bdf8" opacity="0.28"/>
+      <circle cx="136" cy="40" r="6" fill="#38bdf8"/>
+      <text x="136" y="43" text-anchor="middle" font-family="Inter,sans-serif" font-weight="800" font-size="8" fill="#041a29">A</text>
+      <!-- D-pad -->
+      <path d="M13 36 h10 M18 31 v10" stroke="#64748b" stroke-width="2.5" stroke-linecap="round"/>
+    </g>
+
+    <text x="101" y="170" text-anchor="middle" class="t-box">Maintenir [ A ]</text>
+    <text x="101" y="190" text-anchor="middle" class="t-lbl">→ Boot-Screen &amp; Menu</text>
+    <text x="101" y="216" text-anchor="middle" class="t-code">Wi-Fi 5 GHz → OTA &amp; Store</text>
+  </g>
+
+  <!-- Footer bar -->
+  <text x="28" y="394" class="t-lbl">Dual-Boot natif : allumage normal = firmware Nintendo intact  •  Maintenir [A] (ou activer Autoboot) = Homebrew Menu v2.10.13</text>
+  <text x="952" y="394" text-anchor="end" class="t-ok">MàJ suivantes 100 % Wi-Fi</text>
+</svg>

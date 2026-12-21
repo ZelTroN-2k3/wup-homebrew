@@ -47,11 +47,32 @@
   </ul>
 
   <h2 data-i18n="inst_steps_h2">Étapes d'installation initiale (Wii U)</h2>
+
+  <figure class="shot" style="margin-bottom:22px">
+    <img src="img/wiiu-install-flow.svg" width="980" height="420" loading="lazy" alt="Schéma complet d'installation initiale via console Wii U (Aroma / Tiramisu)">
+    <figcaption><strong>Vue d'ensemble — Installation via console Wii U (cliquez pour agrandir)</strong><span>Aroma / Tiramisu • Dual-Boot sécurisé</span></figcaption>
+  </figure>
+
   <ol class="steps">
     <li><div><h3>Copier l'installeur sur la carte SD</h3><p>Placez <code>homebrew_menu_installer.wuhb</code> dans <code>sd:/wiiu/apps/</code> (si vous aviez une ancienne v1, supprimez-la d'abord via son installeur).</p></div></li>
     <li><div><h3>Lancer depuis le menu Wii U</h3><p>Choisissez <b>Install</b> puis appuyez sur <span class="k">A</span>. Le firmware s'écrit sur la banque secondaire et ne bascule qu'une fois vérifié.</p></div></li>
     <li><div><h3>Démarrer Homebrew Menu</h3><p>Éteignez le GamePad puis rallumez-le en maintenant <span class="k">A</span>. Configurez votre Wi-Fi 5 GHz dans <b>Réglages → Réseau</b>.</p></div></li>
   </ol>
+
+  <div class="gallery" style="margin-bottom:28px">
+    <figure class="shot">
+      <img src="img/install-step1-sd.svg" width="854" height="480" loading="lazy" alt="Étape 1 — Arborescence de la carte SD Wii U">
+      <figcaption><strong>1. Carte SD</strong><span>sd:/wiiu/apps/</span></figcaption>
+    </figure>
+    <figure class="shot">
+      <img src="img/install-step2-installer.svg" width="854" height="480" loading="lazy" alt="Étape 2 — Écran de l'installeur sur Wii U">
+      <figcaption><strong>2. Installeur Wii U</strong><span>Install + [A]</span></figcaption>
+    </figure>
+    <figure class="shot">
+      <img src="img/install-step3-boot-a.webp" width="854" height="480" loading="lazy" alt="Étape 3 — Démarrer en maintenant A (Boot-Screen v2.10.13)">
+      <figcaption><strong>3. Maintenir [A]</strong><span>Boot-Screen &amp; Wi-Fi</span></figcaption>
+    </figure>
+  </div>
 
   <h2 id="uart-mod" data-i18n="inst_uart_h2">Installation sans console Wii U : Démontage, Soudures &amp; Montage UART</h2>
   <p data-i18n="inst_uart_lead">C'est la méthode matérielle que j'ai réalisée pour installer le Homebrew Menu sur un GamePad autonome sans console Wii U. Le mode Boot ROM UART étant gravé dans la puce du GamePad (<i>mask ROM</i>), cette méthode permet aussi une sauvegarde 100 % complète de la Flash 32 Mio et une récupération totale en cas de besoin.</p>
@@ -130,16 +151,23 @@ python tools/flash/gamepad_flash.py --port COM10 install-cfw</code></pre>
 
   <h2 id="update" data-i18n="inst_wm_h2">Mise à jour Wi-Fi rapide avec WUP Manager.exe &amp; OTA</h2>
   <div class="cards2">
-    <div class="card">
-      <span class="card-badge">OTA • Sans PC</span>
-      <h3>Mise à jour logicielle (GamePad)</h3>
-      <p class="small">Ouvrez <b>Réglages → Système → Mise à jour logicielle</b> : le GamePad lit <code>https://freelance-addons.net/wup/releases.json</code>, affiche l'historique complet des versions et installe (ou revient en arrière) en Wi-Fi.</p>
+    <div class="card" style="display:flex;flex-direction:column">
+      <div class="tool-body">
+        <span class="card-badge">OTA • Sans PC</span>
+        <h3>Mise à jour logicielle (GamePad)</h3>
+        <p class="small">Ouvrez <b>Réglages → Système → Mise à jour logicielle</b> : le GamePad lit <code>https://freelance-addons.net/wup/releases.json</code>, affiche l'historique complet des versions et installe (ou revient en arrière) en Wi-Fi.</p>
+      </div>
+      <div class="tool-shot-box"><img class="screen" style="border:0;box-shadow:none" src="img/settings-fr.png" width="854" height="480" loading="lazy" alt="Réglages Homebrew Menu — Mise à jour OTA"></div>
     </div>
-    <div class="card">
-      <span class="card-badge">Windows • ~19 s via fcrc</span>
-      <h3>WUP Manager.exe (Pro)</h3>
-      <p class="small">Sur le GamePad : <b>Réglages → Système → Recevoir une mise à jour PC</b>. Dans <code>WUP Manager.exe</code> : cliquez sur <b>Flasher le GamePad (Wi-Fi)</b>. La commande <code>fcrc</code> ne transmet que les blocs modifiés (~19 s), avec barre synchronisée PC + GamePad et extinction auto en 3 s.</p>
-    </div>
+    <a class="card tool-card" href="wup-manager.html">
+      <div class="tool-body">
+        <span class="card-badge">Windows • ~19 s via fcrc</span>
+        <h3>WUP Manager.exe (Pro)</h3>
+        <p class="small">Sur le GamePad : <b>Réglages → Système → Recevoir une mise à jour PC</b>. Dans <code>WUP Manager.exe</code> : cliquez sur <b>Flasher le GamePad (Wi-Fi)</b> (~19 s avec <code>fcrc</code>, barre synchronisée PC + GamePad et extinction auto en 3 s).</p>
+      </div>
+      <div class="tool-shot-box"><img src="img/tools/wup-manager-fw.webp" loading="lazy" alt="WUP Manager.exe — Mise à jour Wi-Fi"></div>
+      <div class="tool-cta"><span>Voir la fiche complète WUP Manager.exe</span><span>→</span></div>
+    </a>
   </div>
 
   <h2 data-i18n="inst_web_h2">Console Web locale (http://&lt;IP&gt;) &amp; FTP</h2>
