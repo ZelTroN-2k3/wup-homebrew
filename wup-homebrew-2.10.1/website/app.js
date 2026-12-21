@@ -63,6 +63,38 @@
     d.addEventListener('toggle', () => { if (d.open) syncIfixit(true); });
   });
 
+  /* ---- Topbar SVG icons (monochrome stroke), vector flags & crisp Sun/Moon theme icon ---- */
+  const NAV_ICONS = {
+    nav_home: '<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4.5v-6h3v6H18a1 1 0 0 0 1-1V9.5"/></svg>',
+    nav_install: '<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>',
+    nav_apps: '<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.8"/></svg>',
+    nav_stream: '<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><path d="M2 12a9 9 0 0 1 8 8"/><path d="M2 16a5 5 0 0 1 4 4"/><circle cx="2.5" cy="19.5" r="1" fill="currentColor" stroke="none"/></svg>',
+    nav_help: '<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.4 9.3a2.8 2.8 0 0 1 5.3 1c0 1.8-2.7 2.2-2.7 3.7"/><circle cx="12" cy="17.2" r=".9" fill="currentColor" stroke="none"/></svg>',
+    nav_dev: '<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="2.5"/><path d="m7.5 9.5 3 2.5-3 2.5"/><path d="M12.5 14.5h4"/></svg>'
+  };
+  const LANG_FLAGS = {
+    fr: '<svg class="flag-ico" viewBox="0 0 21 15" aria-hidden="true"><rect width="7" height="15" fill="#0055A4"/><rect x="7" width="7" height="15" fill="#FFF"/><rect x="14" width="7" height="15" fill="#EF4135"/></svg>',
+    en: '<svg class="flag-ico" viewBox="0 0 21 15" aria-hidden="true"><rect width="21" height="15" fill="#012169"/><path d="M0 0 21 15M21 0 0 15" stroke="#FFF" stroke-width="2.6"/><path d="M0 0 21 15M21 0 0 15" stroke="#C8102E" stroke-width="1.2"/><path d="M10.5 0v15M0 7.5h21" stroke="#FFF" stroke-width="4.2"/><path d="M10.5 0v15M0 7.5h21" stroke="#C8102E" stroke-width="2.4"/></svg>',
+    it: '<svg class="flag-ico" viewBox="0 0 21 15" aria-hidden="true"><rect width="7" height="15" fill="#009246"/><rect x="7" width="7" height="15" fill="#FFF"/><rect x="14" width="7" height="15" fill="#CE2B37"/></svg>',
+    zh: '<svg class="flag-ico" viewBox="0 0 21 15" aria-hidden="true"><rect width="21" height="15" fill="#DE2910"/><polygon points="5.2,2.4 6.1,5.1 3.8,3.4 6.6,3.4 4.3,5.1" fill="#FFDE00"/><circle cx="9.2" cy="2.6" r=".65" fill="#FFDE00"/><circle cx="10.4" cy="4.2" r=".65" fill="#FFDE00"/><circle cx="10.4" cy="6.2" r=".65" fill="#FFDE00"/><circle cx="9.2" cy="7.6" r=".65" fill="#FFDE00"/></svg>',
+    ru: '<svg class="flag-ico" viewBox="0 0 21 15" aria-hidden="true"><rect width="21" height="5" fill="#FFF"/><rect y="5" width="21" height="5" fill="#0039A6"/><rect y="10" width="21" height="5" fill="#D52B1E"/></svg>'
+  };
+  const ICO_SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.2M12 19.8V22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2 12h2.2M19.8 12H22M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg>';
+  const ICO_MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg>';
+
+  document.querySelectorAll('header nav a[data-i18n]').forEach(a => {
+    const k = a.getAttribute('data-i18n');
+    const ico = NAV_ICONS[k];
+    if (!ico) return;
+    const txt = a.textContent;
+    a.removeAttribute('data-i18n');
+    a.innerHTML = `${ico}<span data-i18n="${k}">${txt}</span>`;
+  });
+  document.querySelectorAll('.lang-btn[data-lang]').forEach(b => {
+    const f = LANG_FLAGS[b.dataset.lang];
+    if (f) b.innerHTML = `${f}<span>${b.textContent}</span>`;
+  });
+
   /* ---- Theme toggle ---- */
   const savedTheme = localStorage.getItem('wup_theme');
   if (savedTheme === 'dark' || savedTheme === 'light') {
@@ -75,7 +107,7 @@
   };
   const syncThemeBtn = () => {
     const b = document.getElementById('themeBtn');
-    if (b) b.textContent = isDark() ? '☀' : '🌙';
+    if (b) b.innerHTML = isDark() ? ICO_SUN : ICO_MOON;
   };
 
   /* ---- i18n apply ---- */
