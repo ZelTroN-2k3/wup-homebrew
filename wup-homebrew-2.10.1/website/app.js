@@ -190,6 +190,7 @@
     renderApps();
     renderReleases();
     syncIfixit();
+    syncHeroCaps();
   }
 
   /* ---- Header tools wiring ---- */
@@ -234,6 +235,8 @@
   });
 
   /* ---- Studio Wii U GamePad Hero Carousel ---- */
+  const heroUpdaters = [];
+  function syncHeroCaps() { heroUpdaters.forEach(fn => fn()); }
   document.querySelectorAll('[data-hero-carousel]').forEach(root => {
     const slides = Array.from(root.querySelectorAll('.pad-slide'));
     if (!slides.length) return;
@@ -254,11 +257,19 @@
       return b;
     });
 
+    function syncCap() {
+      if (!capEl) return;
+      const s = slides[idx];
+      const k = s.dataset.capKey;
+      capEl.textContent = (k && T(k) !== k) ? T(k) : (s.dataset.cap || s.alt || '');
+    }
+    heroUpdaters.push(syncCap);
+
     function go(n) {
       idx = (n + slides.length) % slides.length;
       slides.forEach((s, i) => s.classList.toggle('active', i === idx));
       dots.forEach((d, i) => d.classList.toggle('active', i === idx));
-      if (capEl) capEl.textContent = slides[idx].dataset.cap || slides[idx].alt || '';
+      syncCap();
     }
     function restart() {
       clearInterval(timer);
