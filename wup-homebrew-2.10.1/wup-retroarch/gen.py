@@ -20,8 +20,9 @@ LIBWUP = os.environ.get('LIBWUP') or next((p for p in (os.path.join(HERE, '..', 
 if not LIBWUP: sys.exit('libwup not found: set LIBWUP to wup-homebrew/libwup')
 sys.path.insert(0, os.path.join(LIBWUP, 'tools'))
 import deps
-deps.fetch('retroarch', 'gambatte', 'quicknes', 'libretro-core-info')
+deps.fetch('retroarch', 'gambatte', 'quicknes', 'smsplus', 'beetle-pce-fast', 'libretro-core-info')
 RA, GB = deps.DEPS['retroarch'][0], deps.DEPS['gambatte'][0]
+SMS, PCE = deps.DEPS['smsplus'][0], deps.DEPS['beetle-pce-fast'][0]
 
 def edit(path, old, new, done):
     p = os.path.join(path)
@@ -269,3 +270,184 @@ for f in ('libgambatte/src/gambatte.cpp', 'libgambatte/libretro/libretro.cpp', '
     p = os.path.join(GB, f); s = open(p).read()
     t = s.replace('#include <sstream>\n', '').replace('#include <fstream>\n', '')
     if t != s: open(p, 'w').write(t)
+# Beetle PCE Fast: shrink static sound_buf (128 KB -> 16 KB) and eliminate 1,096 KB static ROMSpace
+# by mapping HuCPU.FastMap[0x00..0x7F] zero-copy directly into HuCROM (fits easily in GamePad RAM!).
+edit(os.path.join(PCE, 'libretro.c'), 'static int16_t sound_buf[0x10000];',
+     '#ifdef __WUP__\nstatic int16_t sound_buf[0x2000];\n#else\nstatic int16_t sound_buf[0x10000];\n#endif',
+     'static int16_t sound_buf[0x2000];')
+edit(os.path.join(PCE, 'mednafen/pce_fast/pce.h'), 'extern uint8 ROMSpace[0x88 * 8192 + 8192];',
+     '#ifdef __WUP__\nextern uint8 *ROMSpace;\n#else\nextern uint8 ROMSpace[0x88 * 8192 + 8192];\n#endif',
+     'extern uint8 *ROMSpace;')
+edit(os.path.join(PCE, 'libretro.c'), 'uint8 ROMSpace[0x88 * 8192 + 8192];\t// + 8192 for PC-as-pointer safety padding',
+     '#ifdef __WUP__\nstatic uint8 wup_dummy_bank[16384];\nstatic uint8 *wup_pop_ram = NULL;\nuint8 *ROMSpace = NULL;\n#else\nuint8 ROMSpace[0x88 * 8192 + 8192];\t// + 8192 for PC-as-pointer safety padding\n#endif',
+     'static uint8 wup_dummy_bank[16384];')
+edit(os.path.join(PCE, 'libretro.c'),
+     'static DECLFR(HuCRead)\n{\n return ROMSpace[A];\n}\n\nstatic DECLFW(HuCRAMWrite)\n{\n ROMSpace[A] = V;\n}\n\nstatic DECLFW(HuCRAMWriteCDSpecial) // Hyper Dyne Special hack\n{\n BaseRAM[0x2000 | (A & 0x1FFF)] = V;\n ROMSpace[A] = V;\n}',
+     '#ifdef __WUP__\nstatic DECLFR(HuCRead)\n{\n return HuCPU.FastMap[A >> 13][A & 0x1FFF];\n}\n\nstatic DECLFW(HuCRAMWrite)\n{\n HuCPU.FastMap[A >> 13][A & 0x1FFF] = V;\n}\n\nstatic DECLFW(HuCRAMWriteCDSpecial)\n{\n BaseRAM[0x2000 | (A & 0x1FFF)] = V;\n HuCPU.FastMap[A >> 13][A & 0x1FFF] = V;\n}\n#else\nstatic DECLFR(HuCRead)\n{\n return ROMSpace[A];\n}\n\nstatic DECLFW(HuCRAMWrite)\n{\n ROMSpace[A] = V;\n}\n\nstatic DECLFW(HuCRAMWriteCDSpecial) // Hyper Dyne Special hack\n{\n BaseRAM[0x2000 | (A & 0x1FFF)] = V;\n ROMSpace[A] = V;\n}\n#endif',
+     'return HuCPU.FastMap[A >> 13][A & 0x1FFF];')
+edit(os.path.join(PCE, 'libretro.c'),
+     '   if(!(HuCROM = (uint8 *)malloc(m_len)))\n      return(0);\n\n   memset(HuCROM, 0xFF, m_len);\n   memcpy(HuCROM, data, (m_len < len) ? m_len : len);\n\n   memset(ROMSpace, 0xFF, 0x88 * 8192 + 8192);\n\n   if(m_len == 0x60000)\n   {\n      memcpy(ROMSpace + 0x00 * 8192, HuCROM, 0x20 * 8192);\n      memcpy(ROMSpace + 0x20 * 8192, HuCROM, 0x20 * 8192);\n      memcpy(ROMSpace + 0x40 * 8192, HuCROM + 0x20 * 8192, 0x10 * 8192);\n      memcpy(ROMSpace + 0x50 * 8192, HuCROM + 0x20 * 8192, 0x10 * 8192);\n      memcpy(ROMSpace + 0x60 * 8192, HuCROM + 0x20 * 8192, 0x10 * 8192);\n      memcpy(ROMSpace + 0x70 * 8192, HuCROM + 0x20 * 8192, 0x10 * 8192);\n   }\n   else if(m_len == 0x80000)\n   {\n      memcpy(ROMSpace + 0x00 * 8192, HuCROM, 0x40 * 8192);\n      memcpy(ROMSpace + 0x40 * 8192, HuCROM + 0x20 * 8192, 0x20 * 8192);\n      memcpy(ROMSpace + 0x60 * 8192, HuCROM + 0x20 * 8192, 0x20 * 8192);\n   }\n   else\n   {\n      memcpy(ROMSpace + 0x00 * 8192, HuCROM, (m_len < 1024 * 1024) ? m_len : 1024 * 1024);\n   }\n\n   for(x = 0x00; x < 0x80; x++)\n   {\n      HuCPU.FastMap[x] = &ROMSpace[x * 8192];\n      HuCPU.PCERead[x] = HuCRead;\n   }',
+     '#ifdef __WUP__\n   if(!(HuCROM = (uint8 *)malloc(m_len + 8192)))\n      return(0);\n\n   memset(HuCROM, 0xFF, m_len + 8192);\n   memcpy(HuCROM, data, (m_len < len) ? m_len : len);\n   memset(wup_dummy_bank, 0xFF, sizeof(wup_dummy_bank));\n   ROMSpace = HuCROM;\n\n   for(x = 0x00; x < 0x80; x++)\n   {\n      uint32 bank_off = (uint32)x;\n      if(m_len == 0x60000)\n         bank_off = (x < 0x20) ? (uint32)x : (x < 0x40) ? (uint32)(x - 0x20) : (uint32)(0x20 + ((x - 0x40) & 0x0F));\n      else if(m_len == 0x80000)\n         bank_off = (x < 0x40) ? (uint32)x : (uint32)(0x20 + ((x - 0x40) & 0x1F));\n      HuCPU.FastMap[x] = (bank_off * 8192 < m_len) ? &HuCROM[bank_off * 8192] : wup_dummy_bank;\n      HuCPU.PCERead[x] = HuCRead;\n   }\n#else\n   if(!(HuCROM = (uint8 *)malloc(m_len)))\n      return(0);\n\n   memset(HuCROM, 0xFF, m_len);\n   memcpy(HuCROM, data, (m_len < len) ? m_len : len);\n\n   memset(ROMSpace, 0xFF, 0x88 * 8192 + 8192);\n\n   if(m_len == 0x60000)\n   {\n      memcpy(ROMSpace + 0x00 * 8192, HuCROM, 0x20 * 8192);\n      memcpy(ROMSpace + 0x20 * 8192, HuCROM, 0x20 * 8192);\n      memcpy(ROMSpace + 0x40 * 8192, HuCROM + 0x20 * 8192, 0x10 * 8192);\n      memcpy(ROMSpace + 0x50 * 8192, HuCROM + 0x20 * 8192, 0x10 * 8192);\n      memcpy(ROMSpace + 0x60 * 8192, HuCROM + 0x20 * 8192, 0x10 * 8192);\n      memcpy(ROMSpace + 0x70 * 8192, HuCROM + 0x20 * 8192, 0x10 * 8192);\n   }\n   else if(m_len == 0x80000)\n   {\n      memcpy(ROMSpace + 0x00 * 8192, HuCROM, 0x40 * 8192);\n      memcpy(ROMSpace + 0x40 * 8192, HuCROM + 0x20 * 8192, 0x20 * 8192);\n      memcpy(ROMSpace + 0x60 * 8192, HuCROM + 0x20 * 8192, 0x20 * 8192);\n   }\n   else\n   {\n      memcpy(ROMSpace + 0x00 * 8192, HuCROM, (m_len < 1024 * 1024) ? m_len : 1024 * 1024);\n   }\n\n   for(x = 0x00; x < 0x80; x++)\n   {\n      HuCPU.FastMap[x] = &ROMSpace[x * 8192];\n      HuCPU.PCERead[x] = HuCRead;\n   }\n#endif',
+     'memset(wup_dummy_bank, 0xFF, sizeof(wup_dummy_bank));')
+edit(os.path.join(PCE, 'libretro.c'), '      uint8 *PopRAM = ROMSpace + 0x40 * 8192;',
+     '#ifdef __WUP__\n      if (!wup_pop_ram) wup_pop_ram = (uint8 *)malloc(32768);\n      uint8 *PopRAM = wup_pop_ram;\n#else\n      uint8 *PopRAM = ROMSpace + 0x40 * 8192;\n#endif',
+     'if (!wup_pop_ram) wup_pop_ram = (uint8 *)malloc(32768);')
+edit(os.path.join(PCE, 'libretro.c'), '  SFARRAY(ROMSpace + 0x40 * 8192, IsPopulous ? 32768 : 0),',
+     '#ifdef __WUP__\n  SFARRAY(wup_pop_ram, (IsPopulous && wup_pop_ram) ? 32768 : 0),\n#else\n  SFARRAY(ROMSpace + 0x40 * 8192, IsPopulous ? 32768 : 0),\n#endif',
+     'SFARRAY(wup_pop_ram, (IsPopulous && wup_pop_ram) ? 32768 : 0),')
+edit(os.path.join(PCE, 'libretro.c'), '      descs[i].ptr    = (uint8_t*)(ROMSpace + 0x40 * 8192);',
+     '#ifdef __WUP__\n      descs[i].ptr    = (uint8_t*)wup_pop_ram;\n#else\n      descs[i].ptr    = (uint8_t*)(ROMSpace + 0x40 * 8192);\n#endif',
+     'descs[i].ptr    = (uint8_t*)wup_pop_ram;')
+edit(os.path.join(PCE, 'libretro.c'), '         if (IsPopulous)\n            return (uint8_t*)(ROMSpace + 0x40 * 8192);',
+     '#ifdef __WUP__\n         if (IsPopulous)\n            return (uint8_t*)wup_pop_ram;\n#else\n         if (IsPopulous)\n            return (uint8_t*)(ROMSpace + 0x40 * 8192);\n#endif',
+     'return (uint8_t*)wup_pop_ram;')
+edit(os.path.join(PCE, 'mednafen/cdrom/audioreader.c'), '#include "../tremor/ivorbisfile.h"',
+     '#ifdef __WUP__\nAudioReader *AR_Open(cdstream *fp) { (void)fp; return NULL; }\nvoid AR_Close(AudioReader *r) { (void)r; }\nint64_t AR_FrameCount(AudioReader *r) { (void)r; return 0; }\nint64_t AR_Read(AudioReader *r, int64_t f, int16_t *b, int64_t n) { (void)r; (void)f; (void)b; (void)n; return 0; }\n#if 0\n#endif\n#else\n#include "../tremor/ivorbisfile.h"',
+     'AudioReader *AR_Open(cdstream *fp) { (void)fp; return NULL; }')
+p_ar = os.path.join(PCE, 'mednafen/cdrom/audioreader.c')
+s_ar = open(p_ar).read()
+if not s_ar.rstrip().endswith('#endif'):
+    open(p_ar, 'w').write(s_ar + '\n#endif\n')
+# Beetle PCE Fast VDC: split 645 KB contiguous vdc_t into real 32 KW PCE sizes (64+128+128 KB)
+# allocated separately so Load Content from RGUI never hits a 645 KB contiguous OOM!
+edit(os.path.join(PCE, 'mednafen/pce_fast/vdc.h'),
+     '   uint16 VRAM[65536];\t//VRAM_Size];\n   uint64 bg_tile_cache[4096 * 8]; \t// Tile, y, x\n   uint8 spr_tile_cache[1024][16][16];\t// Tile, y, x\n   uint8 spr_tile_clean[1024];     //VRAM_Size / 64];',
+     '#ifdef __WUP__\n   uint16 *VRAM;\n   uint64 *bg_tile_cache;\n   uint8 (*spr_tile_cache)[16][16];\n   uint8 spr_tile_clean[512];\n#else\n   uint16 VRAM[65536];\t//VRAM_Size];\n   uint64 bg_tile_cache[4096 * 8]; \t// Tile, y, x\n   uint8 spr_tile_cache[1024][16][16];\t// Tile, y, x\n   uint8 spr_tile_clean[1024];     //VRAM_Size / 64];\n#endif',
+     'uint8 (*spr_tile_cache)[16][16];')
+edit(os.path.join(PCE, 'mednafen/pce_fast/vdc.c'),
+     '   if((special | 0x80) == which_vdc->spr_tile_clean[no])\n      return;\n\n   if((no * 64) >= VRAM_Size)',
+     '#ifdef __WUP__\n   if((no * 64) >= VRAM_Size) return;\n#endif\n   if((special | 0x80) == which_vdc->spr_tile_clean[no])\n      return;\n\n   if((no * 64) >= VRAM_Size)',
+     'if((no * 64) >= VRAM_Size) return;')
+edit(os.path.join(PCE, 'mednafen/pce_fast/vdc.c'),
+     '      if(!vdc->DMAReadWrite)\n         vdc->DMAReadBuffer = vdc->VRAM[vdc->SOUR];',
+     '      if(!vdc->DMAReadWrite)\n         vdc->DMAReadBuffer = (vdc->SOUR < VRAM_Size) ? vdc->VRAM[vdc->SOUR] : 0;',
+     '(vdc->SOUR < VRAM_Size) ? vdc->VRAM[vdc->SOUR] : 0')
+edit(os.path.join(PCE, 'mednafen/pce_fast/vdc.c'),
+     '                              if(msb)\n                                 vdc->read_buffer = vdc->VRAM[vdc->MARR];',
+     '                              if(msb)\n                                 vdc->read_buffer = (vdc->MARR < VRAM_Size) ? vdc->VRAM[vdc->MARR] : 0;',
+     '(vdc->MARR < VRAM_Size) ? vdc->VRAM[vdc->MARR] : 0')
+edit(os.path.join(PCE, 'mednafen/pce_fast/vdc.c'),
+     '         *target64 = (CG_Base[(bat & 0xFFF) * 8] & cg_mask) | color_or;',
+     '#ifdef __WUP__\n         *target64 = (((bat & 0xFFF) < 2048 ? CG_Base[(bat & 0x7FF) * 8] : 0ULL) & cg_mask) | color_or;\n#else\n         *target64 = (CG_Base[(bat & 0xFFF) * 8] & cg_mask) | color_or;\n#endif',
+     '(bat & 0xFFF) < 2048')
+edit(os.path.join(PCE, 'mednafen/pce_fast/vdc.c'),
+     '   for(i = 0; i < 256; i++)\n      vdc->SAT[i] = vdc->VRAM[(vdc->SATB + i) & 0xFFFF];',
+     '   for(i = 0; i < 256; i++) {\n      unsigned a = (vdc->SATB + i) & 0xFFFF;\n      vdc->SAT[i] = (a < (unsigned)VRAM_Size) ? vdc->VRAM[a] : 0;\n   }',
+     'vdc->SAT[i] = (a < (unsigned)VRAM_Size)')
+edit(os.path.join(PCE, 'mednafen/pce_fast/vdc.c'),
+     '      pix_source     = vdc->spr_tile_cache[SpriteList[i].no][SpriteList[i].sub_y];',
+     '#ifdef __WUP__\n      if ((SpriteList[i].no * 64) >= VRAM_Size) continue;\n#endif\n      pix_source     = vdc->spr_tile_cache[SpriteList[i].no][SpriteList[i].sub_y];',
+     'if ((SpriteList[i].no * 64) >= VRAM_Size) continue;')
+edit(os.path.join(PCE, 'mednafen/pce_fast/vdc.c'),
+     '   memset(vdc, 0, sizeof(vdc_t));\n   VDC_Reset();',
+     '#ifdef __WUP__\n   uint16 *sv_vram = vdc->VRAM; uint64 *sv_bg = vdc->bg_tile_cache; uint8 (*sv_spr)[16][16] = vdc->spr_tile_cache;\n   memset(vdc, 0, sizeof(vdc_t));\n   vdc->VRAM = sv_vram; vdc->bg_tile_cache = sv_bg; vdc->spr_tile_cache = sv_spr;\n   if (vdc->VRAM) memset(vdc->VRAM, 0, VRAM_Size * sizeof(uint16));\n   if (vdc->bg_tile_cache) memset(vdc->bg_tile_cache, 0, 2048 * 8 * sizeof(uint64));\n   if (vdc->spr_tile_cache) memset(vdc->spr_tile_cache, 0, 512 * 16 * 16);\n#else\n   memset(vdc, 0, sizeof(vdc_t));\n#endif\n   VDC_Reset();',
+     'uint16 *sv_vram = vdc->VRAM;')
+edit(os.path.join(PCE, 'mednafen/pce_fast/vdc.c'),
+     '   vdc = (vdc_t *)malloc(sizeof(vdc_t));\n}\n\nvoid VDC_Close(void)\n{\n   if(vdc)\n      free(vdc);\n   vdc = NULL;\n}',
+     '#ifdef __WUP__\n   vdc = (vdc_t *)calloc(1, sizeof(vdc_t));\n   if (vdc) {\n      vdc->VRAM = (uint16 *)calloc(VRAM_Size, sizeof(uint16));\n      vdc->bg_tile_cache = (uint64 *)calloc(2048 * 8, sizeof(uint64));\n      vdc->spr_tile_cache = (uint8 (*)[16][16])calloc(512, 16 * 16);\n   }\n#else\n   vdc = (vdc_t *)malloc(sizeof(vdc_t));\n#endif\n}\n\nvoid VDC_Close(void)\n{\n   if(vdc) {\n#ifdef __WUP__\n      free(vdc->VRAM);\n      free(vdc->bg_tile_cache);\n      free(vdc->spr_tile_cache);\n#endif\n      free(vdc);\n   }\n   vdc = NULL;\n}',
+     'vdc->bg_tile_cache = (uint64 *)calloc(2048 * 8, sizeof(uint64));')
+# SMS Plus GX: detect .gg extension (Game Gear mode for homebrew ROMs), guard log_cb & strrchr,
+# use need_fullpath=true (no duplicate ROM copy in RAM!), replace 256 KB bp_lut with 1 KB bp_lut8,
+# and compute Z80 ADD/SUB flags inline (saves 256 KB SZHVC_add/sub + faster on ARM9 D-cache!).
+edit(os.path.join(SMS, 'source/ports/libretro/smsplus_libretro.c'),
+     '\tif (strcmp(strrchr(info->path, \'.\'), ".col") == 0)\n      option.console = 6;\n   /* Force SG-1000 */\n   if (strcmp(strrchr(info->path, \'.\'), ".sg") == 0)\n      option.console = 5;',
+     '   const char *ext = info->path ? strrchr(info->path, \'.\') : NULL;\n'
+     '   if (ext && (strcmp(ext, ".col") == 0 || strcmp(ext, ".COL") == 0))\n      option.console = 6;\n'
+     '   /* Force SG-1000 */\n'
+     '   if (ext && (strcmp(ext, ".sg") == 0 || strcmp(ext, ".SG") == 0))\n      option.console = 5;\n'
+     '   /* Force Game Gear if extension is .gg */\n'
+     '   if (ext && (strcmp(ext, ".gg") == 0 || strcmp(ext, ".GG") == 0))\n      option.console = 3;',
+     '/* Force Game Gear if extension is .gg */')
+edit(os.path.join(SMS, 'source/ports/libretro/smsplus_libretro.c'),
+     '   /* Load ROM */\n   load_rom_mem((const char*)info->data, info->size);',
+     '#ifdef __WUP__\n   /* Load ROM directly from file (no duplicate RAM copy) */\n   if (info->data && info->size) { if (!load_rom_mem((const char*)info->data, info->size)) return false; }\n   else if (!info->path || !load_rom((char*)info->path)) return false;\n#else\n   /* Load ROM */\n   load_rom_mem((const char*)info->data, info->size);\n#endif',
+     'Load ROM directly from file')
+edit(os.path.join(SMS, 'source/ports/libretro/smsplus_libretro.c'),
+     '   info->need_fullpath     = false;',
+     '#ifdef __WUP__\n   info->need_fullpath     = true;\n#else\n   info->need_fullpath     = false;\n#endif',
+     'info->need_fullpath     = true;')
+edit(os.path.join(SMS, 'source/ports/libretro/smsplus_libretro.c'),
+     '   log_cb(RETRO_LOG_INFO, "CRC : 0x%08X\\n", cart.crc);',
+     '   if (log_cb) log_cb(RETRO_LOG_INFO, "CRC : 0x%08X\\n", cart.crc);',
+     'if (log_cb) log_cb(RETRO_LOG_INFO, "CRC')
+# SMS Plus GX render.c: move 192 KB bg_pattern_cache+lut to heap and replace 256 KB bp_lut with 1 KB bp_lut8
+edit(os.path.join(SMS, 'source/render.c'),
+     'static uint8_t bg_pattern_cache[0x20000];/* Cached and flipped patterns */\n\n/* Pixel look-up table */\nstatic uint8_t lut[0x10000];',
+     '#ifdef __WUP__\nstatic uint8_t *bg_pattern_cache = NULL;\nstatic uint8_t *lut = NULL;\n#else\nstatic uint8_t bg_pattern_cache[0x20000];/* Cached and flipped patterns */\n\n/* Pixel look-up table */\nstatic uint8_t lut[0x10000];\n#endif',
+     'static uint8_t *bg_pattern_cache = NULL;')
+edit(os.path.join(SMS, 'source/render.c'),
+     'static uint32_t bp_lut[0x10000];',
+     '#ifdef __WUP__\nstatic uint32_t bp_lut8[256];\nstatic inline uint32_t bp_lut_get(uint16_t bp) { return bp_lut8[bp & 0xFF] | (bp_lut8[bp >> 8] << 1); }\n#else\nstatic uint32_t bp_lut[0x10000];\n#endif',
+     'static uint32_t bp_lut8[256];')
+edit(os.path.join(SMS, 'source/render.c'),
+     '\tmake_tms_tables();\n',
+     '#ifdef __WUP__\n\tif (!bg_pattern_cache) bg_pattern_cache = (uint8_t *)malloc(0x20000);\n\tif (!lut) lut = (uint8_t *)malloc(0x10000);\n#endif\n\tmake_tms_tables();\n',
+     'if (!bg_pattern_cache) bg_pattern_cache')
+edit(os.path.join(SMS, 'source/render.c'),
+     '\t/* Make bitplane to pixel lookup table */\n\tfor(i = 0; i < 0x100; i++)\n\t{\n\t\tfor(j = 0; j < 0x100; j++)\n\t\t{\n\t\t\tint32_t x;\n\t\t\tuint32_t out = 0;\n\t\t\tfor(x = 0; x < 8; x++)\n\t\t\t{\n\t\t\t\tout |= (j & (0x80 >> x)) ? (uint32_t)(8 << (x << 2)) : 0;\n\t\t\t\tout |= (i & (0x80 >> x)) ? (uint32_t)(4 << (x << 2)) : 0;\n\t\t\t}\n#if LSB_FIRST\n\t\t\tbp_lut[(j << 8) | (i)] = out;\n#else\n\t\t\tbp_lut[(i << 8) | (j)] = out;\n#endif\n\t\t}\n\t}',
+     '#ifdef __WUP__\n\tfor(i = 0; i < 0x100; i++)\n\t{\n\t\tint32_t x;\n\t\tuint32_t out = 0;\n\t\tfor(x = 0; x < 8; x++)\n\t\t\tif(i & (0x80 >> x)) out |= (uint32_t)(4 << (x << 2));\n\t\tbp_lut8[i] = out;\n\t}\n#else\n\t/* Make bitplane to pixel lookup table */\n\tfor(i = 0; i < 0x100; i++)\n\t{\n\t\tfor(j = 0; j < 0x100; j++)\n\t\t{\n\t\t\tint32_t x;\n\t\t\tuint32_t out = 0;\n\t\t\tfor(x = 0; x < 8; x++)\n\t\t\t{\n\t\t\t\tout |= (j & (0x80 >> x)) ? (uint32_t)(8 << (x << 2)) : 0;\n\t\t\t\tout |= (i & (0x80 >> x)) ? (uint32_t)(4 << (x << 2)) : 0;\n\t\t\t}\n#if LSB_FIRST\n\t\t\tbp_lut[(j << 8) | (i)] = out;\n#else\n\t\t\tbp_lut[(i << 8) | (j)] = out;\n#endif\n\t\t}\n\t}\n#endif',
+     'bp_lut8[i] = out;')
+edit(os.path.join(SMS, 'source/render.c'),
+     '\t\t\t\tuint32_t temp = (bp_lut[bp01] >> 2) | (bp_lut[bp23]);',
+     '#ifdef __WUP__\n\t\t\t\tuint32_t temp = (bp_lut_get(bp01) >> 2) | bp_lut_get(bp23);\n#else\n\t\t\t\tuint32_t temp = (bp_lut[bp01] >> 2) | (bp_lut[bp23]);\n#endif',
+     'bp_lut_get(bp01)')
+edit(os.path.join(SMS, 'source/render.c'),
+     '\tmemset(bg_pattern_cache, 0, sizeof(bg_pattern_cache));',
+     '#ifdef __WUP__\n\tif (bg_pattern_cache) memset(bg_pattern_cache, 0, 0x20000);\n#else\n\tmemset(bg_pattern_cache, 0, sizeof(bg_pattern_cache));\n#endif',
+     'if (bg_pattern_cache) memset(bg_pattern_cache, 0, 0x20000);')
+edit(os.path.join(SMS, 'source/render.c'),
+     'void render_shutdown(void)\n{',
+     'void render_shutdown(void)\n{\n#ifdef __WUP__\n\tfree(bg_pattern_cache); bg_pattern_cache = NULL;\n\tfree(lut); lut = NULL;\n#endif',
+     'free(bg_pattern_cache); bg_pattern_cache = NULL;')
+# SMS Plus GX z80.c: eliminate 256 KB SZHVC_add/SZHVC_sub tables via exact inline Z80 flag helpers
+edit(os.path.join(SMS, 'source/cpu_cores/z80/z80.c'),
+     'static uint8_t SZHVC_add[2*256*256];\nstatic uint8_t SZHVC_sub[2*256*256];',
+     '#ifdef __WUP__\nstatic inline uint8_t z80_flags_add(int oldval, int newval, int c) {\n'
+     '\tint val = newval - oldval - c;\n'
+     '\tuint8_t f = newval ? ((newval & 0x80) ? SF : 0) : ZF;\n'
+     '\tf |= (uint8_t)(newval & (YF | XF));\n'
+     '\tif (c ? ((newval & 0x0f) <= (oldval & 0x0f)) : ((newval & 0x0f) < (oldval & 0x0f))) f |= HF;\n'
+     '\tif (c ? (newval <= oldval) : (newval < oldval)) f |= CF;\n'
+     '\tif ((val ^ oldval ^ 0x80) & (val ^ newval) & 0x80) f |= VF;\n'
+     '\treturn f;\n}\n'
+     'static inline uint8_t z80_flags_sub(int oldval, int newval, int c) {\n'
+     '\tint val = oldval - newval - c;\n'
+     '\tuint8_t f = NF | (newval ? ((newval & 0x80) ? SF : 0) : ZF);\n'
+     '\tf |= (uint8_t)(newval & (YF | XF));\n'
+     '\tif (c ? ((newval & 0x0f) >= (oldval & 0x0f)) : ((newval & 0x0f) > (oldval & 0x0f))) f |= HF;\n'
+     '\tif (c ? (newval >= oldval) : (newval > oldval)) f |= CF;\n'
+     '\tif ((val ^ oldval) & (oldval ^ newval) & 0x80) f |= VF;\n'
+     '\treturn f;\n}\n#else\nstatic uint8_t SZHVC_add[2*256*256];\nstatic uint8_t SZHVC_sub[2*256*256];\n#endif',
+     'static inline uint8_t z80_flags_add')
+edit(os.path.join(SMS, 'source/cpu_cores/z80/z80.c'),
+     '\tF = SZHVC_add[ah | res];',
+     '#ifdef __WUP__\n\tF = z80_flags_add((int)(ah >> 8), (int)res, 0);\n#else\n\tF = SZHVC_add[ah | res];\n#endif',
+     'z80_flags_add((int)(ah >> 8), (int)res, 0)')
+edit(os.path.join(SMS, 'source/cpu_cores/z80/z80.c'),
+     '\tF = SZHVC_add[(c << 16) | ah | res];',
+     '#ifdef __WUP__\n\tF = z80_flags_add((int)(ah >> 8), (int)res, (int)c);\n#else\n\tF = SZHVC_add[(c << 16) | ah | res];\n#endif',
+     'z80_flags_add((int)(ah >> 8), (int)res, (int)c)')
+edit(os.path.join(SMS, 'source/cpu_cores/z80/z80.c'),
+     '\tF = SZHVC_sub[ah | res];',
+     '#ifdef __WUP__\n\tF = z80_flags_sub((int)(ah >> 8), (int)res, 0);\n#else\n\tF = SZHVC_sub[ah | res];\n#endif',
+     'z80_flags_sub((int)(ah >> 8), (int)res, 0)')
+edit(os.path.join(SMS, 'source/cpu_cores/z80/z80.c'),
+     '\tF = SZHVC_sub[(c<<16) | ah | res];',
+     '#ifdef __WUP__\n\tF = z80_flags_sub((int)(ah >> 8), (int)res, (int)c);\n#else\n\tF = SZHVC_sub[(c<<16) | ah | res];\n#endif',
+     'z80_flags_sub((int)(ah >> 8), (int)res, (int)c)')
+edit(os.path.join(SMS, 'source/cpu_cores/z80/z80.c'),
+     '\tF = (SZHVC_sub[ah | res] & ~(YF | XF)) |',
+     '#ifdef __WUP__\n\tF = (z80_flags_sub((int)(ah >> 8), (int)res, 0) & ~(YF | XF)) |\n#else\n\tF = (SZHVC_sub[ah | res] & ~(YF | XF)) |\n#endif',
+     '(z80_flags_sub((int)(ah >> 8), (int)res, 0) & ~(YF | XF))')
+edit(os.path.join(SMS, 'source/cpu_cores/z80/z80.c'),
+     '\tuint8_t *padd = &SZHVC_add[  0*256];',
+     '#ifndef __WUP__\n\tuint8_t *padd = &SZHVC_add[  0*256];',
+     '#ifndef __WUP__\n\tuint8_t *padd')
+edit(os.path.join(SMS, 'source/cpu_cores/z80/z80.c'),
+     '\t\t\tpsbc++;\n\t\t}\n\t}',
+     '\t\t\tpsbc++;\n\t\t}\n\t}\n#endif',
+     '\t\t\tpsbc++;\n\t\t}\n\t}\n#endif')
+edit(os.path.join(SMS, 'source/ports/libretro/smsplus_libretro.c'),
+     '   system_shutdown();\n',
+     '   system_shutdown();\n#ifdef __WUP__\n   render_shutdown();\n#endif\n',
+     'render_shutdown();\n#endif')

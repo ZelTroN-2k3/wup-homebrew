@@ -35,6 +35,8 @@ DEPS = {   # name: (folder, git URL, tag/branch, license[, folders: a sparse che
     'retroarch': (os.path.join(paths.THIRD, 'retroarch'), 'https://github.com/libretro/RetroArch.git', 'v1.19.1', 'GPL-3.0-or-later'),
     'gambatte': (os.path.join(paths.THIRD, 'gambatte'), 'https://github.com/libretro/gambatte-libretro.git', '138bcbbf311300a271896bf93a76370c72cab339', 'GPL-2.0'),
     'quicknes': (os.path.join(paths.THIRD, 'quicknes'), 'https://github.com/libretro/QuickNES_Core.git', '26bb785c9deddb66a17717b21bb4e328f03ade32', 'LGPL-2.1-or-later'),
+    'smsplus': (os.path.join(paths.THIRD, 'smsplus'), 'https://github.com/libretro/smsplus-gx.git', 'master', 'GPL-2.0'),
+    'beetle-pce-fast': (os.path.join(paths.THIRD, 'beetle-pce-fast'), 'https://github.com/libretro/beetle-pce-fast-libretro.git', 'master', 'GPL-2.0'),
     'libretro-core-info': (os.path.join(paths.THIRD, 'libretro-core-info'), 'https://github.com/libretro/libretro-core-info.git', 'eac3a2784d428444aa2bd472039b5c5540141af1', 'MIT'),
     'compiler-rt': (os.path.join(paths.THIRD, 'llvm'), 'https://github.com/llvm/llvm-project.git', 'llvmorg-19.1.7', 'Apache-2.0 WITH LLVM-exception', ['compiler-rt/lib/builtins']),
 }

@@ -12,7 +12,7 @@
 <a class="skip" href="#main">Aller au contenu</a>
 <header>
   <div class="wrap">
-    <a class="name" href="index.html"><img src="logo.svg" alt=""><span data-i18n="brand">wup-homebrew</span><span class="ver-pill" data-version>v2.10.15</span></a>
+    <a class="name" href="index.html"><img src="logo.svg" alt=""><span data-i18n="brand">wup-homebrew</span><span class="ver-pill" data-version>v2.10.16</span></a>
     <nav aria-label="Navigation">
       <a href="index.html" data-i18n="nav_home">Accueil</a>
       <a href="install.html" data-i18n="nav_install">Installer</a>
@@ -53,7 +53,7 @@ wup-emu.exe --flash emu_flash.bin --kernel kernel.bin --menu app.wup --headless 
   <h2>API disponibles dans <code>libwup</code></h2>
   <ul class="list">
     <li><b>Écran &amp; UI</b><span>RGB565 <code>gfx_*</code>, écran 8 bits paletté <code>wup_screen8()</code> (mode <code>large = yes</code>), ou <b>LVGL 9.2</b> avec les polices <code>inter_16/20/24/32</code> et icônes Font Awesome.</span></li>
-    <li><b>Stockage &amp; Threads</b><span>LittleFS sur Flash interne (<code>/apps</code>, <code>/save</code>, <code>/config</code>), <code>pthreads</code>, bibliothèques dynamiques ARM ELF (<code>shared = yes</code> + <code>dl = yes</code>, utilisé par RetroArch).</span></li>
+    <li><b>Stockage &amp; Threads</b><span>LittleFS sur Flash interne (<code>/apps</code>, <code>/save</code>, <code>/config</code>), <code>pthreads</code>, bibliothèques dynamiques ARM ELF (<code>shared = yes</code> + <code>dl = yes</code>, utilisé par WUP Multi-Emu Pro).</span></li>
     <li><b>Réseau &amp; Matériel</b><span>Sockets BSD lwIP, HTTPS BearSSL, décodeur matériel H.264 60 FPS (<code>wup_video_*</code>), audio 48 kHz, micro, caméra 640×480, NFC/amiibo, IR, Sensor Bar, LED HOME et vibreur.</span></li>
   </ul>
 
@@ -69,7 +69,7 @@ wupstream_close(pad);</code></pre>
 
   <h2>Générer votre propre portail Store &amp; Releases</h2>
   <pre><code>python build_store_and_release.py</code></pre>
-  <p>Génère automatiquement le dossier statique <code>dist-web/</code> prêt à téléverser sur <code>https://freelance-addons.net/wup/</code> : <code>releases.json</code>, <code>latest.json</code>, archives <code>wup-homebrew-update-v*.zip</code>, <code>store/repo.json</code> (38 apps + MD5), <code>store/zips/*.zip</code> et <code>store/packages/*/icon.png</code>.</p>
+  <p>Génère automatiquement le dossier statique <code>dist-web/</code> prêt à téléverser sur <code>https://freelance-addons.net/wup/</code> : <code>releases.json</code>, <code>latest.json</code>, archives <code>wup-homebrew-update-v*.zip</code>, <code>store/repo.json</code> (47 apps + MD5), <code>store/zips/*.zip</code> et <code>store/packages/*/icon.png</code>.</p>
 </main>
 
 <footer>

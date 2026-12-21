@@ -158,14 +158,19 @@ static const known_t k_known[] = {
     { "sudoku",         FOLDER_MINIGAMES },
     { "tetris",         FOLDER_MINIGAMES },
     { "tilt_maze",      FOLDER_MINIGAMES }, { "tiltmaze",     FOLDER_MINIGAMES },
-    /* Shareware (7) */
+    /* Shareware (8) */
     { "keen",           FOLDER_SHAREWARE },
     { "doom",           FOLDER_SHAREWARE },
     { "heretic",        FOLDER_SHAREWARE },
+    { "hexen",          FOLDER_SHAREWARE },
     { "blake",          FOLDER_SHAREWARE }, { "bstone",       FOLDER_SHAREWARE },
     { "raptor",         FOLDER_SHAREWARE },
     { "jazz",           FOLDER_SHAREWARE },
     { "wolf",           FOLDER_SHAREWARE },
+    /* Games (3 new) */
+    { "pinball",        FOLDER_GAMES },
+    { "echecs",         FOLDER_GAMES }, { "chess",        FOLDER_GAMES },
+    { "multi_emu",      FOLDER_GAMES }, { "multiemu",     FOLDER_GAMES },
     /* Freeware (3) */
     { "micropolis",     FOLDER_FREEWARE }, { "simcity",      FOLDER_FREEWARE },
     { "prince",         FOLDER_FREEWARE }, { "pop",          FOLDER_FREEWARE },

@@ -81,7 +81,8 @@ def slug_name(name: str) -> str:
     for ch in name[:31]:
         c = ch.lower()
         out.append(c if ("a" <= c <= "z" or "0" <= c <= "9") else "_")
-    return "".join(out) or "app"
+    s = re.sub(r"_+", "_", "".join(out)).strip("_")
+    return s or "app"
 
 
 def ver_tuple(v: str) -> tuple[int, ...]:
@@ -127,16 +128,19 @@ def load_notes() -> dict:
     return {}
 
 
-def find_wup_file(slug: str, folder: str) -> str | None:
+def find_wup_file(slug: str, folder: str, title: str = "") -> str | None:
+    alt = title.replace(" ", "_").lower() if title else ""
     candidates = [
         os.path.join(APP_WUP_DIR, f"{slug}.wup"),
         os.path.join(LIBWUP_APPS_DIR, f"{slug}.wup"),
+        os.path.join(APP_WUP_DIR, f"{alt}.wup") if alt else "",
+        os.path.join(LIBWUP_APPS_DIR, f"{alt}.wup") if alt else "",
         os.path.join(APP_WUP_DIR, f"{slug.replace('_', '-')}.wup"),
         os.path.join(LIBWUP_APPS_DIR, f"{slug.replace('_', '-')}.wup"),
         os.path.join(APP_WUP_DIR, f"{folder}.wup"),
     ]
     for c in candidates:
-        if os.path.isfile(c):
+        if c and os.path.isfile(c):
             return c
     return None
 
@@ -249,7 +253,7 @@ def build_store(out_dir: str, author_default: str) -> list:
             continue
         title = cfg.get("name", folder)[:47]
         slug = slug_name(title)[:39]
-        wup_path = find_wup_file(slug, folder)
+        wup_path = find_wup_file(slug, folder, title)
         if not wup_path:
             print(f"[ATTENTION] .wup introuvable pour {folder} (slug={slug}), ignoré.")
             continue
