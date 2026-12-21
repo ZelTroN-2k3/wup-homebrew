@@ -1342,3 +1342,51 @@ Object.assign(window.WUP_I18N.ru, {
   wmn_f4_t: "Диски и сеть", wmn_f4_p: "Чтение/Запись (МБ/с), свободное место и двойной график <b>Загрузка / Отдача</b>.",
   wmn_f5_t: "Топ-8 процессов и тревоги", wmn_f5_p: "8 самых тяжёлых процессов + 3 темы на GamePad и индикация <b>LED HOME</b>."
 });
+
+
+/* ---- Homepage side-by-side Method 1 & Method 2 summary cards (5 languages) ---- */
+Object.assign(window.WUP_I18N.fr, {
+  inst2_eyebrow: "Installation du Homebrew Menu • 2 méthodes au choix",
+  inst2_h2: "Deux façons d'installer wup-homebrew sur votre Wii U GamePad",
+  m1_home_p: "Vous possédez une console Wii U équipée d'<b>Aroma</b> ou <b>Tiramisu</b> ? Copiez simplement l'installeur sur la carte SD, lancez <b>Install</b> puis démarrez en maintenant <span class=\"k\">A</span>. Aucun démontage ni soudure requis.",
+  m1_p1: "Aroma / Tiramisu 5.5.x", m1_p2: "Carte SD", m1_p3: "Sans soudure • ~2 min",
+  m1_btn: "Voir le guide Méthode 1 (Wii U)",
+  m2_home_p: "Aucun besoin de console Wii U ni de carte SD : accédez aux <b>5 pads UART</b> du GamePad, adaptez le <b>CH340G en 2,8 V</b> (<code>1 kΩ / 3,3 kΩ</code>), sauvegardez la Flash <b>32 Mio</b> + EEPROM puis flashez le dual-boot vérifié.",
+  m2_btn: "Voir le guide matériel Méthode 2 (UART)"
+});
+Object.assign(window.WUP_I18N.en, {
+  inst2_eyebrow: "Installing Homebrew Menu • 2 methods available",
+  inst2_h2: "Two ways to install wup-homebrew on your Wii U GamePad",
+  m1_home_p: "Own a Wii U running <b>Aroma</b> or <b>Tiramisu</b>? Simply copy the installer to the SD card, run <b>Install</b> and boot while holding <span class=\"k\">A</span>. No teardown or soldering required.",
+  m1_p1: "Aroma / Tiramisu 5.5.x", m1_p2: "SD Card", m1_p3: "No soldering • ~2 min",
+  m1_btn: "View Method 1 guide (Wii U)",
+  m2_home_p: "No Wii U console or SD card needed: access the GamePad's <b>5 UART pads</b>, step down a <b>CH340G to 2.8 V</b> (<code>1 kΩ / 3.3 kΩ</code>), dump the full <b>32 MiB Flash</b> + EEPROM and flash the verified dual-boot.",
+  m2_btn: "View Method 2 hardware guide (UART)"
+});
+Object.assign(window.WUP_I18N.it, {
+  inst2_eyebrow: "Installazione Homebrew Menu • 2 metodi disponibili",
+  inst2_h2: "Due modi per installare wup-homebrew sul Wii U GamePad",
+  m1_home_p: "Hai una Wii U con <b>Aroma</b> o <b>Tiramisu</b>? Copia l'installer sulla scheda SD, avvia <b>Install</b> e accendi tenendo premuto <span class=\"k\">A</span>. Nessuno smontaggio né saldatura.",
+  m1_p1: "Aroma / Tiramisu 5.5.x", m1_p2: "Scheda SD", m1_p3: "Senza saldature • ~2 min",
+  m1_btn: "Vedi guida Metodo 1 (Wii U)",
+  m2_home_p: "Nessuna console Wii U né SD richiesta: accedi ai <b>5 pad UART</b> del GamePad, adatta il <b>CH340G a 2,8 V</b> (<code>1 kΩ / 3,3 kΩ</code>), fai il dump Flash <b>32 MiB</b> + EEPROM e flasha il dual-boot.",
+  m2_btn: "Vedi guida hardware Metodo 2 (UART)"
+});
+Object.assign(window.WUP_I18N.zh, {
+  inst2_eyebrow: "安装 Homebrew Menu • 两种方式可选",
+  inst2_h2: "在 Wii U GamePad 上安装 wup-homebrew 的两种方式",
+  m1_home_p: "拥有运行 <b>Aroma</b> 或 <b>Tiramisu</b> 的 Wii U 主机？只需将安装程序复制到 SD 卡、运行 <b>Install</b>，然后按住 <span class=\"k\">A</span> 开机即可。无需拆机或焊接。",
+  m1_p1: "Aroma / Tiramisu 5.5.x", m1_p2: "SD 卡", m1_p3: "免焊接 • 约 2 分钟",
+  m1_btn: "查看方法 1 指南（Wii U）",
+  m2_home_p: "无需 Wii U 主机和 SD 卡：连接 GamePad 的 <b>5 个 UART 焊盘</b>，将 <b>CH340G 降压至 2.8 V</b>（<code>1 kΩ / 3.3 kΩ</code>），完整备份 <b>32 MiB Flash</b> + EEPROM 后刷入双引导固件。",
+  m2_btn: "查看方法 2 硬件指南（UART）"
+});
+Object.assign(window.WUP_I18N.ru, {
+  inst2_eyebrow: "Установка Homebrew Menu • 2 способа на выбор",
+  inst2_h2: "Два способа установить wup-homebrew на Wii U GamePad",
+  m1_home_p: "Есть консоль Wii U с <b>Aroma</b> или <b>Tiramisu</b>? Просто скопируйте установщик на SD-карту, запустите <b>Install</b> и включите GamePad, удерживая <span class=\"k\">A</span>. Без разборки и пайки.",
+  m1_p1: "Aroma / Tiramisu 5.5.x", m1_p2: "SD-карта", m1_p3: "Без пайки • ~2 мин",
+  m1_btn: "Гайд по Способу 1 (Wii U)",
+  m2_home_p: "Без консоли Wii U и SD-карты: подключитесь к <b>5 контактам UART</b> на GamePad, снизьте уровень <b>CH340G до 2,8 В</b> (<code>1 kΩ / 3,3 kΩ</code>), снимите дамп <b>32 МиБ Flash</b> + EEPROM и прошейте dual-boot.",
+  m2_btn: "Аппаратный гайд Способ 2 (UART)"
+});

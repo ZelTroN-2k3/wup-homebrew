@@ -160,6 +160,41 @@
   </section>
 
   <section id="uart-mod">
+    <div class="eyebrow" data-i18n="inst2_eyebrow">Installation du Homebrew Menu • 2 méthodes au choix</div>
+    <h2 data-i18n="inst2_h2">Deux façons d'installer wup-homebrew sur votre Wii U GamePad</h2>
+
+    <div class="cards2" style="margin-bottom:34px">
+      <a class="card tool-card" href="install.html#method-wiiu">
+        <div class="tool-body">
+          <span class="method-tag" style="align-self:flex-start;margin-bottom:10px" data-i18n="m1_tag">Méthode 1 • Avec console Wii U</span>
+          <h3 data-i18n="m1_opt_t">Installation logicielle (Aroma / Tiramisu)</h3>
+          <p class="small" data-i18n-html="m1_home_p">Vous possédez une console Wii U équipée d'<b>Aroma</b> ou <b>Tiramisu</b> ? Copiez simplement l'installeur sur la carte SD, lancez <b>Install</b> puis démarrez en maintenant <span class="k">A</span>. Aucun démontage ni soudure requis.</p>
+          <div class="hw-pills" style="margin:12px 0 0">
+            <span class="hw-pill" data-i18n="m1_p1">Aroma / Tiramisu 5.5.x</span>
+            <span class="hw-pill" data-i18n="m1_p2">Carte SD</span>
+            <span class="hw-pill ok" data-i18n="m1_p3">Sans soudure • ~2 min</span>
+          </div>
+        </div>
+        <div class="tool-shot-box" style="aspect-ratio:380/132"><img src="img/method1-wiiu.svg" width="380" height="132" loading="lazy" alt="Méthode 1 — Carte SD + Console Wii U communiquant avec le GamePad"></div>
+        <div class="tool-cta"><span data-i18n="m1_btn">Voir le guide Méthode 1 (Wii U)</span><span>→</span></div>
+      </a>
+
+      <a class="card tool-card" href="install.html#uart-mod">
+        <div class="tool-body">
+          <span class="method-tag hw" style="align-self:flex-start;margin-bottom:10px" data-i18n="m2_tag_hw">Méthode 2 • Sans console Wii U (Matériel)</span>
+          <h3 data-i18n="m2_opt_t">Installation matérielle (Montage UART 2,8 V)</h3>
+          <p class="small" data-i18n-html="m2_home_p">Aucun besoin de console Wii U ni de carte SD : accédez aux <b>5 pads UART</b> du GamePad, adaptez le <b>CH340G en 2,8 V</b> (<code>1 kΩ / 3,3 kΩ</code>), sauvegardez la Flash <b>32 Mio</b> + EEPROM puis flashez le dual-boot vérifié.</p>
+          <div class="hw-pills" style="margin:12px 0 0">
+            <span class="hw-pill" data-i18n="hw_pill1">CH340G USB-TTL (115200 bauds)</span>
+            <span class="hw-pill ok" data-i18n="hw_pill3">3,653 V → 2,753 V mesurés</span>
+            <span class="hw-pill" data-i18n="hw_pill5">Dump Flash 32 Mio + EEPROM</span>
+          </div>
+        </div>
+        <div class="tool-shot-box" style="aspect-ratio:380/132"><img src="img/method2-no-wiiu.svg" width="380" height="132" loading="lazy" alt="Méthode 2 — Sans console Wii U ni carte SD (barrés), flash direct GamePad UART"></div>
+        <div class="tool-cta"><span data-i18n="m2_btn">Voir le guide matériel Méthode 2 (UART)</span><span>→</span></div>
+      </a>
+    </div>
+
     <div class="eyebrow" data-i18n="hw_eyebrow">Coulisses matérielles • Installation sans console Wii U</div>
     <h2 data-i18n="hw_h2">Comment j'ai installé le Homebrew Menu (Démontage, Soudures &amp; Montage UART)</h2>
     <div class="hw-hero">
