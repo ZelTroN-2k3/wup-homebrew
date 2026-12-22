@@ -460,6 +460,48 @@ static lv_obj_t *row(lv_obj_t *list, const void *icon, const char *text, const c
     if (cb) lv_obj_add_event_cb(b, cb, LV_EVENT_CLICKED, arg); else { lv_obj_remove_flag(b, LV_OBJ_FLAG_CLICKABLE); lv_group_remove_obj(b); }
     return b;
 }
+/* App list row: 64x64 icon on the left, static title (20px) + wrapped multi-line description (16px) in a column
+   (avoids lv_list_add_button's default LV_LABEL_LONG_SCROLL_CIRCULAR scrolling every row simultaneously). */
+static lv_obj_t *app_row(lv_obj_t *list, const void *icon, const char *title, const char *desc, const char *value, lv_event_cb_t cb, void *arg) {
+    lv_obj_t *b = lv_list_add_button(list, icon, NULL);
+    lv_obj_set_style_pad_ver(b, 14, 0);
+    lv_obj_set_style_pad_column(b, 14, 0);
+    lv_obj_set_flex_align(b, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    wup_lvgl_row(b);                               /* (selected: a rounded pill) */
+    lv_obj_set_style_bg_opa(b, LV_OPA_TRANSP, 0);
+    lv_obj_set_style_bg_opa(b, LV_OPA_COVER, LV_STATE_FOCUSED);
+    lv_obj_set_style_bg_opa(b, LV_OPA_COVER, LV_STATE_FOCUS_KEY);
+    lv_obj_set_style_bg_opa(b, LV_OPA_COVER, LV_STATE_PRESSED);
+    if (icon && lv_image_src_get_type(icon) == LV_IMAGE_SRC_SYMBOL) {
+        lv_obj_t *im = lv_obj_get_child(b, 0);
+        lv_obj_set_width(im, 64); lv_image_set_inner_align(im, LV_IMAGE_ALIGN_CENTER);
+    }
+    lv_obj_t *col = lv_obj_create(b);
+    lv_obj_remove_style_all(col);
+    lv_obj_remove_flag(col, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_size(col, 0, LV_SIZE_CONTENT);
+    lv_obj_set_flex_grow(col, 1);
+    lv_obj_set_flex_flow(col, LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_flex_align(col, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
+    lv_obj_set_style_pad_row(col, 4, 0);
+    lv_obj_t *tl = lv_label_create(col);
+    lv_label_set_text(tl, title);
+    lv_obj_set_width(tl, LV_PCT(100));
+    lv_label_set_long_mode(tl, LV_LABEL_LONG_WRAP);
+    lv_obj_set_style_text_font(tl, &inter_20, 0);
+    if (desc && desc[0]) {
+        lv_obj_t *dl = lv_label_create(col);
+        lv_label_set_text(dl, desc);
+        lv_obj_set_width(dl, LV_PCT(100));
+        lv_label_set_long_mode(dl, LV_LABEL_LONG_WRAP);
+        lv_obj_set_style_text_font(dl, &inter_16, 0);
+        lv_obj_set_style_text_opa(dl, LV_OPA_70, 0);
+        lv_obj_set_style_text_line_space(dl, 2, 0);
+    }
+    if (value && value[0]) { lv_obj_t *v = lv_label_create(b); lv_label_set_text(v, value); lv_obj_set_style_text_opa(v, LV_OPA_60, 0); }
+    if (cb) lv_obj_add_event_cb(b, cb, LV_EVENT_CLICKED, arg); else { lv_obj_remove_flag(b, LV_OBJ_FLAG_CLICKABLE); lv_group_remove_obj(b); }
+    return b;
+}
 static void sw_row_icon(lv_obj_t *list, const void *icon, const char *text, int on, lv_event_cb_t cb) {
     lv_obj_t *b = row(list, icon, text, NULL, cb, NULL), *s = lv_switch_create(b);
     lv_group_remove_obj(s); lv_obj_remove_flag(s, LV_OBJ_FLAG_CLICKABLE);
@@ -949,6 +991,59 @@ static void boot_preview_run(void) {
     gfx_fade(0, 256);
 }
 static void on_boot_preview(lv_event_t *e) { (void)e; ui_haptic(); defer(boot_preview_run); }
+/* ---- Screensaver (auto-launches Sulphon Clock in fullscreen after menu inactivity; 0 KB menu heap cost) ---- */
+static const uint32_t saver_ms[4] = { 0, 60000, 120000, 300000 };
+static int saver_loaded, saver_min_cfg, saver_ac_cfg = 1;
+static void saver_load_cfg(void) {
+    if (saver_loaded) return;
+    saver_loaded = 1;
+    uint8_t v = 0;
+    if (fs_read("/config/saver_min", 0, &v, 1) == 1 && v < 4) saver_min_cfg = (int)v;
+    if (fs_read("/config/saver_ac",  0, &v, 1) == 1 && v < 2) saver_ac_cfg  = (int)v;
+}
+static void saver_save_cfg(void) {
+    uint8_t m = (uint8_t)(saver_min_cfg & 3), a = (uint8_t)(saver_ac_cfg ? 1 : 0);
+    lfs_mkdir(&fs_lfs, "/config");
+    fs_write("/config/saver_min", &m, 1);
+    fs_write("/config/saver_ac",  &a, 1);
+}
+static const char *saver_min_label(int m) {
+    static const char *const en[4] = { "Off", "1 min", "2 min", "5 min" };
+    static const char *const fr[4] = { "Désactivé", "1 min", "2 min", "5 min" };
+    int k = (m >= 0 && m < 4) ? m : 0;
+    return M.cfg.lang_fr ? fr[k] : en[k];
+}
+static const char *saver_find_path(void) {
+    if (fs_filesize("/apps/sulphon_clock/sulphon_clock.wup") > 0) return "/apps/sulphon_clock/sulphon_clock.wup";
+    for (int i = 0; i < apps_count; i++) {
+        if (strstr(apps_list[i].path, "sulphon") || strstr(apps_list[i].name, "Sulphon")) return apps_list[i].path;
+    }
+    return NULL;
+}
+static void saver_launch_now(void) {
+    const char *p = saver_find_path();
+    if (!p) {
+        wup_alert(TR("Sulphon Clock Not Installed", "Sulphon Clock non installée"),
+                  TR("Install \"Sulphon Clock\" from the App Store (Utilities folder) to use it as a screensaver.",
+                     "Installez « Sulphon Clock » depuis l'App Store (dossier Utilities) pour l'utiliser en économiseur d'écran."),
+                  "OK", NULL, NULL, 0);
+        return;
+    }
+    job_wait();
+    const char *err = menu_start_arg(p, "saver");
+    if (err) wup_alert(TR("Couldn't Start Screensaver", "Économiseur indisponible"), err, "OK", NULL, NULL, 0);
+}
+static void on_saver_min(lv_event_t *e) {
+    (void)e; saver_load_cfg();
+    saver_min_cfg = (saver_min_cfg + 1) & 3;
+    saver_save_cfg(); ui_haptic(); show();
+}
+static void on_saver_ac(lv_event_t *e) {
+    (void)e; saver_load_cfg();
+    saver_ac_cfg = !saver_ac_cfg;
+    saver_save_cfg(); ui_haptic(); show();
+}
+static void on_saver_preview(lv_event_t *e) { (void)e; ui_haptic(); saver_launch_now(); }
 static void on_fav_only(lv_event_t *e) { (void)e; M.cfg.fav_only = !M.cfg.fav_only; menu_save(); ui_haptic(); show(); }
 static void on_quick_resume(lv_event_t *e) { (void)e; int idx = last_app_index(); if (idx >= 0) launch_app_idx(idx); }
 static void on_quick_files(lv_event_t *e) { (void)e; files_open(); }
@@ -1026,6 +1121,13 @@ static void appearance_screen(lv_obj_t *scr) {
         bootscreen_dur_label(bootscreen_dur_get()), on_boot_dur, NULL);
     row(l, LV_SYMBOL_PLAY, TR("Preview Boot Screen", "Aperçu du Boot-Screen"),
         bootscreen_has_custom() ? TR("Custom image", "Image perso.") : bootscreen_style_label(bootscreen_style_get()), on_boot_preview, NULL);
+    saver_load_cfg();
+    row(l, WUP_SYMBOL_CLOCK, TR("Screensaver (Sulphon)", "Économiseur (Sulphon)"),
+        saver_min_label(saver_min_cfg), on_saver_min, NULL);
+    row(l, LV_SYMBOL_CHARGE, TR("Screensaver Power", "Mode Économiseur"),
+        saver_ac_cfg ? TR("On Charger Only", "Sur secteur uniquement") : TR("Always", "Toujours"), on_saver_ac, NULL);
+    row(l, LV_SYMBOL_PLAY, TR("Preview Screensaver", "Aperçu Économiseur"),
+        saver_find_path() ? "Sulphon Clock" : TR("Install in Store", "Installer dans Store"), on_saver_preview, NULL);
     sw_row_icon(l, WUP_SYMBOL_CHIP, TR("Haptic Feedback", "Retour haptique"), M.cfg.haptic, on_haptic);
     sw_row_icon(l, LV_SYMBOL_KEYBOARD, TR("Touch Screen in Menu", "Tactile dans le menu"), !M.cfg.touch_off, on_touch_opt);
     note(l, TR("Touch works in the menu and bottom bar when enabled. Always on for keyboard, hardware test and TV remote.",
@@ -1757,11 +1859,37 @@ static void on_upd_install_click(lv_event_t *e) {
              r->version, (unsigned)r->size_kb);
     wup_alert(ttl, body, TR("Install", "Installer"), TR("Cancel", "Annuler"), upd_confirm_go, 0);
 }
+static void fmt_date(char *out, size_t cap, const char *iso) {
+    if (!iso || !iso[0]) { out[0] = 0; return; }
+    if (M.cfg.lang_fr && strlen(iso) >= 10 && iso[4] == '-' && iso[7] == '-')
+        snprintf(out, cap, "%.2s/%.2s/%.4s", iso + 8, iso + 5, iso);
+    else
+        snprintf(out, cap, "%.10s", iso);
+}
+static lv_obj_t *status_pill(lv_obj_t *parent, const char *text, uint32_t hex_color) {
+    lv_obj_t *p = lv_obj_create(parent);
+    lv_obj_remove_style_all(p);
+    lv_obj_remove_flag(p, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_size(p, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+    lv_obj_set_style_radius(p, 8, 0);
+    lv_obj_set_style_bg_color(p, lv_color_hex(hex_color), 0);
+    lv_obj_set_style_bg_opa(p, LV_OPA_COVER, 0);
+    lv_obj_set_style_border_width(p, 1, 0);
+    lv_obj_set_style_border_color(p, lv_color_white(), 0);
+    lv_obj_set_style_border_opa(p, LV_OPA_40, 0);
+    lv_obj_set_style_pad_hor(p, 8, 0);
+    lv_obj_set_style_pad_ver(p, 3, 0);
+    lv_obj_t *lb = lv_label_create(p);
+    lv_label_set_text(lb, text);
+    lv_obj_set_style_text_font(lb, &inter_16, 0);
+    lv_obj_set_style_text_color(lb, lv_color_white(), 0);
+    return p;
+}
 static void upd_detail_screen(lv_obj_t *scr) {
     if (upd_pick < 0 || upd_pick >= rel_count) { pop(); return; }
     const release_t *r = &rels[upd_pick];
     int cmp = rel_cmp(r->version);
-    char hdr[48], sz[24];
+    char hdr[48], sz[24], dt[20];
     snprintf(hdr, sizeof hdr, "Release v%s", r->version);
     lv_obj_t *l = page(scr, hdr, TR("B Back    A Select", "B Retour    A Choisir"));
 
@@ -1779,8 +1907,8 @@ static void upd_detail_screen(lv_obj_t *scr) {
                    : cmp < 0 ? TR("Older than installed", "Plus ancienne que l'actuelle")
                              : TR("Currently installed", "Actuellement installée");
     row(l, NULL, TR("Status", "État"), st, on_nothing, NULL);
-    if (r->title[0]) row(l, NULL, TR("Release", "Nom"), r->title, on_nothing, NULL);
-    if (r->date[0])  row(l, NULL, TR("Date", "Date"), r->date, on_nothing, NULL);
+    fmt_date(dt, sizeof dt, r->date);
+    if (dt[0]) row(l, NULL, TR("Date", "Date"), dt, on_nothing, NULL);
 
     /* Release notes / changelog card */
     lv_obj_t *box = lv_obj_create(l);
@@ -1802,16 +1930,99 @@ static void upd_detail_screen(lv_obj_t *scr) {
     lv_obj_set_style_text_font(nt, &inter_16, 0);
     lv_obj_set_style_text_color(nt, accent_color(), 0);
 
+    if (r->title[0]) {
+        lv_obj_t *rt = lv_label_create(box);
+        lv_label_set_text(rt, r->title);
+        lv_label_set_long_mode(rt, LV_LABEL_LONG_WRAP);
+        lv_obj_set_width(rt, LV_PCT(100));
+        lv_obj_set_style_text_font(rt, &inter_20, 0);
+        lv_obj_set_style_text_color(rt, M.cfg.light ? lv_color_hex(0x111827) : lv_color_hex(0xf8fafc), 0);
+    }
+
     lv_obj_t *nb = lv_label_create(box);
     lv_label_set_text(nb, r->notes[0] ? r->notes : TR("No description provided for this release.", "Aucune note de version renseignée."));
     lv_label_set_long_mode(nb, LV_LABEL_LONG_WRAP);
     lv_obj_set_width(nb, LV_PCT(100));
     lv_obj_set_style_text_font(nb, &inter_16, 0);
     lv_obj_set_style_text_color(nb, M.cfg.light ? lv_color_hex(0x1e2430) : lv_color_hex(0xe8edf5), 0);
+    lv_obj_set_style_text_line_space(nb, 2, 0);
 }
 static void on_rel_pick(lv_event_t *e) {
     upd_pick = (int)(intptr_t)lv_event_get_user_data(e);
     push(upd_detail_screen);
+}
+static lv_obj_t *rel_row(lv_obj_t *list, const release_t *r, int idx) {
+    int cmp = rel_cmp(r->version);
+    const char *ico = cmp > 0 ? LV_SYMBOL_DOWNLOAD : cmp == 0 ? LV_SYMBOL_OK : WUP_SYMBOL_CLOCK;
+    lv_obj_t *b = lv_list_add_button(list, ico, NULL);
+    lv_obj_set_style_pad_ver(b, 12, 0);
+    lv_obj_set_style_pad_column(b, 12, 0);
+    lv_obj_set_flex_align(b, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    wup_lvgl_row(b);
+    lv_obj_set_style_bg_opa(b, LV_OPA_TRANSP, 0);
+    lv_obj_set_style_bg_opa(b, LV_OPA_COVER, LV_STATE_FOCUSED);
+    lv_obj_set_style_bg_opa(b, LV_OPA_COVER, LV_STATE_FOCUS_KEY);
+    lv_obj_set_style_bg_opa(b, LV_OPA_COVER, LV_STATE_PRESSED);
+    lv_obj_t *im = lv_obj_get_child(b, 0);
+    lv_obj_set_width(im, 28); lv_image_set_inner_align(im, LV_IMAGE_ALIGN_CENTER);
+
+    lv_obj_t *col = lv_obj_create(b);
+    lv_obj_remove_style_all(col);
+    lv_obj_remove_flag(col, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_size(col, 0, LV_SIZE_CONTENT);
+    lv_obj_set_flex_grow(col, 1);
+    lv_obj_set_flex_flow(col, LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_flex_align(col, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
+    lv_obj_set_style_pad_row(col, 3, 0);
+
+    char ver[24];
+    snprintf(ver, sizeof ver, "v%s", r->version);
+    lv_obj_t *vl = lv_label_create(col);
+    lv_label_set_text(vl, ver);
+    lv_obj_set_width(vl, LV_PCT(100));
+    lv_label_set_long_mode(vl, LV_LABEL_LONG_WRAP);
+    lv_obj_set_style_text_font(vl, &inter_20, 0);
+
+    if (r->title[0]) {
+        lv_obj_t *tl = lv_label_create(col);
+        lv_label_set_text(tl, r->title);
+        lv_obj_set_width(tl, LV_PCT(100));
+        lv_label_set_long_mode(tl, LV_LABEL_LONG_WRAP);
+        lv_obj_set_style_text_font(tl, &inter_16, 0);
+        lv_obj_set_style_text_opa(tl, LV_OPA_70, 0);
+        lv_obj_set_style_text_line_space(tl, 2, 0);
+    }
+
+    lv_obj_t *rc = lv_obj_create(b);
+    lv_obj_remove_style_all(rc);
+    lv_obj_remove_flag(rc, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_size(rc, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+    lv_obj_set_flex_flow(rc, LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_flex_align(rc, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_END, LV_FLEX_ALIGN_END);
+    lv_obj_set_style_pad_row(rc, 4, 0);
+
+    if (cmp > 0) status_pill(rc, TR("NEW", "NOUVELLE"), 0xf59e0b);
+    else if (cmp == 0) status_pill(rc, TR("INSTALLED", "INSTALLÉE"), 0x10b981);
+
+    char dt[20];
+    fmt_date(dt, sizeof dt, r->date);
+    if (dt[0]) {
+        lv_obj_t *dl = lv_label_create(rc);
+        lv_label_set_text(dl, dt);
+        lv_obj_set_style_text_font(dl, &inter_16, 0);
+        lv_obj_set_style_text_opa(dl, LV_OPA_80, 0);
+    }
+    if (cmp < 0 && r->size_kb > 0) {
+        char sz[20];
+        fmt_size(sz, sizeof sz, r->size_kb);
+        lv_obj_t *sl = lv_label_create(rc);
+        lv_label_set_text(sl, sz);
+        lv_obj_set_style_text_font(sl, &inter_16, 0);
+        lv_obj_set_style_text_opa(sl, LV_OPA_60, 0);
+    }
+
+    lv_obj_add_event_cb(b, on_rel_pick, LV_EVENT_CLICKED, (void *)(intptr_t)idx);
+    return b;
 }
 static void update_screen(lv_obj_t *scr) {
     switch (upd_state) {
@@ -1826,25 +2037,34 @@ static void update_screen(lv_obj_t *scr) {
         int has_new = rel_count > 0 && rels[0].url[0] && version_newer(rels[0].version, MENU_VERSION);
         lv_obj_t *l = page(scr, TR("Releases", "Mises à jour (Releases)"),
                            TR("Y Refresh    B Back    A Details", "Y Actualiser    B Retour    A Détails"));
-        char hdr[112];
-        if (has_new)
-            snprintf(hdr, sizeof hdr, TR("Installed: v%s  •  Update v%s available!", "Installée : v%s  •  Mise à jour v%s disponible !"), MENU_VERSION, rels[0].version);
-        else
-            snprintf(hdr, sizeof hdr, TR("Installed: v%s  •  Up to date", "Installée : v%s  •  À jour"), MENU_VERSION);
-        note(l, hdr);
 
-        for (int i = 0; i < rel_count; i++) {
-            const release_t *r = &rels[i];
-            int cmp = rel_cmp(r->version);
-            const char *ico = cmp > 0 ? LV_SYMBOL_DOWNLOAD : cmp == 0 ? LV_SYMBOL_OK : WUP_SYMBOL_CLOCK;
-            char left[96], right[40];
-            if (r->title[0]) snprintf(left, sizeof left, "v%s — %s", r->version, r->title);
-            else snprintf(left, sizeof left, "v%s", r->version);
-            const char *tag = cmp > 0 ? TR("New", "Nouvelle") : cmp == 0 ? TR("Installed", "Installée") : TR("Older", "Ancienne");
-            if (r->date[0]) snprintf(right, sizeof right, "%s • %s", tag, r->date);
-            else snprintf(right, sizeof right, "%s", tag);
-            row(l, ico, left, right, on_rel_pick, (void *)(intptr_t)i);
+        lv_obj_t *ban = lv_obj_create(l);
+        lv_obj_remove_style_all(ban);
+        lv_obj_remove_flag(ban, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
+        lv_obj_set_size(ban, LV_PCT(100), LV_SIZE_CONTENT);
+        lv_obj_set_style_pad_hor(ban, 16, 0);
+        lv_obj_set_style_pad_top(ban, 6, 0);
+        lv_obj_set_style_pad_bottom(ban, 12, 0);
+        lv_obj_set_flex_flow(ban, LV_FLEX_FLOW_ROW);
+        lv_obj_set_flex_align(ban, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+
+        char cur[48];
+        snprintf(cur, sizeof cur, TR("Current version: v%s", "Version installée : v%s"), MENU_VERSION);
+        lv_obj_t *cl = lv_label_create(ban);
+        lv_label_set_text(cl, cur);
+        lv_obj_set_style_text_font(cl, &inter_16, 0);
+        lv_obj_set_style_text_opa(cl, LV_OPA_70, 0);
+
+        if (has_new) {
+            char avail[48];
+            snprintf(avail, sizeof avail, TR("v%s available", "v%s disponible"), rels[0].version);
+            status_pill(ban, avail, 0xf59e0b);
+        } else {
+            status_pill(ban, TR("Up to date", "À jour"), 0x10b981);
         }
+
+        for (int i = 0; i < rel_count; i++)
+            rel_row(l, &rels[i], i);
         break;
     }
     case UPD_INSTALLING: {
@@ -2350,17 +2570,25 @@ static void st_folder_icons_work(void) {           /* (bg: fetch only icons need
         if (ic) snprintf(st_icon_path[i], sizeof st_icon_path[i], "%s", ic);
     }
 }
+#define ST_ICONS_MAX 20                            /* max decoded 64x64 Store icons in RAM at once (20 * 12 KB = 240 KB) */
 static void st_folder_icons_done(void) {
     lv_image_cache_drop(NULL);
+    int loaded = 0;
     for (int i = 0; i < catalog_count && i < CATALOG_MAX; i++) {
+        if (catalog_system(&catalog[i])) continue;
         if (st_folder >= 0 && folder_for_pkg(catalog[i].name, catalog[i].title, catalog[i].category, catalog[i].description) != st_folder) continue;
-        if (st_icon_path[i][0] && !st_img[i]) st_img[i] = wup_icon_rounded_src(st_icon_path[i], 0xffffff);
+        if (st_icon_path[i][0] && !st_img[i] && loaded < ST_ICONS_MAX) {
+            st_img[i] = wup_icon_rounded_src(st_icon_path[i], 0xffffff);
+            if (st_img[i]) loaded++;
+        }
     }
     st_icons_folder = st_folder;
     show();
 }
 static void st_folder_icons_load(void) {
+    st_icons_free();                               /* (free previous folder's icons so the 128 KB job stack + PNG decode always fit in heap) */
     home_icons_free();
+    lv_image_cache_drop(NULL);
     bg(st_folder_icons_work, st_folder_icons_done);
 }
 static void st_act_work(void) {                    /* (bg) */
@@ -2386,7 +2614,13 @@ static void st_act_done(void) {
     show();
     wup_alert(st_removing ? TR("Couldn't Remove", "Suppression impossible") : TR("Couldn't Install", "Installation impossible"), tr_catalog_why(st_act_err), "OK", NULL, NULL, 0);
 }
-static void st_start(int remove) { st_removing = remove; st_working = 1; show(); bg(st_act_work, st_act_done); }
+static void st_start(int remove) {
+    st_removing = remove; st_working = 1; show();
+    st_icons_free();                               /* (give Store icons' heap back before the 128 KB install stack + TLS/unzip) */
+    home_icons_free();
+    lv_image_cache_drop(NULL);
+    bg(st_act_work, st_act_done);
+}
 static void on_st_install(lv_event_t *e) { (void)e; st_start(0); }
 static void st_app_screen(lv_obj_t *scr) {
     catalog_pkg *p = &catalog[st_pick];
@@ -2406,6 +2640,7 @@ static void st_app_screen(lv_obj_t *scr) {
     row(l, NULL, "Version", p->installed[0] ? p->installed : p->version, on_nothing, NULL);
     row(l, NULL, TR("Developer", "Développeur"), p->author[0] ? p->author : "\xE2\x80\x94", on_nothing, NULL);
     row(l, NULL, TR("Repository", "Dépôt"), catalog_repo_name(p->repo), on_nothing, NULL);
+    if (p->description[0]) note(l, p->description);
 }
 static void on_st_app(lv_event_t *e) { st_pick = (int)(intptr_t)lv_event_get_user_data(e); st_working = 0; push(st_app_screen); }
 static void on_st_folder(lv_event_t *e) { st_folder = (int)(intptr_t)lv_event_get_user_data(e); push(store_folder_screen); }
@@ -2464,9 +2699,7 @@ static void store_folder_screen(lv_obj_t *scr) {
         const catalog_pkg *p = &catalog[i];
         if (catalog_system(p)) continue;
         if (st_folder >= 0 && folder_for_pkg(p->name, p->title, p->category, p->description) != st_folder) continue;
-        char t[200];
-        if (p->description[0]) snprintf(t, sizeof t, "%s\n%s", p->title, p->description); else snprintf(t, sizeof t, "%s", p->title);
-        row(l, st_img[i] ? st_img[i] : LV_SYMBOL_FILE, t, st_has_update(p) ? TR("Update", "MàJ") : p->installed[0] ? TR("Installed", "Installée") : NULL, on_st_app, (void *)(intptr_t)i);
+        app_row(l, st_img[i] ? st_img[i] : LV_SYMBOL_FILE, p->title, p->description, st_has_update(p) ? TR("Update", "MàJ") : p->installed[0] ? TR("Installed", "Installée") : NULL, on_st_app, (void *)(intptr_t)i);
     }
 }
 static void store_screen(lv_obj_t *scr) {
@@ -2702,15 +2935,13 @@ static void home_render_apps(lv_obj_t *l, int filter_folder) {
         }
         for (int k = 0; k < home_shown; k++) {
             int i = home_order[k];
-            char t[140], meta[24];
+            char meta[24];
             const app_entry_t *a = &apps_list[i];
             int is_fav = fav_find(a->path) >= 0;
             const void *img = home_icon_for(i);
-            const char *sub = a->description;
-            if (sub[0]) snprintf(t, sizeof t, "%s\n%s", a->name, sub); else snprintf(t, sizeof t, "%s", a->name);
             if (M.cfg.sort_size) fmt_size(meta, sizeof meta, home_sz[i]);
             else snprintf(meta, sizeof meta, "%s", a->version);
-            lv_obj_t *b = row(l, img ? img : LV_SYMBOL_FILE, t, meta[0] ? meta : NULL, on_app, (void *)(intptr_t)i);
+            lv_obj_t *b = app_row(l, img ? img : LV_SYMBOL_FILE, a->name, a->description, meta[0] ? meta : NULL, on_app, (void *)(intptr_t)i);
             if (is_fav) {
                 lv_obj_t *fb = fav_badge(b);
                 if (meta[0]) lv_obj_move_to_index(fb, lv_obj_get_child_count(b) - 2);
@@ -2899,10 +3130,7 @@ static void storage_screen(lv_obj_t *scr) {
         int i = stor[k].i;
         const void *img = home_icon_for(i);
         fmt_size(a, sizeof a, stor[k].app + stor[k].data);
-        char nm[140];                              /* (as at home: the name, its description under it) */
-        if (apps_list[i].description[0]) snprintf(nm, sizeof nm, "%s\n%s", apps_list[i].name, apps_list[i].description);
-        else snprintf(nm, sizeof nm, "%s", apps_list[i].name);
-        row(l, img ? img : LV_SYMBOL_FILE, nm, a, on_stor_app, (void *)(intptr_t)k);
+        app_row(l, img ? img : LV_SYMBOL_FILE, apps_list[i].name, apps_list[i].description, a, on_stor_app, (void *)(intptr_t)k);
     }
 }
 static void stor_delete_work(void) {                 /* (bg) */
@@ -3294,19 +3522,31 @@ void ui_step(void) {
     if (b || touched || stick_moved || dbgsrv_active() || ftpd_busy() || httpd_busy() || dbgsrv_update()->phase != DBG_UPD_IDLE) {
         last_input_ms = lv_tick_get();
         if (screen_dimmed) { screen_dimmed = 0; hw_backlight(M.cfg.brightness * 10); }
-    } else if (M.cfg.sleep_min && !ui_busy() && stack[depth] != diag_screen && stack[depth] != erasing_screen &&
+    } else if (!ui_busy() && stack[depth] != diag_screen && stack[depth] != erasing_screen &&
                stack[depth] != netloader_screen && stack[depth] != pc_upd_screen &&
                stack[depth] != pc_wait_screen && stack[depth] != nfc_screen) {
-        uint32_t lim = sleep_ms[M.cfg.sleep_min & 3];
         uint32_t idle = lv_tick_elaps(last_input_ms);
-        if (lim && idle >= lim) {
-            screen_asleep = 1; screen_dimmed = 0; sleep_guard_ms = lv_tick_get();
-            hw_screen_power(0);
-            home_led();
-            return;
-        } else if (lim > 15000 && idle >= lim - 15000 && !screen_dimmed) {
-            screen_dimmed = 1;
-            hw_backlight(10);
+        saver_load_cfg();
+        if (saver_min_cfg && (!saver_ac_cfg || wup_power_ac())) {
+            uint32_t slim = saver_ms[saver_min_cfg & 3];
+            const char *sp = (slim && idle >= slim) ? saver_find_path() : NULL;
+            if (sp) {
+                last_input_ms = lv_tick_get();
+                job_wait();
+                if (!menu_start_arg(sp, "saver")) return;
+            }
+        }
+        if (M.cfg.sleep_min) {
+            uint32_t lim = sleep_ms[M.cfg.sleep_min & 3];
+            if (lim && idle >= lim) {
+                screen_asleep = 1; screen_dimmed = 0; sleep_guard_ms = lv_tick_get();
+                hw_screen_power(0);
+                home_led();
+                return;
+            } else if (lim > 15000 && idle >= lim - 15000 && !screen_dimmed) {
+                screen_dimmed = 1;
+                hw_backlight(10);
+            }
         }
     }
     { static int had_pc;

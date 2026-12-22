@@ -456,16 +456,24 @@ int catalog_remove(const catalog_pkg *p) {
     return 0;
 }
 
-/* an app deleted in Settings > Storage: the package that installed it is forgotten (its record, so the App Store
-   offers it again); path: the app's .wup ("/apps/x/x.wup") */
+/* an app deleted in Settings > Storage or Web Console: the package that installed it is forgotten (its record, so the
+   App Store offers it again); path: either the app's .wup ("/apps/x/x.wup") or its folder ("/apps/x") */
 void catalog_forget_app(const char *path) {
-    char dir[96]; const char *slash = strrchr(path, '/');
-    if (!slash || slash - path >= (int)sizeof dir) return;
-    if (slash - path + 1 >= (int)sizeof dir) return;
-    memcpy(dir, path + 1, (size_t)(slash - path)); dir[slash - path] = 0;   /* "apps/x/" (the manifest's form) */
-    lfs_dir_t d; struct lfs_info inf; static char names[16][48]; int n = 0;
+    if (!path || strncmp(path, "/apps/", 6) != 0 || !path[6]) return;
+    const char *slug = path + 6;
+    const char *sl = strchr(slug, '/');
+    size_t slen = sl ? (size_t)(sl - slug) : strlen(slug);
+    char dir[96];
+    if (!sl && slen > 4 && !strcmp(slug + slen - 4, ".wup")) {
+        if (5 + slen >= sizeof dir) return;
+        snprintf(dir, sizeof dir, "apps/%s", slug);
+    } else {
+        if (slen == 0 || 6 + slen >= sizeof dir) return;
+        snprintf(dir, sizeof dir, "apps/%.*s/", (int)slen, slug);
+    }
+    lfs_dir_t d; struct lfs_info inf; static char names[48][40]; int n = 0;
     if (lfs_dir_open(&fs_lfs, &d, "/.get/packages")) return;
-    while (n < 16 && lfs_dir_read(&fs_lfs, &d, &inf) > 0)
+    while (n < 48 && lfs_dir_read(&fs_lfs, &d, &inf) > 0)
         if (inf.type == LFS_TYPE_DIR && inf.name[0] != '.' && strlen(inf.name) < sizeof names[0]) strcpy(names[n++], inf.name);
     lfs_dir_close(&fs_lfs, &d);
     for (int k = 0; k < n; k++) {

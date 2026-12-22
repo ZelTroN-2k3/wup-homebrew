@@ -167,10 +167,9 @@ static const known_t k_known[] = {
     { "raptor",         FOLDER_SHAREWARE },
     { "jazz",           FOLDER_SHAREWARE },
     { "wolf",           FOLDER_SHAREWARE },
-    /* Games (3 new) */
+    /* Games (2 new) */
     { "pinball",        FOLDER_GAMES },
     { "echecs",         FOLDER_GAMES }, { "chess",        FOLDER_GAMES },
-    { "multi_emu",      FOLDER_GAMES }, { "multiemu",     FOLDER_GAMES },
     /* Freeware (3) */
     { "micropolis",     FOLDER_FREEWARE }, { "simcity",      FOLDER_FREEWARE },
     { "prince",         FOLDER_FREEWARE }, { "pop",          FOLDER_FREEWARE },
@@ -183,9 +182,11 @@ static const known_t k_known[] = {
     { "tv_remote",      FOLDER_UTILITIES }, { "tvremote",     FOLDER_UTILITIES },
     { "moonlight",      FOLDER_UTILITIES },
     { "horloge",        FOLDER_UTILITIES }, { "deskclock",    FOLDER_UTILITIES }, { "clock", FOLDER_UTILITIES },
+    { "sulphon",        FOLDER_UTILITIES },
     { "heliotrack",     FOLDER_UTILITIES },
-    /* Softwares (2) */
+    /* Softwares (3) */
     { "retroarch",      FOLDER_SOFTWARES },
+    { "multi_emu",      FOLDER_SOFTWARES }, { "multi-emu",  FOLDER_SOFTWARES }, { "multiemu", FOLDER_SOFTWARES },
     { "calc_pro",       FOLDER_SOFTWARES }, { "calcpro",      FOLDER_SOFTWARES },
     /* System (1) */
     { "system_monitor", FOLDER_SYSTEM    }, { "sysmon",       FOLDER_SYSTEM    },

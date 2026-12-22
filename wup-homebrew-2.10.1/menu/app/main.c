@@ -344,16 +344,17 @@ static const char *busy_now(void) {
                                                        Wi-Fi is the menu's own: leaving would cut it off, half written) */
     return 0;
 }
-const char *menu_start(const char *path) {
+const char *menu_start_arg(const char *path, const char *arg) {
     const char *why = busy_now();
     if (why) return why;
-    int e = wup_exec(path, 0);
+    int e = wup_exec(path, arg);
     if (e == -3) return TR("It was made for an older version of the Homebrew Menu. Look for a newer one.", "Cette app a été conçue pour une ancienne version du Homebrew Menu. Cherchez une mise à jour.");
     if (e) return TR("It may be damaged.", "Le fichier est peut-être endommagé.");
-    last_app_save(path);
+    if (!arg) last_app_save(path);
     handoff();
     return 0;
 }
+const char *menu_start(const char *path) { return menu_start_arg(path, 0); }
 static void handoff(void) {                            /* what the next app is told; then the menu ends */
     volatile wup_handoff_t *pb = WUP_HANDOFF;
     pb->flags = (radio_ready ? WUP_HO_RADIO_READY : 0) | (M.ip[0] ? WUP_HO_WIFI_JOINED : 0) | ui_updates();

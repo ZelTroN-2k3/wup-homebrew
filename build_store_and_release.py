@@ -227,7 +227,7 @@ def build_releases(out_dir: str, base_url: str, cur_version: str) -> list[dict]:
     return releases
 
 
-def build_store(out_dir: str, author_default: str) -> list:
+def build_store(out_dir: str, author_default: str) -> tuple[list, set[str]]:
     store_dir = os.path.join(out_dir, "store")
     zips_dir = os.path.join(store_dir, "zips")
     pkgs_dir = os.path.join(store_dir, "packages")
@@ -235,6 +235,7 @@ def build_store(out_dir: str, author_default: str) -> list:
     os.makedirs(pkgs_dir, exist_ok=True)
 
     packages = []
+    excluded_slugs: set[str] = set()
     app_dirs = []
     if os.path.isdir(APPS_SRC):
         for folder in sorted(os.listdir(APPS_SRC)):
@@ -249,10 +250,12 @@ def build_store(out_dir: str, author_default: str) -> list:
             continue
 
         cfg = parse_cfg(cfg_path)
-        if cfg.get("store", "yes").lower() in ("no", "false", "0"):
-            continue
         title = cfg.get("name", folder)[:47]
         slug = slug_name(title)[:39]
+        if cfg.get("store", "yes").lower() in ("no", "false", "0"):
+            excluded_slugs.add(slug)
+            excluded_slugs.add(folder)
+            continue
         wup_path = find_wup_file(slug, folder, title)
         if not wup_path:
             print(f"[ATTENTION] .wup introuvable pour {folder} (slug={slug}), ignoré.")
@@ -299,10 +302,10 @@ def build_store(out_dir: str, author_default: str) -> list:
         json.dump(repo_json, f, indent=2, ensure_ascii=False)
         f.write("\n")
 
-    return packages
+    return packages, excluded_slugs
 
 
-def write_web_extras(out_dir: str, base_url: str, github_url: str, releases: list[dict], packages: list):
+def write_web_extras(out_dir: str, base_url: str, github_url: str, releases: list[dict], packages: list, excluded_slugs: set[str] | None = None):
     htaccess = (
         "# wup-homebrew Store & Releases\n"
         "AddType application/json .json\n"
@@ -615,7 +618,15 @@ applyFilter();
 
     # Intègre automatiquement le site vitrine complet multilingue (6 pages FR/EN/IT/CN/RU + captures 854x480)
     if os.path.isdir(WEBSITE_SRC):
-        shutil.copytree(WEBSITE_SRC, out_dir, dirs_exist_ok=True)
+        excluded = excluded_slugs or set()
+        apps_img_dir = os.path.normcase(os.path.abspath(os.path.join(WEBSITE_SRC, "img", "apps")))
+
+        def _ignore_excluded(src: str, names: list[str]) -> set[str]:
+            if os.path.normcase(os.path.abspath(src)) == apps_img_dir:
+                return {n for n in names if n in excluded}
+            return set()
+
+        shutil.copytree(WEBSITE_SRC, out_dir, dirs_exist_ok=True, ignore=_ignore_excluded)
     else:
         shutil.copy2(os.path.join(out_dir, "portal.html"), os.path.join(out_dir, "index.html"))
 
@@ -624,7 +635,7 @@ def main():
     ap = argparse.ArgumentParser(description="Génère le dossier statique Releases + Store wup-homebrew")
     ap.add_argument("--base-url", default="https://freelance-addons.net/wup",
                     help="URL HTTPS publique du dossier (ex. https://freelance-addons.net/wup)")
-    ap.add_argument("--github", default="https://github.com/ZelTroN-2k3",
+    ap.add_argument("--github", default="https://github.com/ZelTroN-2k3/wup-homebrew",
                     help="Lien GitHub affiché sur la page vitrine")
     ap.add_argument("--version", default="", help="Version de la release courante (défaut : MENU_VERSION dans app.cfg)")
     ap.add_argument("--out", default=os.path.join(ROOT, "dist-web"), help="Dossier de sortie")
@@ -639,8 +650,8 @@ def main():
     os.makedirs(out_dir, exist_ok=True)
 
     releases = build_releases(out_dir, base_url, version)
-    packages = build_store(out_dir, "ZelTroN-2k3")
-    write_web_extras(out_dir, base_url, args.github, releases, packages)
+    packages, excluded_slugs = build_store(out_dir, "ZelTroN-2k3")
+    write_web_extras(out_dir, base_url, args.github, releases, packages, excluded_slugs)
 
     print(f"=== Releases & Store générés dans : {out_dir} ===")
     print(f"  Releases ({len(releases)}) : {base_url}/releases.json")

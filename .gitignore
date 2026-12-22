@@ -82,6 +82,18 @@ Infos/
 /vesion.md
 /suite 2.md
 
+# --- Applications locales privées (non publiées sur GitHub / Store) ---
+App-Wup/operation_penguinate.wup
+App-Wup/starlab_oxygene.wup
+App-Wup/xibalba.wup
+wup-homebrew-2.10.1/apps/penguinate/
+wup-homebrew-2.10.1/apps/starlab_oxygene/
+wup-homebrew-2.10.1/apps/xibalba/
+wup-homebrew-2.10.1/website/img/apps/operation_penguinate/
+wup-homebrew-2.10.1/website/img/apps/starlab_oxygene/
+wup-homebrew-2.10.1/website/img/apps/xibalba/
+starlab-oxygene-1.0/
+
 # --- Fichiers système OS ---
 desktop.ini
 Thumbs.db

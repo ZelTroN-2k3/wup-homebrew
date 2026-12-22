@@ -24,6 +24,9 @@ typedef uint8_t u8; typedef uint32_t u32;
 #define HTTP_NCONN    6
 #define HTTP_PATHN    192
 #define HTTP_HDRMAX   1536
+#define HBUF_COUNT    2
+#define HBUF_CAP      10240
+#define WEB_CONSOLE_VER "1.0.4"
 #define HTTP_IDLE_MS  15000u  /* idle keep-alive timeout */
 #define HTTP_SPEC_MS  4000u   /* browser speculative preconnect (0 bytes received) */
 #define HTTP_XFER_MS  25000u  /* active upload/download stall timeout */
@@ -66,7 +69,8 @@ typedef struct {
     /* Streaming response from memory (HTML or JSON) */
     const u8 *mem_ptr;
     u32 mem_len, mem_off;
-    char small[8192];
+    int buf_idx;
+    char tiny[256];
 
     /* Littlefs file handle (download or upload) */
     lfs_file_t f;
@@ -76,14 +80,34 @@ typedef struct {
     u8 xfer[1400];
     int xfer_n, xfer_off;
 
-    /* Live screenshot state (reuses small[] as row buffer) */
+    /* Live screenshot state (reuses hbuf_pool slot as row buffer) */
     const px_t *shot_fb;
     int shot_y;
 } hconn_t;
 
 static struct tcp_pcb *hlistener;
 static hconn_t hc[HTTP_NCONN];
+static char hbuf_pool[HBUF_COUNT][HBUF_CAP];
+static u8 hbuf_used[HBUF_COUNT];
 static int h_apps_dirty;
+
+static char *hbuf_acquire(hconn_t *c) {
+    if (c->buf_idx >= 0 && c->buf_idx < HBUF_COUNT) return hbuf_pool[c->buf_idx];
+    for (int i = 0; i < HBUF_COUNT; i++) {
+        if (!hbuf_used[i]) {
+            hbuf_used[i] = 1;
+            c->buf_idx = i;
+            return hbuf_pool[i];
+        }
+    }
+    return NULL;
+}
+static void hbuf_release(hconn_t *c) {
+    if (c->buf_idx >= 0 && c->buf_idx < HBUF_COUNT) {
+        hbuf_used[c->buf_idx] = 0;
+        c->buf_idx = -1;
+    }
+}
 
 /* Cached flash usage so /api/status never repeatedly scans flash under LOCK_TCPIP_CORE */
 static u32 fs_cache_ms;
@@ -141,7 +165,7 @@ static const char INDEX_HTML[] =
 ".stat{background:var(--card);border:1px solid var(--bdr);border-radius:16px;padding:14px 16px;box-shadow:var(--sh)}"
 ".stat .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--dim);font-weight:600;display:flex;justify-content:space-between}"
 ".stat .val{font-size:20px;font-weight:700;margin-top:4px}.stat .sub{font-size:12px;color:var(--dim);margin-top:2px}"
-".bar{height:7px;border-radius:99px;background:var(--bg2);overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#0096c8,#38bdf8);transition:width .3s}"
+".bar{height:7px;border-radius:99px;background:var(--bg2);overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#0096c8,#38bdf8);transition:width .3s}.bar i.chg{background:linear-gradient(90deg,#059669,#34d399,#059669);background-size:200% 100%;animation:bchg 1.8s linear infinite}.bar i.low{background:linear-gradient(90deg,#dc2626,#f87171)}@keyframes bchg{0%{background-position:200% 0}100%{background-position:0 0}}"
 ".tabs{display:flex;gap:6px;background:var(--card);border:1px solid var(--bdr);border-radius:14px;padding:5px;flex-wrap:wrap}"
 ".tab{flex:1;min-width:130px;text-align:center;padding:9px 14px;border-radius:10px;border:0;background:transparent;color:var(--dim);font-weight:600;font-size:13px;cursor:pointer;transition:.18s}"
 ".tab:hover{color:var(--fg);background:var(--card2)}.tab.on{background:var(--ac);color:#fff;box-shadow:0 3px 12px rgba(14,165,233,.35)}"
@@ -194,6 +218,8 @@ static const char INDEX_HTML[] =
 ".sthumb{aspect-ratio:16/9;width:100%;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:11px;overflow:hidden;border:1px solid rgba(255,255,255,.1)}"
 ".st0{background:linear-gradient(180deg,#0f172a,#1e293b);color:#38bdf8}.st1{background:#060a0f;color:#34e88e;font-family:monospace;align-items:flex-start;padding:8px;font-size:9px;line-height:1.35}"
 ".st2{background:linear-gradient(180deg,#0a081c 65%,#2b124d 100%);color:#ffd43b;font-family:monospace}.st3{background:linear-gradient(180deg,#120624,#450e5c 62%,#160828);color:#22d3ee}"
+".ft{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;background:var(--card);border:1px solid var(--bdr);border-radius:16px;padding:12px 18px;font-size:12px;color:var(--dim);box-shadow:var(--sh)}"
+".ft-l,.ft-r{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ft a{color:var(--ac2);text-decoration:none;font-weight:600}.ft a:hover{text-decoration:underline}"
 "</style></head><body><div class=\"wrap\">"
 "<div class=\"top\">"
 " <div class=\"brand\"><div class=\"logo\">U</div><div class=\"btxt\"><h1>Wii U GamePad Console <span class=\"pill\" id=\"ver\">wup-homebrew</span></h1><small><i class=\"dot\"></i><span id=\"netline\">Connexion…</span></small></div></div>"
@@ -258,11 +284,15 @@ static const char INDEX_HTML[] =
 "  <div id=\"flist\"></div>"
 " </div>"
 "</div>"
+"<footer class=\"ft\">"
+" <div class=\"ft-l\"><b>WUP Web Console</b><span class=\"pill\">v" WEB_CONSOLE_VER "</span><span>•</span><span id=\"fver\">Homebrew Menu</span><span>•</span><span>ZelTroN-2k3 (GPL-3.0)</span></div>"
+" <div class=\"ft-r\"><a href=\"https://github.com/ZelTroN-2k3/wup-homebrew\" target=\"_blank\" rel=\"noopener\">GitHub</a><span>·</span><a href=\"https://freelance-addons.net/wup/\" target=\"_blank\" rel=\"noopener\">Store &amp; Portail</a><span>·</span><a href=\"/api/status\" target=\"_blank\">API JSON</a></div>"
+"</footer>"
 "</div>"
 "<div class=\"toast\" id=\"toast\"></div>"
 "<div class=\"modal\" id=\"mod\" onclick=\"this.classList.remove('on')\"><div class=\"modal-box\" onclick=\"event.stopPropagation()\"><img id=\"mimg\"><div class=\"sub\" id=\"mcap\" style=\"margin-bottom:10px\"></div><div class=\"brow\" style=\"justify-content:center\"><button id=\"mref\" class=\"sec\" style=\"display:none\" onclick=\"takeShot()\">Capturer</button><button id=\"mpng\" style=\"display:none\" onclick=\"dlShotPng()\">Télécharger PNG</button><a id=\"mbmp\" class=\"btn sec\" style=\"display:none\" href=\"/api/screenshot\" download=\"gamepad-screenshot.bmp\">BMP</a><button class=\"sec\" onclick=\"$('mod').classList.remove('on')\">Fermer</button></div></div></div>"
 "<script>"
-"let cur='/',busy=false,S=null,selF=-1,toastT=0;"
+"let cur='/',busy=false,S=null,selF=-1,toastT=0,shotUrl='';"
 "const $=id=>document.getElementById(id);"
 "if(localStorage.getItem('wup_theme')==='light')document.documentElement.classList.add('light');"
 "function toggleTheme(){document.documentElement.classList.toggle('light');localStorage.setItem('wup_theme',document.documentElement.classList.contains('light')?'light':'dark');}"
@@ -291,15 +321,15 @@ static const char INDEX_HTML[] =
 "  const f=S.folders[a.folder]||S.folders[0];"
 "  const opts=S.folders.map(x=>`<option value=\"${x.id}\" ${x.id===a.folder?'selected':''}>${esc(x.name)}</option>`).join('');"
 "  const dir=a.path.replace(/\\/[^/]+$/,'');const delP=dir==='/apps'?a.path:dir;"
-"  return `<div class=\"acard\"><div class=\"atop\"><div><div class=\"aname\">${esc(a.name)}</div><div class=\"ameta\">v${esc(a.version||'?')}${a.author?' • '+esc(a.author):''}</div></div><span class=\"cchip\" style=\"background:${f.color}\">${esc(f.name)}</span></div><div class=\"sub\" style=\"opacity:.7\">${esc(a.path)}</div><div class=\"abot\"><select onchange=\"moveApp('${esc(a.path)}',this.value)\">${opts}</select><button class=\"del sm\" onclick=\"delItem('${esc(delP)}',1)\">Suppr.</button></div></div>`;"
+"  return `<div class=\"acard\"><div class=\"atop\"><div><div class=\"aname\">${esc(a.name)}</div><div class=\"ameta\">v${esc(a.version||'?')}${a.author?' • '+esc(a.author):''}</div></div><span class=\"cchip\" style=\"background:${f.color}\">${esc(f.name)}</span></div><div class=\"sub\" style=\"opacity:.7\">${esc(a.path)}</div><div class=\"abot\"><select data-p=\"${esc(a.path)}\" onchange=\"moveApp(this.dataset.p,this.value)\">${opts}</select><button class=\"del sm\" data-p=\"${esc(delP)}\" onclick=\"delItem(this.dataset.p,1)\">Suppr.</button></div></div>`;"
 " }).join('');"
 "}"
 "async function moveApp(path,fid){try{await apiJson('/api/folder?path='+encodeURIComponent(path)+'&folder='+fid,{method:'POST'});const a=S.apps.find(x=>x.path===path);if(a)a.folder=Number(fid);renderFolders();renderApps();toast('Dossier mis à jour : '+S.folders[fid].name,1);}catch{toast('Modification impossible',0);}}"
 "async function loadStatus(){"
 " try{"
 "  S=await apiJson('/api/status');"
-"  $('ver').textContent='v'+S.version;$('fw').textContent='Firmware '+(S.firmware||'—');"
-"  $('bat').textContent=S.battery+'%';$('bchg').textContent=S.charging?'En charge':'Batterie';$('bbar').style.width=Math.max(0,Math.min(100,S.battery))+'%';"
+"  $('ver').textContent='v'+S.version;$('fver').textContent='Homebrew Menu v'+S.version;$('fw').textContent='Firmware '+(S.firmware||'—');"
+"  const bb=$('bbar');if(S.charging){$('bat').textContent=S.battery>=0?'⚡ '+S.battery+'%':'⚡ En charge';$('bchg').textContent=S.ac?'Secteur / Socle':'En charge';bb.className='chg';bb.style.width=(S.battery>=0?Math.min(100,S.battery):100)+'%';}else if(S.battery>=0){$('bat').textContent=S.battery+'%';$('bchg').textContent=S.ac?'Secteur (chargé)':'Batterie';bb.className=S.battery<=20?'low':'';bb.style.width=Math.min(100,S.battery)+'%';}else{$('bat').textContent='—';$('bchg').textContent='Inconnu';bb.className='';bb.style.width='0%';}"
 "  $('net').textContent=S.ssid||'Wi-Fi';$('netline').textContent=(S.ssid||'Wi-Fi')+' • '+S.ip;"
 "  const fr=Math.max(0,S.fs_size_kb-S.fs_used_kb),pct=S.fs_size_kb?Math.min(100,Math.round(S.fs_used_kb*100/S.fs_size_kb)):0;"
 "  $('sto').textContent=fmt(fr*1024)+' libres';$('spct').textContent=pct+'%';$('sbar').style.width=pct+'%';"
@@ -348,7 +378,7 @@ static const char INDEX_HTML[] =
 " }catch(e){toast('Erreur Boot-Screen : '+e,0);}finally{busy=false;}"
 "}"
 "async function delBoot(){if(!confirm('Supprimer le Boot-Screen personnalisé et revenir à l\\'animation ?'))return;try{await apiJson('/api/bootscreen/delete',{method:'POST'});toast('Boot-Screen réinitialisé (animation)',1);await loadStatus();}catch{toast('Suppression impossible',0);}}"
-"function renderBc(){const parts=cur.split('/').filter(Boolean);let h='<a href=\"#\" onclick=\"loadDir(\\'/\\');return false\">/</a>',acc='';parts.forEach(p=>{acc+='/'+p;h+=' › <a href=\"#\" onclick=\"loadDir(\\''+esc(acc)+'\\');return false\">'+esc(p)+'</a>';});$('bc').innerHTML=h;}"
+"function renderBc(){const parts=cur.split('/').filter(Boolean);let h='<a href=\"#\" onclick=\"loadDir(\\'/\\');return false\">/</a>',acc='';parts.forEach(p=>{acc+='/'+p;h+=' › <a href=\"#\" data-p=\"'+esc(acc)+'\" onclick=\"loadDir(this.dataset.p);return false\">'+esc(p)+'</a>';});$('bc').innerHTML=h;}"
 "async function loadDir(p){"
 " cur=p;renderBc();"
 " try{"
@@ -356,13 +386,13 @@ static const char INDEX_HTML[] =
 "  arr.sort((a,b)=>(b.dir-a.dir)||a.name.localeCompare(b.name));"
 "  $('flist').innerHTML=arr.length?arr.map(x=>{"
 "   const fp=joinP(p,x.name),img=!x.dir&&/\\.(bmp|png)$/i.test(x.name);"
-"   return `<div class=\"row\"><div><div class=\"nm\">${x.dir?'📁 ':'📄 '}${x.dir?`<a href=\"#\" style=\"color:inherit;text-decoration:none\" onclick=\"loadDir('${esc(fp)}');return false\">${esc(x.name)}</a>`:esc(x.name)}</div><div class=\"sub\">${x.dir?'Dossier':fmt(x.size)}</div></div><div class=\"acts\">${img?`<button class=\"sec sm\" onclick=\"showImg('${esc(fp)}')\">Voir</button>`:''}${x.dir?`<button class=\"sec sm\" onclick=\"loadDir('${esc(fp)}')\">Ouvrir</button>`:`<a class=\"btn sec sm\" href=\"/api/download?path=${encodeURIComponent(fp)}\" download=\"${esc(x.name)}\">Télécharger</a>`}<button class=\"del sm\" onclick=\"delItem('${esc(fp)}',${x.dir?1:0})\">Suppr.</button></div></div>`;"
+"   return `<div class=\"row\"><div><div class=\"nm\">${x.dir?'📁 ':'📄 '}${x.dir?`<a href=\"#\" style=\"color:inherit;text-decoration:none\" data-p=\"${esc(fp)}\" onclick=\"loadDir(this.dataset.p);return false\">${esc(x.name)}</a>`:esc(x.name)}</div><div class=\"sub\">${x.dir?'Dossier':fmt(x.size)}</div></div><div class=\"acts\">${img?`<button class=\"sec sm\" data-p=\"${esc(fp)}\" onclick=\"showImg(this.dataset.p)\">Voir</button>`:''}${x.dir?`<button class=\"sec sm\" data-p=\"${esc(fp)}\" onclick=\"loadDir(this.dataset.p)\">Ouvrir</button>`:`<a class=\"btn sec sm\" href=\"/api/download?path=${encodeURIComponent(fp)}\" download=\"${esc(x.name)}\">Télécharger</a>`}<button class=\"del sm\" data-p=\"${esc(fp)}\" onclick=\"delItem(this.dataset.p,${x.dir?1:0})\">Suppr.</button></div></div>`;"
 "  }).join(''):'<div class=\"sub\">Dossier vide.</div>';"
 " }catch{toast('Erreur de lecture du dossier',0);}"
 "}"
 "function goUp(){if(cur==='/')return;const i=cur.lastIndexOf('/');loadDir(i<=0?'/':cur.slice(0,i));}"
 "function showImg(fp){$('mref').style.display='none';$('mpng').style.display='none';$('mbmp').style.display='none';$('mimg').src='/api/download?path='+encodeURIComponent(fp)+'&t='+Date.now();$('mcap').textContent=fp;$('mod').classList.add('on');}"
-"function takeShot(){$('mref').style.display='inline-flex';$('mpng').style.display='inline-flex';$('mbmp').style.display='inline-flex';$('mcap').textContent='Capture en cours (854×480)…';$('mod').classList.add('on');const im=$('mimg');im.onload=()=>$('mcap').textContent='Capture directe GamePad (854×480) — '+new Date().toLocaleTimeString();im.onerror=()=>{$('mcap').textContent='Erreur de capture';toast('Capture impossible',0);};im.src='/api/screenshot?t='+Date.now();}"
+"async function takeShot(){$('mref').style.display='inline-flex';$('mpng').style.display='inline-flex';$('mbmp').style.display='inline-flex';$('mcap').textContent='Capture en cours (854×480)…';$('mod').classList.add('on');try{const r=await fetch('/api/screenshot?t='+Date.now());if(!r.ok)throw new Error('HTTP '+r.status);const blob=await r.blob();if(shotUrl)URL.revokeObjectURL(shotUrl);shotUrl=URL.createObjectURL(blob);const d=new Date(),p=n=>String(n).padStart(2,'0'),ts=d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds());$('mimg').src=shotUrl;$('mbmp').href=shotUrl;$('mbmp').download='gamepad-'+ts+'.bmp';$('mcap').textContent='Capture directe GamePad (854×480) — '+d.toLocaleTimeString();}catch{$('mcap').textContent='Erreur de capture';toast('Capture impossible',0);}}"
 "function dlShotPng(){const im=$('mimg');if(!im.naturalWidth){toast('Image non prête',0);return;}const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);const a=document.createElement('a');const d=new Date(),p=n=>String(n).padStart(2,'0');a.download='gamepad-'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())+'.png';a.href=c.toDataURL('image/png');a.click();toast('Capture PNG téléchargée !',1);}"
 "function sendFileP(url,file,barW,bar,onp){return new Promise((res,rej)=>{$(barW).style.display='block';$(bar).style.width='0%';const t0=Date.now(),x=new XMLHttpRequest();x.open('POST',url);x.upload.onprogress=e=>{if(e.lengthComputable){const p=Math.round(e.loaded*100/e.total);$(bar).style.width=p+'%';if(onp){const dt=(Date.now()-t0)/1000||.1;onp(p,Math.round(e.loaded/1024/dt));}}};x.onload=()=>{$(barW).style.display='none';try{const j=JSON.parse(x.responseText);if(x.status===200&&j.ok)res(j);else rej(j.err||'Erreur '+x.status);}catch{rej('Erreur '+x.status);}};x.onerror=()=>{$(barW).style.display='none';rej('Connexion interrompue');};x.send(file);});}"
 "async function installWups(list){"
@@ -381,7 +411,7 @@ static const char INDEX_HTML[] =
 "bdz.ondrop=e=>{e.preventDefault();bdz.classList.remove('on');if(e.dataTransfer.files[0])uploadBoot(e.dataTransfer.files[0]);};"
 "$('upf').onchange=async e=>{const files=Array.from(e.target.files||[]);e.target.value='';if(!files.length||busy)return;busy=true;try{for(const f of files){await sendFileP('/api/upload?path='+encodeURIComponent(joinP(cur,f.name)),f,'ubarw','ubar');}toast(files.length>1?files.length+' fichiers envoyés !':'Fichier envoyé !',1);}catch(err){toast(String(err),0);}finally{busy=false;}await refreshAll();};"
 "async function mkDir(){const n=prompt('Nom du nouveau dossier :');if(!n)return;try{await apiJson('/api/mkdir?path='+encodeURIComponent(joinP(cur,n.trim())),{method:'POST'});toast('Dossier créé',1);await loadDir(cur);}catch{toast('Création impossible',0);}}"
-"async function delItem(fp,isDir){if(!confirm('Supprimer '+fp+(isDir?' et tout son contenu ?':' ?')))return;try{await apiJson('/api/delete?path='+encodeURIComponent(fp),{method:'POST'});toast('Supprimé : '+fp,1);await refreshAll();}catch{toast('Suppression impossible',0);}}"
+"async function delItem(fp,isDir){if(!confirm('Supprimer '+fp+(isDir?' et tout son contenu ?':' ?')))return;try{await apiJson('/api/delete?path='+encodeURIComponent(fp),{method:'POST'});if(S&&fp.startsWith('/apps/')){S.apps=S.apps.filter(a=>a.path!==fp&&!a.path.startsWith(fp+'/'));$('appc').textContent=S.apps.length;renderFolders();renderApps();}toast('Supprimé : '+fp,1);await loadDir(cur);setTimeout(loadStatus,1300);}catch{toast('Suppression impossible',0);}}"
 "async function refreshAll(){await loadStatus();await loadDir(cur);}"
 "refreshAll();"
 "</script></body></html>";
@@ -400,18 +430,15 @@ static void url_decode(const char *src, char *dst, int cap) {
             int a = hexval(src[1]), b = hexval(src[2]);
             if (a >= 0 && b >= 0) { dst[o++] = (char)((a << 4) | b); src += 3; continue; }
         }
-        dst[o++] = (*src == '+') ? ' ' : *src;
-        src++;
+        dst[o++] = *src++;
     }
     dst[o] = 0;
 }
 static int norm_path(const char *in, char *out, int cap) {
-    char dec[256];
-    url_decode(in, dec, (int)sizeof dec);
     int o = 0; out[0] = 0;
-    for (char *p = dec; *p; ) {
+    for (const char *p = in; *p; ) {
         while (*p == '/') p++;
-        char *q = p; while (*q && *q != '/') q++;
+        const char *q = p; while (*q && *q != '/') q++;
         int k = (int)(q - p);
         if (k == 1 && p[0] == '.') {}
         else if (k == 2 && p[0] == '.' && p[1] == '.') { while (o > 0 && out[--o] != '/') {} out[o] = 0; }
@@ -422,6 +449,16 @@ static int norm_path(const char *in, char *out, int cap) {
     return 1;
 }
 static int path_hidden(const char *p) { return !strncmp(p, "/config", 7) && (!p[7] || p[7] == '/'); }
+static int path_protected_dir(const char *p) {
+    return !strcmp(p, "/") || !strcmp(p, "/apps") || !strcmp(p, "/save") || path_hidden(p);
+}
+static int is_app_target(const char *p) {
+    if (strncmp(p, "/apps/", 6) != 0 || !p[6]) return 0;
+    const char *sub = strchr(p + 6, '/');
+    if (!sub) return 1;
+    size_t l = strlen(p);
+    return l >= 4 && !strcasecmp(p + l - 4, ".wup");
+}
 static void query_param(const char *target, const char *key, char *out, int cap) {
     out[0] = 0;
     const char *q = strchr(target, '?');
@@ -453,11 +490,18 @@ static int json_esc(char *dst, int cap, const char *s) {
     return o;
 }
 static void slug_name(char *o, const char *name) {
-    int k = 0;
-    for (int i = 0; name[i] && i < 31; i++) {
-        char c = name[i];
-        o[k++] = (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') ? c : c >= 'A' && c <= 'Z' ? (char)(c + 32) : '_';
+    int k = 0, prev_u = 1;
+    for (int i = 0; name[i] && k < 31; i++) {
+        unsigned char c = (unsigned char)name[i];
+        if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) {
+            o[k++] = (char)c; prev_u = 0;
+        } else if (c >= 'A' && c <= 'Z') {
+            o[k++] = (char)(c + 32); prev_u = 0;
+        } else if (!prev_u) {
+            o[k++] = '_'; prev_u = 1;
+        }
     }
+    while (k > 0 && o[k - 1] == '_') k--;
     if (!k) o[k++] = 'a';
     o[k] = 0;
 }
@@ -497,6 +541,7 @@ static void hconn_close_file(hconn_t *c) {
 }
 static void hconn_drop(hconn_t *c) {
     hconn_close_file(c);
+    hbuf_release(c);
     if (c->pcb) {
         tcp_arg(c->pcb, 0); tcp_recv(c->pcb, 0); tcp_err(c->pcb, 0);
         if (tcp_close(c->pcb) != ERR_OK) tcp_abort(c->pcb);
@@ -504,9 +549,11 @@ static void hconn_drop(hconn_t *c) {
     }
     if (c->pend) { pbuf_free(c->pend); c->pend = 0; }
     memset(c, 0, sizeof *c);
+    c->buf_idx = -1;
 }
 static void hconn_finish_reply(hconn_t *c) {
     hconn_close_file(c);
+    hbuf_release(c);
     if (c->keep_alive && !c->fin && !c->dead && c->reqs < 50) {
         /* Reuse the TCP socket for the next HTTP/1.1 request (no TIME_WAIT churn!) */
         c->st = ST_HDR;
@@ -541,7 +588,9 @@ static int hconn_room(hconn_t *c) {
     return (int)tcp_sndbuf(c->pcb);
 }
 static void hconn_prep_hdr(hconn_t *c, int code, const char *ct, u32 blen) {
-    const char *st = code == 200 ? "OK" : code == 400 ? "Bad Request" : code == 403 ? "Forbidden" : code == 404 ? "Not Found" : "Error";
+    const char *st = code == 200 ? "OK" : code == 400 ? "Bad Request" : code == 403 ? "Forbidden" :
+        code == 404 ? "Not Found" : code == 409 ? "Conflict" : code == 413 ? "Payload Too Large" :
+        code == 503 ? "Service Unavailable" : "Error";
     if (code >= 400) c->keep_alive = 0;
     c->rhdr_len = snprintf(c->rhdr, sizeof c->rhdr,
         "HTTP/1.1 %d %s\r\nContent-Type: %s\r\nContent-Length: %u\r\nConnection: %s\r\n%sCache-Control: no-store\r\n\r\n",
@@ -560,14 +609,17 @@ static void hconn_reply_mem(hconn_t *c, int code, const char *ct, const void *bo
     c->st = ST_SEND_MEM;
 }
 static void hconn_reply_json(hconn_t *c, int code, const char *json) {
-    int n = snprintf(c->small, sizeof c->small, "%s", json);
-    if (n < 0) n = 0; if (n >= (int)sizeof c->small) n = (int)sizeof c->small - 1;
-    hconn_reply_mem(c, code, "application/json; charset=utf-8", c->small, (u32)n);
+    hbuf_release(c);
+    int n = snprintf(c->tiny, sizeof c->tiny, "%s", json);
+    if (n < 0) n = 0; if (n >= (int)sizeof c->tiny) n = (int)sizeof c->tiny - 1;
+    hconn_reply_mem(c, code, "application/json; charset=utf-8", c->tiny, (u32)n);
 }
 
 /* ---- Request dispatch */
 static void handle_status(hconn_t *c) {
-    char *o = c->small; int cap = (int)sizeof c->small, n = 0;
+    char *o = hbuf_acquire(c);
+    if (!o) { hconn_reply_json(c, 503, "{\"err\":\"busy\"}"); return; }
+    int cap = HBUF_CAP, n = 0;
     char e_fw[64], e_ss[64];
     unsigned fsz = 0, fus = 0;
     fs_cache_get(&fsz, &fus);
@@ -580,30 +632,38 @@ static void handle_status(hconn_t *c) {
     }
     json_esc(e_fw, sizeof e_fw, M.firmware);
     json_esc(e_ss, sizeof e_ss, M.cfg.ssid);
-    n += snprintf(o + n, (size_t)(cap - n),
+    int w = snprintf(o, (size_t)cap,
         "{\"version\":\"%s\",\"firmware\":\"%s\",\"ip\":\"%s\",\"ssid\":\"%s\",\"battery\":%d,\"charging\":%d,\"ac\":%d,"
         "\"headphones\":%d,\"fs_used_kb\":%u,\"fs_size_kb\":%u,\"boot_custom\":%d,\"boot_on\":%d,\"boot_style\":%d,\"boot_dur\":%d,\"folders\":[",
         MENU_VERSION, e_fw, M.ip, e_ss, M.power.percent, M.power.charging ? 1 : 0, M.power.ac ? 1 : 0,
         M.power.headphones ? 1 : 0, fus, fsz, bootscreen_has_custom() ? 1 : 0, M.cfg.boot_off ? 0 : 1,
         bootscreen_style_get(), bootscreen_dur_get());
-    for (int f = 0; f < FOLDERS_COUNT && n + 64 < cap; f++) {
+    if (w < 0 || w >= cap - 32) { hconn_reply_json(c, 500, "{\"err\":\"overflow\"}"); return; }
+    n = w;
+    for (int f = 0; f < FOLDERS_COUNT; f++) {
         const folder_info_t *fi = folder_info(f);
-        n += snprintf(o + n, (size_t)(cap - n), "%s{\"id\":%d,\"name\":\"%s\",\"color\":\"#%06x\"}",
+        char item[96];
+        int il = snprintf(item, sizeof item, "%s{\"id\":%d,\"name\":\"%s\",\"color\":\"#%06x\"}",
             f ? "," : "", f, fi->name, (unsigned)fi->color);
+        if (il < 0 || il >= (int)sizeof item || n + il + 16 >= cap) break;
+        memcpy(o + n, item, (size_t)il); n += il;
     }
-    n += snprintf(o + n, (size_t)(cap - n), "],\"apps\":[");
-    for (int i = 0; i < apps_count && n + 200 < cap; i++) {
-        char en[64], ev[32], ea[64], ep[112];
+    static const char mid[] = "],\"apps\":[";
+    memcpy(o + n, mid, sizeof mid - 1); n += (int)(sizeof mid - 1);
+    for (int i = 0; i < apps_count; i++) {
+        char en[64], ev[32], ea[64], ep[128], item[360];
         json_esc(en, sizeof en, apps_list[i].name);
         json_esc(ev, sizeof ev, apps_list[i].version);
         json_esc(ea, sizeof ea, apps_list[i].author);
         json_esc(ep, sizeof ep, apps_list[i].path);
         int fid = folders_get_app(apps_list[i].path, apps_list[i].name);
-        n += snprintf(o + n, (size_t)(cap - n), "%s{\"name\":\"%s\",\"version\":\"%s\",\"author\":\"%s\",\"path\":\"%s\",\"folder\":%d}",
+        int il = snprintf(item, sizeof item, "%s{\"name\":\"%s\",\"version\":\"%s\",\"author\":\"%s\",\"path\":\"%s\",\"folder\":%d}",
             i ? "," : "", en, ev, ea, ep, fid);
+        if (il < 0 || il >= (int)sizeof item || n + il + 4 >= cap) break;
+        memcpy(o + n, item, (size_t)il); n += il;
     }
-    n += snprintf(o + n, (size_t)(cap - n), "]}");
-    hconn_reply_mem(c, 200, "application/json; charset=utf-8", c->small, (u32)n);
+    o[n++] = ']'; o[n++] = '}'; o[n] = 0;
+    hconn_reply_mem(c, 200, "application/json; charset=utf-8", o, (u32)n);
 }
 static void handle_list(hconn_t *c) {
     char raw[HTTP_PATHN], p[HTTP_PATHN];
@@ -611,19 +671,24 @@ static void handle_list(hconn_t *c) {
     if (!norm_path(raw[0] ? raw : "/", p, sizeof p) || path_hidden(p)) { hconn_reply_json(c, 403, "{\"err\":\"forbidden\"}"); return; }
     lfs_dir_t d; struct lfs_info inf;
     if (!M.fs_ok || lfs_dir_open(&fs_lfs, &d, p)) { hconn_reply_json(c, 404, "{\"err\":\"not found\"}"); return; }
-    char *o = c->small; int cap = (int)sizeof c->small, n = 0, first = 1;
+    char *o = hbuf_acquire(c);
+    if (!o) { lfs_dir_close(&fs_lfs, &d); hconn_reply_json(c, 503, "{\"err\":\"busy\"}"); return; }
+    int cap = HBUF_CAP, n = 0, first = 1;
     o[n++] = '[';
-    while (lfs_dir_read(&fs_lfs, &d, &inf) > 0 && n + 140 < cap) {
+    while (lfs_dir_read(&fs_lfs, &d, &inf) > 0) {
         if (!strcmp(inf.name, ".") || !strcmp(inf.name, "..")) continue;
         if (!strcmp(p, "/") && !strcmp(inf.name, "config")) continue;
-        char en[80]; json_esc(en, sizeof en, inf.name);
-        n += snprintf(o + n, (size_t)(cap - n), "%s{\"name\":\"%s\",\"dir\":%d,\"size\":%u}",
+        char en[128], item[192];
+        json_esc(en, sizeof en, inf.name);
+        int il = snprintf(item, sizeof item, "%s{\"name\":\"%s\",\"dir\":%d,\"size\":%u}",
             first ? "" : ",", en, inf.type == LFS_TYPE_DIR ? 1 : 0, (unsigned)inf.size);
+        if (il < 0 || il >= (int)sizeof item || n + il + 2 >= cap) break;
+        memcpy(o + n, item, (size_t)il); n += il;
         first = 0;
     }
     lfs_dir_close(&fs_lfs, &d);
     o[n++] = ']'; o[n] = 0;
-    hconn_reply_mem(c, 200, "application/json; charset=utf-8", c->small, (u32)n);
+    hconn_reply_mem(c, 200, "application/json; charset=utf-8", o, (u32)n);
 }
 static void handle_download(hconn_t *c) {
     char raw[HTTP_PATHN], p[HTTP_PATHN];
@@ -653,10 +718,12 @@ static void handle_bootscreen_get(hconn_t *c) {
 static void put_le16(u8 *p, u32 v) { p[0] = (u8)v; p[1] = (u8)(v >> 8); }
 static void put_le32(u8 *p, u32 v) { p[0] = (u8)v; p[1] = (u8)(v >> 8); p[2] = (u8)(v >> 16); p[3] = (u8)(v >> 24); }
 static void handle_screenshot(hconn_t *c) {
+    char *buf = hbuf_acquire(c);
+    if (!buf) { hconn_reply_json(c, 503, "{\"err\":\"busy\"}"); return; }
     /* Capture the currently displayed front framebuffer (LVGL double-buffers WUP_FB0/WUP_FB1) */
     c->shot_fb = (gfx_fb() == (const px_t *)WUP_FB0) ? (const px_t *)WUP_FB1 : (const px_t *)WUP_FB0;
     c->shot_y = GFX_H - 1;
-    u8 *h = (u8 *)c->small;
+    u8 *h = (u8 *)buf;
     memset(h, 0, 54);
     h[0] = 'B'; h[1] = 'M';
     put_le32(h + 2,  SHOT_BMP_BYTES);
@@ -675,8 +742,31 @@ static void handle_screenshot(hconn_t *c) {
 static void start_upload_raw(hconn_t *c, const char *dst, int is_install, int is_boot, const char *extra, int extra_n) {
     if (!M.fs_ok || (!is_boot && path_hidden(dst))) { hconn_reply_json(c, 403, "{\"err\":\"forbidden\"}"); return; }
     if (c->content_len == 0) { hconn_reply_json(c, 400, "{\"err\":\"empty body\"}"); return; }
+    if (c->content_len > 16u * 1024u * 1024u) {
+        hconn_reply_json(c, 413, "{\"ok\":false,\"err\":\"Fichier trop volumineux\"}"); return;
+    }
     if (is_boot && (c->content_len < 54 || c->content_len > BOOTSCREEN_MAX_BYTES)) {
         hconn_reply_json(c, 400, "{\"ok\":false,\"err\":\"Taille BMP invalide (max 1,25 Mo)\"}"); return;
+    }
+    for (int i = 0; i < HTTP_NCONN; i++) {
+        if (&hc[i] != c && hc[i].used && hc[i].st == ST_UP_BODY &&
+            ((is_install && hc[i].is_install) || (is_boot && hc[i].is_boot) || !strcmp(hc[i].path, dst))) {
+            hconn_reply_json(c, 409, "{\"ok\":false,\"err\":\"Un autre envoi est déjà en cours\"}"); return;
+        }
+    }
+    unsigned fsz = 0, fus = 0;
+    fs_cache_get(&fsz, &fus);
+    if (fsz > 0) {
+        u32 free_kb = fsz > fus ? (fsz - fus) : 0;
+        u32 need_kb = (c->content_len + 1023u) / 1024u;
+        if (need_kb > free_kb) {
+            fs_cache_invalidate();
+            fs_cache_get(&fsz, &fus);
+            free_kb = fsz > fus ? (fsz - fus) : 0;
+        }
+        if (fsz > 0 && need_kb > free_kb + 32u) {
+            hconn_reply_json(c, 413, "{\"ok\":false,\"err\":\"Espace Flash insuffisant\"}"); return;
+        }
     }
     if (is_install) lfs_mkdir(&fs_lfs, "/apps");
     if (is_boot) lfs_mkdir(&fs_lfs, "/config");
@@ -776,8 +866,13 @@ static void handle_request(hconn_t *c, int hdr_end) {
         char *nl = strstr(p, "\r\n"); if (!nl) break;
         if (!strncasecmp(p, "Content-Length:", 15)) {
             const char *v = p + 15; while (*v == ' ') v++;
-            u32 n = 0; while (*v >= '0' && *v <= '9') { n = n * 10 + (u32)(*v - '0'); v++; }
-            c->content_len = n;
+            uint64_t n = 0;
+            while (*v >= '0' && *v <= '9') {
+                n = n * 10u + (uint64_t)(*v - '0');
+                if (n > 0x10000000ull) { n = 0x10000000ull; break; }
+                v++;
+            }
+            c->content_len = (u32)n;
         } else if (!strncasecmp(p, "Connection:", 11)) {
             const char *v = p + 11; while (*v == ' ') v++;
             if (!strncasecmp(v, "close", 5)) c->keep_alive = 0;
@@ -884,13 +979,13 @@ static void handle_request(hconn_t *c, int hdr_end) {
         if (!strncmp(c->target, "/api/delete", 11)) {
             char raw[HTTP_PATHN], p[HTTP_PATHN];
             query_param(c->target, "path", raw, sizeof raw);
-            if (!raw[0] || !norm_path(raw, p, sizeof p) || !strcmp(p, "/") || path_hidden(p)) {
+            if (!raw[0] || !norm_path(raw, p, sizeof p) || path_protected_dir(p)) {
                 hconn_reply_json(c, 403, "{\"err\":\"forbidden\"}"); return;
             }
             if (!M.fs_ok || rm_tree(p, 0)) hconn_reply_json(c, 500, "{\"ok\":false,\"err\":\"delete failed\"}");
             else {
                 fs_cache_invalidate();
-                if (!strncmp(p, "/apps", 5)) {
+                if (is_app_target(p)) {
                     folders_forget_app(p);
                     catalog_forget_app(p);
                     h_apps_dirty = 1;
@@ -929,6 +1024,7 @@ static err_t h_on_accept(void *arg, struct tcp_pcb *pcb, err_t err) {
     }
     if (slot < 0) { tcp_abort(pcb); return ERR_ABRT; }
     memset(&hc[slot], 0, sizeof hc[slot]);
+    hc[slot].buf_idx = -1;
     hc[slot].used = 1; hc[slot].pcb = pcb; hc[slot].st = ST_HDR; hc[slot].last_ms = sys_now();
     tcp_arg(pcb, &hc[slot]); tcp_recv(pcb, h_on_recv); tcp_err(pcb, h_on_err);
     tcp_nagle_disable(pcb);
@@ -1032,8 +1128,10 @@ static void hconn_step(hconn_t *c) {
         return;
     }
     if (c->st == ST_SEND_SHOT) {
+        if (c->buf_idx < 0 || c->buf_idx >= HBUF_COUNT) { hconn_drop(c); return; }
         if (!hconn_send_hdr(c)) return;
         int wrote = (c->rhdr_off > 0);
+        u8 *sbuf = (u8 *)hbuf_pool[c->buf_idx];
         for (int iter = 0; iter < 6; iter++) {
             int room = hconn_room(c);
             if (room <= 0) break;
@@ -1044,7 +1142,7 @@ static void hconn_step(hconn_t *c) {
                     return;
                 }
                 const px_t *src = c->shot_fb + c->shot_y * GFX_W;
-                u8 *dst = (u8 *)c->small;
+                u8 *dst = sbuf;
                 for (int x = 0; x < GFX_W; x++) {
                     px_t p = src[x];
                     u8 r5 = (u8)((p >> 11) & 31);
@@ -1063,7 +1161,7 @@ static void hconn_step(hconn_t *c) {
             int left = c->xfer_n - c->xfer_off;
             int k = left < room ? left : room;
             if (k > 1400) k = 1400;
-            if (tcp_write(c->pcb, (const u8 *)c->small + c->xfer_off, (u16_t)k, TCP_WRITE_FLAG_COPY) != ERR_OK) break;
+            if (tcp_write(c->pcb, sbuf + c->xfer_off, (u16_t)k, TCP_WRITE_FLAG_COPY) != ERR_OK) break;
             c->xfer_off += k; c->last_ms = now; wrote = 1;
         }
         if (wrote && c->pcb) tcp_output(c->pcb);
@@ -1101,6 +1199,7 @@ static int httpd_open_(void) {
 }
 static void httpd_close_(void) {
     for (int i = 0; i < HTTP_NCONN; i++) if (hc[i].used) hconn_drop(&hc[i]);
+    memset(hbuf_used, 0, sizeof hbuf_used);
     if (hlistener) { tcp_arg(hlistener, 0); tcp_accept(hlistener, 0); tcp_close(hlistener); hlistener = 0; }
 }
 static void httpd_step_(void) {

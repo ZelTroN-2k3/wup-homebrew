@@ -69,6 +69,9 @@ nav a[aria-current] .nav-ico{opacity:1}
 .theme-btn{border:1px solid var(--line);background:var(--key);color:var(--ink);border-radius:10px;width:34px;height:34px;display:grid;place-items:center;cursor:pointer;padding:0;transition:border-color .15s,color .15s}
 .theme-btn:hover{border-color:var(--blue);color:var(--deep)}
 .theme-btn svg{width:16px;height:16px;display:block}
+.gh-btn{border:1px solid var(--line);background:var(--key);color:var(--ink);border-radius:10px;width:34px;height:34px;display:grid;place-items:center;text-decoration:none;transition:border-color .15s,color .15s}
+.gh-btn:hover{border-color:var(--blue);color:var(--deep)}
+.gh-btn svg{width:17px;height:17px;display:block}
 .nav-toggle{display:none;border:1px solid var(--line);background:var(--key);color:var(--ink);border-radius:10px;width:36px;height:36px;place-items:center;cursor:pointer;padding:0;transition:border-color .15s,color .15s,background .15s}
 .nav-toggle:hover,header.nav-open .nav-toggle{border-color:var(--blue);color:var(--deep)}
 .nav-toggle svg{width:19px;height:19px;display:block}
@@ -131,6 +134,7 @@ p{margin:0 0 15px;max-width:66ch}
 .pad-dot.active{width:22px;background:var(--blue)}
 .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--deep);background:color-mix(in srgb,var(--blue) 12%,transparent);border:1px solid color-mix(in srgb,var(--blue) 30%,transparent);padding:5px 12px;border-radius:99px;margin-bottom:14px}
 .button{display:inline-flex;align-items:center;gap:8px;background:var(--blue);color:var(--btn-ink);text-decoration:none;font-weight:600;border-radius:14px;padding:12px 22px;border:0;cursor:pointer;font-size:15px;transition:transform .12s,opacity .15s}
+.button svg{width:17px;height:17px;flex:none}
 .button:hover{opacity:.92;transform:translateY(-1px)}
 .button.plain{background:var(--key);color:var(--ink);border:1px solid var(--line)}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0 14px;align-items:center}
