@@ -13,6 +13,7 @@
 #include "bootscreen.h"
 #include "gfx.h"
 #include "wup_ram.h"
+#include "wupk.h"
 #include "fs.h"
 #include "wupfmt.h"
 #include "version.h"
@@ -26,7 +27,7 @@ typedef uint8_t u8; typedef uint32_t u32;
 #define HTTP_HDRMAX   1536
 #define HBUF_COUNT    2
 #define HBUF_CAP      10240
-#define WEB_CONSOLE_VER "1.0.4"
+#define WEB_CONSOLE_VER "1.0.5"
 #define HTTP_IDLE_MS  15000u  /* idle keep-alive timeout */
 #define HTTP_SPEC_MS  4000u   /* browser speculative preconnect (0 bytes received) */
 #define HTTP_XFER_MS  25000u  /* active upload/download stall timeout */
@@ -290,7 +291,7 @@ static const char INDEX_HTML[] =
 "</footer>"
 "</div>"
 "<div class=\"toast\" id=\"toast\"></div>"
-"<div class=\"modal\" id=\"mod\" onclick=\"this.classList.remove('on')\"><div class=\"modal-box\" onclick=\"event.stopPropagation()\"><img id=\"mimg\"><div class=\"sub\" id=\"mcap\" style=\"margin-bottom:10px\"></div><div class=\"brow\" style=\"justify-content:center\"><button id=\"mref\" class=\"sec\" style=\"display:none\" onclick=\"takeShot()\">Capturer</button><button id=\"mpng\" style=\"display:none\" onclick=\"dlShotPng()\">Télécharger PNG</button><a id=\"mbmp\" class=\"btn sec\" style=\"display:none\" href=\"/api/screenshot\" download=\"gamepad-screenshot.bmp\">BMP</a><button class=\"sec\" onclick=\"$('mod').classList.remove('on')\">Fermer</button></div></div></div>"
+"<div class=\"modal\" id=\"mod\" onclick=\"this.classList.remove('on')\"><div class=\"modal-box\" onclick=\"event.stopPropagation()\"><img id=\"mimg\"><div class=\"sub\" id=\"mcap\" style=\"margin-bottom:10px;max-width:520px\"></div><div class=\"brow\" style=\"justify-content:center\"><button id=\"mref\" class=\"sec\" style=\"display:none\" onclick=\"takeShot()\">Capturer</button><button id=\"mshots\" class=\"sec\" style=\"display:none\" onclick=\"openShots()\">Dossier /screenshots</button><button id=\"mpng\" style=\"display:none\" onclick=\"dlShotPng()\">Télécharger PNG</button><a id=\"mbmp\" class=\"btn sec\" style=\"display:none\" href=\"/api/screenshot\" download=\"gamepad-screenshot.bmp\">BMP</a><button class=\"sec\" onclick=\"$('mod').classList.remove('on')\">Fermer</button></div></div></div>"
 "<script>"
 "let cur='/',busy=false,S=null,selF=-1,toastT=0,shotUrl='';"
 "const $=id=>document.getElementById(id);"
@@ -391,8 +392,9 @@ static const char INDEX_HTML[] =
 " }catch{toast('Erreur de lecture du dossier',0);}"
 "}"
 "function goUp(){if(cur==='/')return;const i=cur.lastIndexOf('/');loadDir(i<=0?'/':cur.slice(0,i));}"
-"function showImg(fp){$('mref').style.display='none';$('mpng').style.display='none';$('mbmp').style.display='none';$('mimg').src='/api/download?path='+encodeURIComponent(fp)+'&t='+Date.now();$('mcap').textContent=fp;$('mod').classList.add('on');}"
-"async function takeShot(){$('mref').style.display='inline-flex';$('mpng').style.display='inline-flex';$('mbmp').style.display='inline-flex';$('mcap').textContent='Capture en cours (854×480)…';$('mod').classList.add('on');try{const r=await fetch('/api/screenshot?t='+Date.now());if(!r.ok)throw new Error('HTTP '+r.status);const blob=await r.blob();if(shotUrl)URL.revokeObjectURL(shotUrl);shotUrl=URL.createObjectURL(blob);const d=new Date(),p=n=>String(n).padStart(2,'0'),ts=d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds());$('mimg').src=shotUrl;$('mbmp').href=shotUrl;$('mbmp').download='gamepad-'+ts+'.bmp';$('mcap').textContent='Capture directe GamePad (854×480) — '+d.toLocaleTimeString();}catch{$('mcap').textContent='Erreur de capture';toast('Capture impossible',0);}}"
+"function showImg(fp){$('mref').style.display='none';$('mshots').style.display='none';$('mpng').style.display='none';$('mbmp').style.display='none';$('mimg').style.display='block';$('mimg').src='/api/download?path='+encodeURIComponent(fp)+'&t='+Date.now();$('mcap').textContent=fp;$('mod').classList.add('on');}"
+"function openShots(){$('mod').classList.remove('on');setTab('files');loadDir('/screenshots');}"
+"async function takeShot(){$('mref').style.display='inline-flex';$('mshots').style.display='inline-flex';$('mpng').style.display='none';$('mbmp').style.display='none';$('mimg').style.display='none';$('mimg').removeAttribute('src');$('mcap').textContent='Capture en cours (854×480)…';$('mod').classList.add('on');try{const ctrl=new AbortController();const tm=setTimeout(()=>ctrl.abort(),6000);const r=await fetch('/api/screenshot?t='+Date.now(),{signal:ctrl.signal});clearTimeout(tm);if(!r.ok)throw new Error('HTTP '+r.status);const blob=await r.blob();if(shotUrl)URL.revokeObjectURL(shotUrl);shotUrl=URL.createObjectURL(blob);const d=new Date(),p=n=>String(n).padStart(2,'0'),ts=d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds());$('mimg').src=shotUrl;$('mimg').style.display='block';$('mpng').style.display='inline-flex';$('mbmp').style.display='inline-flex';$('mbmp').href=shotUrl;$('mbmp').download='gamepad-'+ts+'.bmp';$('mcap').textContent='Capture directe GamePad (854×480) — '+d.toLocaleTimeString();}catch{$('mimg').style.display='none';$('mcap').innerHTML='Capture directe indisponible : une application est lancée sur le GamePad (le serveur web tourne uniquement dans le Homebrew Menu).<br><br><b>Astuce universelle :</b> appuyez sur <b>L + R + SELECT (-)</b> dans n\\'importe quelle app pour sauvegarder une capture dans <code>/screenshots/</code>, puis ouvrez <b>Dossier /screenshots</b> au retour au Menu.';toast('App en cours — utilisez L + R + SELECT (-)',0);}}"
 "function dlShotPng(){const im=$('mimg');if(!im.naturalWidth){toast('Image non prête',0);return;}const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);const a=document.createElement('a');const d=new Date(),p=n=>String(n).padStart(2,'0');a.download='gamepad-'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())+'.png';a.href=c.toDataURL('image/png');a.click();toast('Capture PNG téléchargée !',1);}"
 "function sendFileP(url,file,barW,bar,onp){return new Promise((res,rej)=>{$(barW).style.display='block';$(bar).style.width='0%';const t0=Date.now(),x=new XMLHttpRequest();x.open('POST',url);x.upload.onprogress=e=>{if(e.lengthComputable){const p=Math.round(e.loaded*100/e.total);$(bar).style.width=p+'%';if(onp){const dt=(Date.now()-t0)/1000||.1;onp(p,Math.round(e.loaded/1024/dt));}}};x.onload=()=>{$(barW).style.display='none';try{const j=JSON.parse(x.responseText);if(x.status===200&&j.ok)res(j);else rej(j.err||'Erreur '+x.status);}catch{rej('Erreur '+x.status);}};x.onerror=()=>{$(barW).style.display='none';rej('Connexion interrompue');};x.send(file);});}"
 "async function installWups(list){"
@@ -720,8 +722,9 @@ static void put_le32(u8 *p, u32 v) { p[0] = (u8)v; p[1] = (u8)(v >> 8); p[2] = (
 static void handle_screenshot(hconn_t *c) {
     char *buf = hbuf_acquire(c);
     if (!buf) { hconn_reply_json(c, 503, "{\"err\":\"busy\"}"); return; }
-    /* Capture the currently displayed front framebuffer (LVGL double-buffers WUP_FB0/WUP_FB1) */
-    c->shot_fb = (gfx_fb() == (const px_t *)WUP_FB0) ? (const px_t *)WUP_FB1 : (const px_t *)WUP_FB0;
+    /* Capture the currently displayed hardware front framebuffer */
+    const px_t *shown = (const px_t *)WUPK->screen_shown();
+    c->shot_fb = shown ? shown : ((gfx_fb() == (const px_t *)WUP_FB0) ? (const px_t *)WUP_FB1 : (const px_t *)WUP_FB0);
     c->shot_y = GFX_H - 1;
     u8 *h = (u8 *)buf;
     memset(h, 0, 54);

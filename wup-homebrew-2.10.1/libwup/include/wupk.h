@@ -8,7 +8,7 @@
 
 #define WUPK_PTR     0x00000080u
 #define WUPK_MAGIC   0x4b505557u                 /* "WUPK" */
-#define WUPK_VERSION 9
+#define WUPK_VERSION 10
 
 /* a tag the NFC reader found (version 6): as the controller reports it (NCI RF_INTF_ACTIVATED_NTF) */
 typedef struct {
@@ -131,6 +131,11 @@ typedef struct wupk {
     void (*ir_close)(void);                      /* IrDA closed, the port off */
     /* version 9: the country the Wi-Fi radio starts with (two letters, "US" unless set) */
     int (*wifi_country)(const char *cc);         /* 0, 1 the radio is up already (for the GamePad's next start), or < 0 */
+    /* version 10: raw UART1 on the battery-cover header pads (8N1, mutes klog while open, restored on exit) */
+    int (*uart_open)(uint32_t baud);
+    int (*uart_write)(const uint8_t *p, int n);
+    int (*uart_read)(uint8_t *p, int max, int ms);
+    void (*uart_close)(void);
 } wupk_t;
 
 #define WUPK (*(const wupk_t *const *)WUPK_PTR)

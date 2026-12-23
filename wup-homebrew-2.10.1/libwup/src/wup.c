@@ -18,6 +18,9 @@ extern u8 __bss_start[], __bss_end[];
 static u32 stack[STACK_WORDS] __attribute__((aligned(8), section(".bss.stack")));
 static int fs_state, screen_on, lcd8_saved, ret;
 static u32 lcd8[3];
+static u32 pal8[256];
+extern void fs__used_refresh(void);
+static int wup_capture_screenshot(void);
 void wup__kernel_exit(void);
 void wup__time_start(void), wup__time_end(void);
 #ifdef WUP_LARGE
@@ -187,8 +190,115 @@ u8 *wup_screen8(void) {
     return (u8 *)LCD(0x74);
 }
 u32 wup_stride8(void) { return LCD(0x70); }
-void wup_palette(int i, u32 rgb) { LCD(0x100) = (u32)i; LCD(0x104) = 0xff000000u | rgb; }
+void wup_palette(int i, u32 rgb) { if ((unsigned)i < 256) pal8[i] = rgb; LCD(0x100) = (u32)i; LCD(0x104) = 0xff000000u | rgb; }
 void wup_present8(int y, int h) { u32 s = LCD(0x70); cache_clean((u8 *)LCD(0x74) + (u32)y * s, (u32)h * s); fade_in_now(); }
+
+/* ---- Universal screenshot capture (L + R + SELECT/-) saved to /screenshots/cap_XXX.bmp */
+static void cap_le16(u8 *p, u32 v) { p[0] = (u8)v; p[1] = (u8)(v >> 8); }
+static void cap_le32(u8 *p, u32 v) { p[0] = (u8)v; p[1] = (u8)(v >> 8); p[2] = (u8)(v >> 16); p[3] = (u8)(v >> 24); }
+
+static int wup_capture_screenshot(void) {
+    static int busy;
+    u8 cap_fbuf[256] __attribute__((aligned(4)));
+    u8 cap_row[GFX_W * 3 + 4];
+    if (busy || !fs_state) return -1;
+    busy = 1;
+
+    /* Need at least ~1.25 MB free in Flash so we never fill LittleFS */
+    u32 sz_kb = fs_size_kb(), used_kb = fs_used_kb();
+    if (sz_kb <= used_kb || (sz_kb - used_kb) < 1300u) {
+        hw_rumble(1); DLY(35); hw_rumble(0); DLY(45); hw_rumble(1); DLY(35); hw_rumble(0);
+        busy = 0;
+        return -2;
+    }
+
+    hw_home_led(100);
+    hw_rumble(1); DLY(35); hw_rumble(0);
+
+    lfs_mkdir(&fs_lfs, "/screenshots");
+    char path[32] = "/screenshots/cap_001.bmp";
+    struct lfs_info st;
+    int found = 0;
+    for (int n = 1; n <= 999; n++) {
+        path[17] = (char)('0' + (n / 100));
+        path[18] = (char)('0' + ((n / 10) % 10));
+        path[19] = (char)('0' + (n % 10));
+        if (lfs_stat(&fs_lfs, path, &st) != 0) { found = 1; break; }
+    }
+    if (!found) { hw_home_led(0); busy = 0; return -3; }
+
+    fs__used_refresh();
+    lfs_file_t f;
+    struct lfs_file_config cfg;
+    memset(&cfg, 0, sizeof cfg);
+    cfg.buffer = cap_fbuf;
+    if (lfs_file_opencfg(&fs_lfs, &f, path, LFS_O_WRONLY | LFS_O_CREAT | LFS_O_TRUNC, &cfg)) {
+        hw_home_led(0); busy = 0; return -4;
+    }
+
+    const u32 row_bytes = ((GFX_W * 3u) + 3u) & ~3u;
+    const u32 pix_bytes = row_bytes * (u32)GFX_H;
+    const u32 bmp_bytes = 54u + pix_bytes;
+    u8 hdr[54];
+    memset(hdr, 0, sizeof hdr);
+    hdr[0] = 'B'; hdr[1] = 'M';
+    cap_le32(hdr + 2,  bmp_bytes);
+    cap_le32(hdr + 10, 54u);
+    cap_le32(hdr + 14, 40u);
+    cap_le32(hdr + 18, (u32)GFX_W);
+    cap_le32(hdr + 22, (u32)GFX_H);
+    cap_le16(hdr + 26, 1u);
+    cap_le16(hdr + 28, 24u);
+    cap_le32(hdr + 34, pix_bytes);
+
+    int ok = (lfs_file_write(&fs_lfs, &f, hdr, 54) == 54);
+    if (ok) {
+        int is8 = lcd8_saved && (LCD(0xb0) == 0x00ff0008u);
+        const u8 *fb8 = is8 ? (const u8 *)LCD(0x74) : 0;
+        u32 stride8 = is8 ? LCD(0x70) : 0;
+        const u16 *fb16 = 0;
+        if (!is8) {
+            fb16 = (const u16 *)WUPK->screen_shown();
+            if (!fb16) fb16 = gfx_fb();
+        }
+        cap_row[GFX_W * 3] = 0;
+        cap_row[GFX_W * 3 + 1] = 0;
+        for (int y = GFX_H - 1; y >= 0 && ok; y--) {
+            if (is8 && fb8) {
+                const u8 *s = fb8 + (u32)y * stride8;
+                for (int x = 0; x < GFX_W; x++) {
+                    u32 c = pal8[s[x]];
+                    cap_row[x * 3 + 0] = (u8)(c & 0xffu);
+                    cap_row[x * 3 + 1] = (u8)((c >> 8) & 0xffu);
+                    cap_row[x * 3 + 2] = (u8)((c >> 16) & 0xffu);
+                }
+            } else if (fb16) {
+                const u16 *s = fb16 + (u32)y * GFX_W;
+                for (int x = 0; x < GFX_W; x++) {
+                    u16 p = s[x];
+                    u8 r5 = (u8)((p >> 11) & 31);
+                    u8 g6 = (u8)((p >> 5) & 63);
+                    u8 b5 = (u8)(p & 31);
+                    cap_row[x * 3 + 0] = (u8)((b5 << 3) | (b5 >> 2));
+                    cap_row[x * 3 + 1] = (u8)((g6 << 2) | (g6 >> 4));
+                    cap_row[x * 3 + 2] = (u8)((r5 << 3) | (r5 >> 2));
+                }
+            }
+            if (lfs_file_write(&fs_lfs, &f, cap_row, row_bytes) != (lfs_ssize_t)row_bytes) ok = 0;
+        }
+    }
+
+    if (lfs_file_close(&fs_lfs, &f) != 0) ok = 0;
+    if (!ok) lfs_remove(&fs_lfs, path);
+
+    hw_home_led(0);
+    if (ok) {
+        wup_log("wup: screenshot saved "); wup_log(path); wup_log("\n");
+        hw_rumble(1); DLY(30); hw_rumble(0);
+    }
+    busy = 0;
+    return ok ? 0 : -5;
+}
 
 /* ---- audio: the kernel's (wupk.h): it keeps the ring at 48 kHz, clears what has been played and drops what is left
    when the app ends. The volume slider applies (the kernel) */
@@ -202,12 +312,23 @@ void wup_audio_close(void) { WUPK->audio_stop(); }
    it closes or opens is one press, not two, and nothing is delayed. */
 unsigned wup_buttons(void) {                         /* (a change counts once it has held 25 ms: no bounce) */
     static unsigned stable; static uint32_t at[19];
+    static int cap_armed = 1; static uint32_t cap_last_us;
     u8 x = REPORT[80];                             /* the stick clicks and TV (report byte 80) */
     unsigned raw = (unsigned)(BUTTONS[0] << 8 | BUTTONS[1]) | (x & 0x80 ? WUP_L3 : 0) | (x & 0x40 ? WUP_R3 : 0) | (x & 0x20 ? WUP_TV : 0);
     unsigned diff = (raw ^ stable) & 0x7ffff;
     uint32_t now = wup_us();
     for (int i = 0; diff; i++, diff >>= 1)
         if ((diff & 1) && (!at[i] || now - at[i] > 25000)) { stable ^= 1u << i; at[i] = now | 1; }
+    const unsigned cap_combo = WUP_L | WUP_R | WUP_MINUS;
+    if ((stable & cap_combo) == cap_combo) {
+        if (cap_armed && (!cap_last_us || now - cap_last_us > 1500000u)) {
+            cap_armed = 0;
+            wup_capture_screenshot();
+            cap_last_us = wup_us() | 1u;
+        }
+    } else {
+        cap_armed = 1;
+    }
     return stable;
 }
 unsigned wup_pressed(void) {
@@ -320,3 +441,8 @@ void wup_log(const char *s) {
     WUPK->log(s);
 }
 void wup_log_hex(u32 v) { char b[9]; for (int i = 0; i < 8; i++) { int d = v >> (28 - 4 * i) & 15; b[i] = (char)(d < 10 ? '0' + d : 'a' + d - 10); } b[8] = 0; wup_log(b); }
+
+int wup_uart_open(uint32_t baud) { return WUPK->version >= 10 ? WUPK->uart_open(baud) : -1; }
+int wup_uart_write(const void *p, int n) { return WUPK->version >= 10 ? WUPK->uart_write((const uint8_t *)p, n) : -1; }
+int wup_uart_read(void *p, int max, int ms) { return WUPK->version >= 10 ? WUPK->uart_read((uint8_t *)p, max, ms) : -1; }
+void wup_uart_close(void) { if (WUPK->version >= 10) WUPK->uart_close(); }

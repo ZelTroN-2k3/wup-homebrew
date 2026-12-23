@@ -63,6 +63,10 @@ void klog(const char *f, ...);
 void uart_write(const void *p, u32 n);          /* raw bytes */
 int uart_getc(u32 timeout_us);                  /* a received byte, or -1 */
 void uart_rx_poll(void);                        /* (the timer tick) */
+int uart_raw_open(u32 baud);
+int uart_raw_write(const u8 *p, int n);
+int uart_raw_read(u8 *p, int max, int ms);
+void uart_raw_close(void);
 extern volatile u32 uart_overruns, uart_lost;
 
 /* input.c: the UIC's input report, read every few ms by a task of its own (libwup reads it as it read Nintendo's) */

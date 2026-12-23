@@ -184,6 +184,12 @@ int wup_irda_write(const void *p, int n);            /* n, or < 0 */
 int wup_irda_read(void *p, int max, int ms);         /* waits up to ms: bytes received, or < 0 (not open) */
 void wup_irda_close(void);
 
+/* UART1 raw mode (kernel version 10+: battery-cover header pads, 8N1, mutes klog while open) */
+int wup_uart_open(uint32_t baud);                    /* 1200..230400 (e.g. 38400, 115200): 0, or < 0 */
+int wup_uart_write(const void *p, int n);            /* n, or < 0 */
+int wup_uart_read(void *p, int max, int ms);         /* waits up to ms: bytes received, or < 0 */
+void wup_uart_close(void);                           /* restores 115200 baud and kernel logs */
+
 /* time */
 /* the date and time: known once the menu has had them from the network (each time it joins Wi-Fi); then time(),
    gettimeofday() and localtime() give them, in the time zone set in the menu. The pad keeps no time when it is off. */
