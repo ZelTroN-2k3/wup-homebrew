@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="wup-homebrew-2.10.1/website/img/hero-gamepad-bootscreen.png" alt="Wii U GamePad affichant le Boot-Screen wup-homebrew v2.10.16" width="100%">
+<img src="wup-homebrew-2.10.1/website/img/hero-gamepad-bootscreen.png" alt="Wii U GamePad affichant le Boot-Screen wup-homebrew v2.10.17" width="100%">
 
 <br><br>
 
@@ -12,21 +12,21 @@
 
 <p>
   <a href="https://github.com/ZelTroN-2k3/wup-homebrew/releases/latest">
-    <img src="https://img.shields.io/badge/Release-v2.10.16-0096C8?style=for-the-badge&logo=github" alt="Release v2.10.16">
+    <img src="https://img.shields.io/badge/Release-v2.10.17-0096C8?style=for-the-badge&logo=github" alt="Release v2.10.17">
   </a>
   <a href="https://freelance-addons.net/wup/">
     <img src="https://img.shields.io/badge/Portail_%26_Store-freelance--addons.net%2Fwup-0ea5e9?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Portail Web">
   </a>
-  <img src="https://img.shields.io/badge/%2B_Store-47_Apps_%E2%80%A2_9_Dossiers-10b981?style=for-the-badge" alt="47 Apps 9 Dossiers">
+  <img src="https://img.shields.io/badge/%2B_Store-49_Apps_%E2%80%A2_9_Dossiers-10b981?style=for-the-badge" alt="49 Apps 9 Dossiers">
   <img src="https://img.shields.io/badge/Windows-.NET_8_WPF_Pro-2563eb?style=for-the-badge&logo=windows&logoColor=white" alt="Windows .NET 8 WPF">
   <img src="https://img.shields.io/badge/Licence-GPL--3.0-6366f1?style=for-the-badge" alt="GPL-3.0">
 </p>
 
 <p>
-  <a href="#-nouveautés-v21016">✨ Nouveautés</a> •
+  <a href="#-nouveautés-v21017">✨ Nouveautés</a> •
   <a href="#-aperçu-du-homebrew-menu">📸 Captures GamePad</a> •
   <a href="#-outils-pc-windows-pro">🖥 Outils PC Pro</a> •
-  <a href="#-catalogue--store-47-applications--9-dossiers">🎮 47 Apps &amp; Store</a> •
+  <a href="#-catalogue--store-49-applications--9-dossiers">🎮 49 Apps &amp; Store</a> •
   <a href="#-installation-2-méthodes-au-choix">🔧 Installation (2 méthodes)</a> •
   <a href="#-démarrage-rapide">🚀 Démarrage rapide</a>
 </p>
@@ -35,13 +35,12 @@
 
 ---
 
-## ✨ Nouveautés `v2.10.16`
+## ✨ Nouveautés `v2.10.17`
 
-- **🎮 WUP Multi-Emu Pro (remplace RetroArch — 1 seul `.wup`, 5 consoles à 60 FPS !)** : émulateur multi-consoles tout-en-un ultra-simple qui embarque et extrait automatiquement ses 4 cœurs libretro ARM9 (**NES / Famicom**, **Game Boy / GBC**, **Sega Master System**, **Game Gear**, **PC Engine / TurboGrafx-16**) dès le premier lancement ! Interface moderne 16-bit Wii U tactile en **5 langues** (`FR / EN / IT / ES / DE`), 6 onglets de consoles, support natif des ROMs `.zip`, rendu jeu 8-bit paletté write-through 60 FPS (`wup_screen8()` + LUT RGB565 + blitter 32-bit RLE), audio 48 kHz fluide à régulation dynamique de débit et menu pause tactile instantané. *Copiez simplement vos ROMs dans `/apps/multiemu/roms/` !*
-- **🕹 WUP Pinball Pro (Flipper Arcade 60 FPS)** : physique 240 Hz, gâchettes `L/ZL` &amp; `R/ZR`, vibreur calibré sur chaque bumper, secousse physique **« Tilt »** au gyroscope/accéléromètre, **Multiball 3 billes**, 3 thèmes (`Cyber Neon`, `Wii U Cosmic`, `Retro Gold`), effets sonores polyphoniques 48 kHz 0-division et sauvegarde Top 3 High-Scores.
-- **♟ Échecs &amp; Dames Pro** : suite tactique tactile au stylet + Croix/Stick, règles complètes **Échecs FIDE** (roque, prise en passant, promotion) &amp; **Dames 8×8** (rafles en chaîne, dames volantes), IA Alpha-Beta sur **3 niveaux** (*Débutant / Club / Maître*), **mode 2 joueurs face à face** sur le même GamePad (plateau rotatif automatique 180°), 3 thèmes et sauvegarde automatique sur Flash.
-- **👾 Hexen: Beyond Heretic** : portage natif du FPS Dark Fantasy culte (suite d'Heretic), 3 classes jouables (*Combattant / Clerc / Mage*), double sticks analogiques, musique OPL2 48 kHz, moteur optimisé en RAM étendue `large = yes` et pack Shareware `hexen1.pak` inclus.
-- **Catalogue `+ Store` enrichi à 47 applications (141 captures 854×480)** + classement automatique dans les 9 dossiers du Homebrew Menu (`v2.10.16`) et toujours les 4 styles de **Boot-Screen animés**, la **Capture Web `/api/screenshot`** et le **Mode Manette Xbox 360 (ViGEm)** !
+- **📻 UV Studio v1.2.1 (`+ Store › Utilities`) — Compagnon Quansheng UV-K1 / UV-K5 V3 (F4HWN)** : portage natif de l'écosystème **F4HWN UV Studio** sur le GamePad Wii U en 7 onglets : **Live Viewer 128×64** (4 palettes LCD, grille, capture BMP) + clavier tactile avec appui long naturel, **Lecteur/Éditeur de canaux**, **Journal RF** + export CSV, **Éditeur/Chargeur de Logo 128×64** (`0xC000`, dessin au stylet + liste scrollable 32 fichiers `.bmp`/`.raw`), **Backup &amp; Calibration** (`0xB000` 512 o, EEPROM, Flash SPI 2 Mo), **Catalogue en ligne GitHub HTTPS** (Firmwares &amp; Apps `.app` officiels F4HWN) et **Flash Bootloader + Assets `FWA1`** (v7/v8) ! Fonctionne en **Wi-Fi** via le pont PC Hot-Reconnect ([`uv-studio-bridge/`](uv-studio-bridge/)) / ESP32 **ou** en **UART1 direct** sous la batterie.
+- **🔌 Noyau v10 (`WUPK_VERSION 10`) — API UART1 brut** : accès série matériel natif (`wup_uart_open` / `write` / `read` / `close`, `38400` et `115200` bauds 8N1) sur les pads UART1 sous la batterie du GamePad, avec restauration automatique du log en sortie d'application.
+- **📸 Capture d'écran universelle `L + R + SELECT (-)` + WUP Web Console v1.0.5** : raccourci matériel intégré au cœur de `libwup` et déployé sur le Homebrew Menu et **toutes les 53 applications** (y compris jeux 8-bit palettés comme DOOM/Keen/Multi-Emu) ! Maintenez **`L + R`** puis appuyez sur **`SELECT (-)`** pour enregistrer une capture HD **854×480 BMP 24 bits** dans `/screenshots/cap_XXX.bmp` (confirmation LED HOME cyan + vibration). La **WUP Web Console v1.0.5** corrige l'affichage du bouton **`Capture`** lorsqu'une app tourne et ajoute un accès direct **`Dossier /screenshots`**.
+- **Et toujours toutes les nouveautés `v2.10.16`** : **WUP Multi-Emu Pro** (5 consoles 60 FPS en 1 `.wup`, 5 langues), **Sulphon Clock** + économiseur d'écran auto, **WUP Pinball Pro**, **Échecs &amp; Dames Pro**, **Hexen**, les 4 styles de **Boot-Screen animés** et le **Mode Manette Xbox 360 (ViGEm)** — le **`+ Store`** passe à **49 applications** !
 
 ---
 
@@ -134,9 +133,9 @@ Quatre applications natives Windows (**.NET 8 WPF**, exécutables autonomes) con
 
 ---
 
-## 🎮 Catalogue `+ Store` (47 Applications • 9 Dossiers)
+## 🎮 Catalogue `+ Store` (49 Applications • 9 Dossiers)
 
-Préconfiguré sur **`https://freelance-addons.net/wup/store`** — appuyez simplement sur **`+`** sur le GamePad pour parcourir les **9 dossiers** et installer en Wi-Fi (141 captures réelles 854×480).
+Préconfiguré sur **`https://freelance-addons.net/wup/store`** — appuyez simplement sur **`+`** sur le GamePad pour parcourir les **9 dossiers** et installer en Wi-Fi (toutes compilées avec le raccourci capture **`L + R + SELECT (-)`**).
 
 <table>
   <tr>
@@ -184,7 +183,7 @@ Préconfiguré sur **`https://freelance-addons.net/wup/store`** — appuyez simp
 </table>
 
 <details>
-<summary><b>Voir la liste complète des 47 applications classées dans les 9 dossiers</b></summary>
+<summary><b>Voir la liste complète des 49 applications classées dans les 9 dossiers</b></summary>
 
 | Dossier | Nb | Applications incluses |
 |---|---:|---|
@@ -192,7 +191,7 @@ Préconfiguré sur **`https://freelance-addons.net/wup/store`** — appuyez simp
 | **Freeware** | 3 | **Tyrian 2000** (tactile + OPL2), **Prince of Persia** (SDLPoP), **Micropolis Pro v2.0** (SimCity Classic modernisé) |
 | **Games** | 8 | **WUP Multi-Emu Pro** (5 consoles 60 FPS : NES, GB/GBC, SMS, GG, PC Engine — 1 seul `.wup`, 5 langues), **WUP Pinball Pro** (Flipper 60 FPS, vibreur, Tilt gyro, Multiball x3), **Échecs &amp; Dames Pro** (tactile, IA 3 niveaux, 2J rotatif), **Fruit Ninja** (tactile + gyro), **Mini Golf** (9 parcours), **Air Hockey 2J &amp; Pong**, **Rhythm Pad** (48 kHz + LED tempo), **Tower Defense** (15 vagues) |
 | **Mini-games** | 11 | **2048**, **Casse-Briques**, **Démineur**, **Flappy Pad**, **Puissance 4 &amp; Morpion**, **Simon Says** (micro + secousse), **Snake**, **Space Invaders**, **Sudoku**, **Tetris**, **Tilt Maze** |
-| **Utilities** | 9 | **Smart Home Pro** (Météo 5j Open-Meteo HTTPS + 12 tuiles HTTP/HA/MQTT/ESP32 + Mode Nuit), **WUP Stream Deck Pro** (Macro Pad PC sans fil 15 touches × 4 pages + `WUP Stream Deck Pro.exe`), **NFC Studio Pro** (inspecteur NFC-A, NDEF URL/Wi-Fi/Texte, hexa par pages, coffre `/nfc/`, Amiibo &amp; Démo), **PC Stream Pro**, **Moonlight**, **TV Remote Pro**, **TV Remote Free** (Freebox HID), **Horloge de bureau**, **HelioTrack S3 PRO** (SCADA ESP32-S3) |
+| **Utilities** | 11 | **UV Studio v1.2.1** (Compagnon Quansheng UV-K1 / UV-K5 V3 F4HWN : Live 128×64, Canaux, Logo `0xC000`, Journal RF, Calibration `0xB000`, Catalogue GitHub HTTPS &amp; Flash Bootloader + `FWA1`), **Sulphon Clock** (Horloge &amp; économiseur d'écran 12 cadrans 60 FPS), **Smart Home Pro** (Météo 5j Open-Meteo HTTPS + 12 tuiles HTTP/HA/MQTT/ESP32 + Mode Nuit), **WUP Stream Deck Pro** (Macro Pad PC sans fil 15 touches × 4 pages + `WUP Stream Deck Pro.exe`), **NFC Studio Pro** (inspecteur NFC-A, NDEF URL/Wi-Fi/Texte, hexa par pages, coffre `/nfc/`, Amiibo &amp; Démo), **PC Stream Pro**, **Moonlight**, **TV Remote Pro**, **TV Remote Free** (Freebox HID), **Horloge de bureau**, **HelioTrack S3 PRO** (SCADA ESP32-S3) |
 | **Softwares** | 1 | **Calc Pro** (Scientifique, Programmeur 32-bit, Électronique) |
 | **System** | 2 | **PC Monitor Pro** (performances PC en direct), **WUP System Monitor v1.1** (batterie, Flash 8 Mo, test LCD, capteurs 9 axes) |
 | **Multimedia** | 3 | **WUP Web Radio** (station Wi-Fi MP3 48 kHz fixe-point Helix, 16 stations FR/Electro/Lo-Fi/Jazz + URL perso, ICY &amp; égaliseur 16 bandes), **Piano &amp; Synthé tactile** (oscilloscope 48 kHz), **Sketchpad** (dessin au stylet + export BMP) |
@@ -287,7 +286,8 @@ Installation réalisée directement sur un Wii U GamePad autonome (WUP-010) sans
 
 | Dossier / Fichier | Description |
 |---|---|
-| **[`wup-homebrew-2.10.1/`](wup-homebrew-2.10.1/)** | Code source du firmware, du kernel ARM9, de `libwup`, du Homebrew Menu (`menu/`), des 47 apps (`apps/`, `wup-moonlight/`, cœurs libretro), de l'émulateur `wup-emu` et du site vitrine multilingue (`website/`) |
+| **[`wup-homebrew-2.10.1/`](wup-homebrew-2.10.1/)** | Code source du firmware, du kernel ARM9 (v10 UART1), de `libwup` (capture universelle `L+R+SELECT`), du Homebrew Menu (`menu/` + Console Web v1.0.5), des applications (`apps/`, `wup-moonlight/`, `wup-retroarch/`), de l'émulateur `wup-emu` et du site vitrine multilingue (`website/`) |
+| **[`uv-studio-bridge/`](uv-studio-bridge/)** | Pont Wi-Fi PC (`uv_bridge.py` v1.2 Hot-Reconnect + `.bat`) et firmware ESP32 (`uv_bridge_esp32.ino`) pour **UV Studio** (Quansheng UV-K1 / UV-K5 V3) |
 | **[`WUP Manager.exe`](WUP%20Manager.exe)** / **[`wup-manager/`](wup-manager/)** | Utilitaire Windows .NET 8 WPF tout-en-un (flash Wi-Fi &amp; UART, Netloader, FTP, recompilation, OTA, émulateur) |
 | **[`WUP PC Stream.exe`](WUP%20PC%20Stream.exe)** / **[`wup-pc-stream/`](wup-pc-stream/)** | Streamer PC 60 FPS (DXGI D3D11 + x264 AVX2 + audio WASAPI 48 kHz + manette Xbox 360 ViGEm + tactile/clavier) |
 | **[`WUP Stream Deck Pro.exe`](WUP%20Stream%20Deck%20Pro.exe)** / **[`wup-stream-deck/`](wup-stream-deck/)** | Macro Pad PC tactile sans fil UDP `28825` (15 touches × 4 pages, OBS/Audio/Dev/Windows) |
@@ -306,7 +306,7 @@ Installation réalisée directement sur un Wii U GamePad autonome (WUP-010) sans
 3. **Pour flasher une mise à jour en Wi-Fi (~19 s)** : ouvrez *Réglages › Système › Recevoir une mise à jour PC* sur le GamePad, puis cliquez sur **Flasher le GamePad (Wi-Fi)** dans `WUP Manager.exe`.
 4. **Pour diffuser votre PC en 60 FPS** : appuyez sur **`-`** (*Stream*) sur le GamePad et cliquez sur **📡 PC Stream** dans `WUP Manager.exe` (ou lancez [`WUP PC Stream.exe`](WUP%20PC%20Stream.exe)).
 5. **Pour surveiller votre PC en direct** : ouvrez **PC Monitor Pro** sur le GamePad et lancez [`WUP PC Monitor.exe`](WUP%20PC%20Monitor.exe).
-6. **Depuis votre navigateur (PC ou mobile)** : ouvrez **`http://<IP-du-GamePad>`** pour gérer vos apps &amp; dossiers, installer des `.wup`, changer votre **Boot-Screen (`/config/boot.bmp`)** ou explorer la Flash.
+6. **Depuis votre navigateur (PC ou mobile)** : ouvrez **`http://<IP-du-GamePad>`** (**WUP Web Console v1.0.5**) pour gérer vos apps &amp; dossiers, installer des `.wup`, changer votre **Boot-Screen (`/config/boot.bmp`)**, explorer la Flash ou récupérer vos captures d'écran prises dans n'importe quelle app avec **`L + R + SELECT (-)`** (bouton **`Dossier /screenshots`**).
 
 ---
 
