@@ -84,7 +84,10 @@ static const char *TAB_NAMES[TAB_COUNT] = {
     "Live", "Canaux", "Journal RF", "Logo", "Backup", "Apps/Flash", "Connexion"
 };
 
-static int cur_tab = TAB_LIVE;
+#ifndef UV_START_TAB
+#define UV_START_TAB TAB_LIVE
+#endif
+static int cur_tab = UV_START_TAB;
 static qst_t trans;
 static qs_state_t qs;
 
@@ -649,6 +652,8 @@ static void do_connect(void) {
             demo_render_lcd();
             qs_cmd_read_channels(&trans, &qs, 0, CH_PAGE_SZ, ch_list, NULL, NULL);
             ch_loaded = 1;
+            app_slot_count = qs_cmd_scan_apps(&trans, &qs, app_slots, 32, NULL, NULL);
+            if (app_slot_count < 0) app_slot_count = 0;
             set_toast("Mode Demo UV-K1 F4HWN actif !", TH.ok, 2200);
         } else {
             int got_info = (qs_cmd_device_info(&trans, &qs) == 0);
